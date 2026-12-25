@@ -30,6 +30,12 @@ The page is then at http://localhost:4173, and the address for your phone is pri
 
 `update-cards` also applies [Forceteki](https://github.com/SWU-Karabast/forceteki)'s data corrections if it finds a checkout next to this folder, in `FORCETEKI_DIR`, or at a path given after `--`.
 
+## Publishing
+
+GitHub tests every push. To publish the site, open **Actions > Test and publish > Run workflow** on GitHub. It only publishes if the tests pass, and only the files the page needs.
+
+This needs one setting first: under **Settings > Pages**, set **Source** to **GitHub Actions**.
+
 ## Where things are
 
 | Path | What it is |
