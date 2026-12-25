@@ -1,3 +1,4 @@
+import { AccountButton } from './AccountButton.tsx';
 import { AspectChoice } from './AspectChoice.tsx';
 import { Bases } from './Bases.tsx';
 import { CardMix } from './CardMix.tsx';
@@ -12,6 +13,7 @@ import { Themes } from './Themes.tsx';
 /** The right column. */
 export function CubePanel() {
   return <aside id="cube" aria-label="Cube">
+    <AccountButton />
     <CubeActions />
     <Targets />
     <AspectChoice />

@@ -10,12 +10,16 @@ export async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
 }
 
-export function download(cube: Cube, format: Format): void {
-  const link = document.createElement('a'), mark = format === 'csv' ? '\ufeff' : ''; // makes Excel read accents correctly
-  link.href = URL.createObjectURL(new Blob([mark + FORMATS[format].write(cube)]));
-  link.download = `${cube.name.replace(/[^\w -]/g, '').trim() || 'cube'}.${format}`;
+export function downloadText(text: string, name: string, extension: string): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text]));
+  link.download = `${name.replace(/[^\w -]/g, '').trim() || 'cube'}.${extension}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+export function download(cube: Cube, format: Format): void {
+  const mark = format === 'csv' ? '\ufeff' : ''; // makes Excel read accents correctly
+  downloadText(mark + FORMATS[format].write(cube), cube.name, format);
 }
 
 export async function shareCube(cube: Cube): Promise<void> {

@@ -17,13 +17,14 @@ function packNumbers(numbers: number[]): string {
 }
 const unpackNumbers = (text: string) => [...fromBase64(text)].flatMap((byte, i) => [0, 1, 2, 3, 4, 5, 6, 7].filter((bit) => byte >> bit & 1).map((bit) => i * 8 + bit));
 
-/** The part of a link that holds the cube. Ruled-out cards are left out: they are the author's own notes. */
+/** The part of a link that holds the cube. Left out: ruled-out cards, which are the author's own business, and the notes, which are too long. */
 export function cubeToHash(cube: Cube): string {
   const numbers: Record<string, number[]> = {};
   for (const { printings: [first] } of cardsOf(cube.cards)) (numbers[first.set] ??= []).push(first.number);
   const data = {
     v: 1,
     n: cube.name,
+    d: cube.description || undefined,
     g: cube.goals,
     a: cube.alignment,
     p: cube.aspects.length < MAIN.length ? cube.aspects : undefined,
@@ -45,7 +46,7 @@ export function cubeFromHash(hash: string): { cube: Cube; missed: number } | nul
     const found = Object.entries<string>(data.c).flatMap(([set, list]) => unpackNumbers(list).map((number) => byCode.get(code({ set, number }))?.id));
     const cards = found.filter((id) => id !== undefined);
     if (!cards.length) return null;
-    const { cubes: [cube] } = clean({ cubes: [{ id: newId(), name: data.n, cards, goals: data.g, alignment: data.a, aspects: data.p, rareBases: data.r, uncapLeaders: data.u, themes: data.t }] });
+    const { cubes: [cube] } = clean({ cubes: [{ id: newId(), name: data.n, description: data.d, cards, goals: data.g, alignment: data.a, aspects: data.p, rareBases: data.r, uncapLeaders: data.u, themes: data.t }] });
     return { cube, missed: found.length - cards.length };
   } catch {
     return null;

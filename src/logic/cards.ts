@@ -1,6 +1,6 @@
 // The card list, with the facts about each card that the rest of the page needs.
 import { cardSets, updated } from '../../data/index.ts';
-import type { Card, CardData, CardType, Column, MainAspect, Printing, Rarity, Row, Side } from '../types.ts';
+import type { Card, CardData, CardSet, CardType, Column, MainAspect, Printing, Rarity, Row, Side } from '../types.ts';
 import { fold } from './text.ts';
 
 export { updated };
@@ -26,6 +26,12 @@ const withoutReminders = (text: string) => text.replace(/\([^)]*\)/g, '');
 const now = new Date();
 const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 export const sets = cardSets.filter((s) => s.released && s.released <= today);
+const isTwinSuns = (set: CardSet) => /^TS\d/.test(set.code);
+/** One row per year of release, then the Twin Suns sets, which are for another way to play. */
+export function inYearRows(list: CardSet[]): CardSet[][] {
+  const years = Object.groupBy(list.filter((s) => !isTwinSuns(s)), (s) => s.released!.slice(0, 4));
+  return [...Object.values(years).map((row) => row!), list.filter(isTwinSuns)].filter((row) => row.length);
+}
 export const setOrder: Record<string, number> = Object.fromEntries(sets.map((s, i) => [s.code, i]));
 
 /** Bases are a pool that everyone can use. Rare ones can be drafted from the packs instead, if the cube says so. */

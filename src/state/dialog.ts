@@ -5,6 +5,8 @@ import { createStore } from './create-store.ts';
 export type DialogState =
   | { kind: 'details'; id: string }
   | { kind: 'name'; title: string; value: string; onSave: (name: string) => void }
+  | { kind: 'notes' }
+  | { kind: 'account' }
   | { kind: 'export' }
   | { kind: 'import' }
   | { kind: 'link'; link: string }

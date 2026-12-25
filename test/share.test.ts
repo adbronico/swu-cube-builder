@@ -9,11 +9,12 @@ import { idsWhere } from './helpers.ts';
 const link = (data: unknown) => `#cube=${Buffer.from(JSON.stringify(data)).toString('base64url')}`;
 
 test('a link carries the whole cube', () => {
-  const cube: Cube = { ...freshCube('Fête & <b>fun</b>', idsWhere((c) => c.row === 'cunning', 200)), aspects: ['cunning'], alignment: 'both', rareBases: true, uncapLeaders: true, themes: { 'aggression|cunning|heroism': 'pilot' } };
+  const cube: Cube = { ...freshCube('Fête & <b>fun</b>', idsWhere((c) => c.row === 'cunning', 200)), description: 'Zażółć & <i>', aspects: ['cunning'], alignment: 'both', rareBases: true, uncapLeaders: true, themes: { 'aggression|cunning|heroism': 'pilot' } };
   const { cube: got, missed } = cubeFromHash(cubeToHash(cube))!;
   assert.equal(missed, 0);
   assert.deepEqual({ ...got, id: 0, cards: got.cards.sort() }, { ...cube, id: 0, cards: [...cube.cards].sort() });
   assert.notEqual(got.id, cube.id);
+  assert.equal(cubeFromHash(cubeToHash({ ...cube, notes: 'Mine' }))!.cube.notes, '');
 });
 
 test('every card survives, and the longest possible link still fits in a chat message', () => {

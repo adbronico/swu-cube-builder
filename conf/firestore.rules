@@ -1,0 +1,34 @@
+// Who may read and change what in the database. Google's servers enforce this, whatever a page or program sends them.
+// Changing this file changes nothing by itself: publish it in the Firebase console, under Firestore Database > Rules.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Settings that apply to all of a person's cubes.
+    match /users/{uid} {
+      allow get, delete: if isUser(uid);
+      allow create, update: if isUser(uid) && isNextSave() && hasOnly(['rev', 'data', 'updated']);
+
+      match /cubes/{cubeId} {
+        allow read, delete: if isUser(uid);
+        allow create, update: if isUser(uid) && isNextSave() && hasOnly(['rev', 'data', 'updated', 'deleted'])
+          && request.resource.data.deleted is bool && cubeId.size() <= 100;
+      }
+    }
+    // Anything not listed here is refused.
+
+    function isUser(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function hasOnly(fields) {
+      return request.resource.data.keys().hasOnly(fields) && request.resource.data.keys().hasAll(fields);
+    }
+    // Each save has the next number, so that an old copy cannot overwrite a newer one.
+    function isNextSave() {
+      let last = resource == null ? 0 : resource.data.rev;
+      let next = request.resource.data;
+      return next.rev is int && next.rev == last + 1
+        && next.data is string && next.data.size() <= 300000
+        && next.updated == request.time;
+    }
+  }
+}

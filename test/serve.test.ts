@@ -8,7 +8,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 
 const PORT = 4199;
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cubes-')), file = path.join(dir, 'cubes.json');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cubes-')), file = path.join(dir, 'saved/cubes.json');
 let server: ChildProcessWithoutNullStreams;
 before(async () => {
   server = spawn(process.execPath, [path.join(import.meta.dirname, '../scripts/serve.ts'), '127.0.0.1', file], { env: { ...process.env, PORT: String(PORT) } });
@@ -36,7 +36,7 @@ test('serves the page and its files, and nothing else', async () => {
     assert.equal(res.status, 200, url);
     assert.ok(res.type?.startsWith(type), url);
   }
-  for (const url of ['/cubes.json', '/package.json', '/scripts/serve.ts', '/assets/../package.json', '/assets/%2e%2e/%2e%2e/package.json', '//', '/assets/none.js']) assert.ok((await ask(url)).status! >= 400, url);
+  for (const url of ['/saved/cubes.json', '/cubes.json', '/package.json', '/scripts/serve.ts', '/assets/../package.json', '/assets/%2e%2e/%2e%2e/package.json', '//', '/assets/none.js']) assert.ok((await ask(url)).status! >= 400, url);
 });
 
 test('refuses other sites', async () => {

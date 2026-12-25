@@ -7,10 +7,14 @@ import { without } from './text.ts';
 
 const MAX_GOAL = 9999;
 
+/** Its fixed id lets a merge recognize the starter cube and drop it. */
+export const STARTER_ID = 'default';
+export const MAX_DESCRIPTION = 500, MAX_NOTES = 30_000;
+
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-export const freshCube = (name: string, cards: string[] = []): Cube => ({ id: newId(), name, cards, goals: goalsFor(4), aspects: [...MAIN], rareBases: false, uncapLeaders: false, themes: {}, out: {} });
-/** The empty cube a new device starts with. Its fixed id lets a merge recognize and drop it. */
-export const starterCube = (): Cube => ({ ...freshCube('My cube'), id: 'default' });
+export const freshCube = (name: string, cards: string[] = []): Cube => ({ id: newId(), name, description: '', notes: '', cards, goals: goalsFor(4), aspects: [...MAIN], rareBases: false, uncapLeaders: false, themes: {}, out: {} });
+/** The empty cube a new device starts with. */
+export const starterCube = (): Cube => ({ ...freshCube('My cube'), id: STARTER_ID });
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '');
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -31,6 +35,8 @@ function cleanCube(q: Unchecked & { id: string; cards: unknown[] }): Cube {
   return {
     id: q.id,
     name: text(q.name, 80) || 'Cube',
+    description: text(q.description, MAX_DESCRIPTION),
+    notes: text(q.notes, MAX_NOTES),
     cards,
     goals: { leader: goal('leader'), main: goal('main') },
     aspects: aspects.length ? aspects : [...MAIN],
@@ -85,7 +91,7 @@ function mergeCube(base: Cube | undefined, mine: Cube, theirs: Cube): Cube {
   };
 }
 
-const isUntouchedStarter = (q: Cube) => q.id === 'default' && !q.cards.length && !Object.keys(q.out).length;
+export const isUntouchedStarter = (q: Cube) => q.id === STARTER_ID && same(q, starterCube());
 
 /** Combines the changes made here (base to mine) with those made elsewhere (base to theirs). */
 export function merge(base: CubeData, mine: CubeData, theirs: CubeData): CubeData {

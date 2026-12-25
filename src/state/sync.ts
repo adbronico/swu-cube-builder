@@ -1,9 +1,9 @@
-// Syncing between devices at home. Only serve.mjs offers this; on a public site, cubes stay in each browser.
+// Syncing between devices at home. Only scripts/serve.ts offers this. The public site has accounts instead: see cloud.ts.
 // The server keeps one shared copy. Each device remembers the copy it last saw (the base), so its own changes since
 // then can be merged with everyone else's.
 import { clean, merge, same } from '../logic/merge.ts';
 import type { CubeData } from '../types.ts';
-import { createStore } from './create-store.ts';
+import { saveStatus } from './save-status.ts';
 import { adopt, onEdit, setSyncPoint, sharedData, syncPoint } from './store.ts';
 
 const POLL_MS = 3000, AFTER_EDIT_MS = 250, TIMEOUT_MS = 8000, MAX_ATTEMPTS = 6;
@@ -11,8 +11,6 @@ const POLL_MS = 3000, AFTER_EDIT_MS = 250, TIMEOUT_MS = 8000, MAX_ATTEMPTS = 6;
 /** A home address: this computer, a numeric address, or a plain computer name. */
 export const isHomeAddress = (hostname: string) => /^(localhost|\d+(\.\d+){3}|[^.]+(\.local)?)$/.test(hostname);
 
-/** Tells where the cubes are saved. */
-export const saveStatus = createStore('Your cubes are saved in this browser only. Use Export for a backup.');
 const ask = (url: string, options?: RequestInit) => fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(TIMEOUT_MS), ...options });
 
 /** The server's copy, or the one last seen if it has not changed. */
@@ -65,7 +63,6 @@ async function syncNow(): Promise<void> {
 }
 
 export function startSync(): void {
-  if (!isHomeAddress(location.hostname)) return;
   let timer: ReturnType<typeof setTimeout>;
   onEdit(() => { clearTimeout(timer); timer = setTimeout(syncNow, AFTER_EDIT_MS); });
   setInterval(() => { if (!document.hidden) syncNow(); }, POLL_MS);

@@ -2,8 +2,8 @@
 //
 //   npm start, or after npm run build:  node scripts/serve.ts [address] [cubes-file]
 //
-// The address is 0.0.0.0 for the whole network, or 127.0.0.1 for this computer only. Cubes are saved in cubes.json in
-// the project folder unless another file is named. Set PORT to use another port. Press Ctrl+C to stop.
+// The address is 0.0.0.0 for the whole network, or 127.0.0.1 for this computer only. Cubes are saved in
+// saved/cubes.json unless another file is named. Set PORT to use another port. Press Ctrl+C to stop.
 import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
@@ -14,10 +14,10 @@ import type { CubeData } from '../src/types.ts';
 const PROJECT = path.dirname(import.meta.dirname);
 const PORT = Number(process.env.PORT ?? 4173);
 const host = process.argv[2] ?? '0.0.0.0';
-const dataFile = path.resolve(process.argv[3] ?? path.join(PROJECT, 'cubes.json'));
+const dataFile = path.resolve(process.argv[3] ?? path.join(PROJECT, 'saved/cubes.json'));
 const MAX_BYTES = 5_000_000;
 const SITE = path.join(PROJECT, 'dist');
-// Only the built page is served, never cubes.json or anything else in the folder.
+// Only the built page is served, never the saved cubes or anything else in the folder.
 const PAGE_FILE = /^\/(index\.html|assets\/[\w-]+\.(css|js|webp))$/;
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp' };
 
@@ -40,6 +40,7 @@ function isValid(data: any): data is CubeData {
 
 function store(data: CubeData): void {
   const next = { rev: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, data };
+  fs.mkdirSync(path.dirname(dataFile), { recursive: true });
   fs.writeFileSync(`${dataFile}.tmp`, JSON.stringify(next, null, 1));
   fs.renameSync(`${dataFile}.tmp`, dataFile); // so a crash never leaves half a file
   saved = next;

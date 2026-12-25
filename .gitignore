@@ -1,6 +1,5 @@
-# Cubes saved by the home server, and copies of them
-cubes*.json
-cubes*.json.tmp
+# Cubes saved by the home server
+saved/
 
 # A half-written card list
 data/*.tmp
@@ -9,7 +8,9 @@ data/*.tmp
 node_modules/
 dist/
 *.log
+.firebase/
 .env*
+!.env.example
 .claude/
 .vscode/
 .idea/

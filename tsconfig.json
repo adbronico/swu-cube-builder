@@ -17,7 +17,8 @@
     "allowImportingTsExtensions": true,
     // The card files are described in data/json.d.ts, so that TypeScript does not work out a type for every card.
     "resolveJsonModule": false,
+    "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "data", "scripts", "test", "vite.config.ts"]
+  "include": ["src", "data", "scripts", "test", "conf"]
 }

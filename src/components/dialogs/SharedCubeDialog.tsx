@@ -8,6 +8,7 @@ export function SharedCubeDialog({ cube, missed, onAdded }: { cube: Cube; missed
   const add = () => { closeDialog(); addCube(cube, `Added ${cube.name}`); onAdded(); };
   return <>
     <h3>{cube.name}</h3>
+    {cube.description && <p className="description">{cube.description}</p>}
     <div>
       Someone shared this cube of {plural(cube.cards.length, 'card')} with you.{missed > 0 && ` ${missed} more ${missed === 1 ? 'is' : 'are'} not in this card list.`}<br />
       <span className="dim">Adding it makes your own copy. Your other cubes stay as they are.</span>

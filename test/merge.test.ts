@@ -37,6 +37,6 @@ test('merging twice changes nothing more', () => {
 
 test('cubes saved before a setting existed get its standard value, and nonsense is dropped', () => {
   const [q] = clean({ cubes: [{ id: 'old', name: 'Old', cards: ['a', 'a', 5], goals: { main: 90 } }, null, { id: 3 }] }).cubes;
-  assert.deepEqual(q, { id: 'old', name: 'Old', cards: ['a'], goals: { leader: 16, main: 90 }, aspects: ['vigilance', 'command', 'aggression', 'cunning'], rareBases: false, uncapLeaders: false, themes: {}, out: {} });
+  assert.deepEqual(q, { id: 'old', name: 'Old', description: '', notes: '', cards: ['a'], goals: { leader: 16, main: 90 }, aspects: ['vigilance', 'command', 'aggression', 'cunning'], rareBases: false, uncapLeaders: false, themes: {}, out: {} });
   for (const bad of [null, undefined, 5, [], { cubes: 'x' }]) assert.deepEqual(clean(bad), { cubes: [], removal: {} });
 });

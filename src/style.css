@@ -8,6 +8,7 @@
   --dim: #9aa4ae;
   --on: #f0b429;
   --on-text: #1a1500;
+  --sign-in: #2b6cd4;
   --vigilance: #5b9be6;
   --command: #4fb36b;
   --aggression: #e0574f;
@@ -60,8 +61,10 @@ input[type=checkbox] { accent-color: var(--on); width: 16px; height: 16px; margi
 .row { display: flex; gap: 6px; margin-top: 6px; }
 .row > * { flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip-rows { display: grid; gap: 4px; }
 .chips button { padding: 3px 8px; font-size: 13px; }
-.chips button[aria-pressed=true], #views button[aria-pressed=true], #save:enabled { background: var(--on); border-color: var(--on); color: var(--on-text); }
+.chip-rows > .chips:not(:only-child) > button { padding: 3px 6px; } /* so that four sets fit on a row */
+.chips button[aria-pressed=true], #views button[aria-pressed=true], #save:enabled, .to-account:enabled { background: var(--on); border-color: var(--on); color: var(--on-text); }
 .check { display: flex; gap: 8px; align-items: center; margin: 8px 0 4px; cursor: pointer; }
 
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
@@ -82,7 +85,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 .bar select { width: auto; }
 #count { margin-right: auto; }
-#save:enabled { font-weight: 600; }
+#save:enabled, .to-account:enabled { font-weight: 600; }
 #views { gap: 6px; }
 #views button { padding: 6px 12px; }
 #views button[aria-pressed=true] { font-weight: 600; }
@@ -181,6 +184,8 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
 /* ---------- cube panel ---------- */
 #saved { margin-top: 8px; }
+.account { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.sign-in { background: var(--sign-in); border-color: var(--sign-in); color: #fff; font-weight: 600; padding: 7px 18px; }
 #goals { margin-top: 8px; }
 .goal { display: grid; grid-template-columns: 90px 1fr auto 62px; gap: 6px; align-items: center; margin-bottom: 5px; }
 .goal input { width: 62px; padding: 2px 6px; }
@@ -228,6 +233,18 @@ dialog { background: var(--panel); color: var(--text); border: 1px solid var(--l
 dialog::backdrop { background: #000a; }
 dialog h3 { margin: 0 0 12px; }
 dialog textarea { width: min(560px, 80vw); height: 300px; display: block; margin: 10px 0; font: 13px/1.4 Consolas, monospace; }
+.pages { max-width: 620px; }
+.pages p { margin: 0 0 10px; }
+.description { white-space: pre-line; overflow-wrap: anywhere; margin: 10px 0 0; }
+dialog .description { margin: 0 0 12px; }
+#description { height: 64px; font: inherit; }
+.notes { width: min(560px, 80vw); height: 300px; overflow: auto; overflow-wrap: anywhere; margin: 10px 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; }
+.notes :is(h1, h2, h3, h4) { font-size: 15px; color: var(--text); margin: 14px 0 6px; }
+.notes h1 { font-size: 19px; }
+.notes h2 { font-size: 17px; }
+.notes a { color: var(--on); }
+.notes table { width: auto; }
+.notes :is(th, td) { border: 1px solid var(--line); padding: 3px 8px; }
 #name { width: min(320px, 80vw); }
 #missed { white-space: pre-line; max-height: 120px; overflow: auto; }
 .end { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
@@ -266,7 +283,7 @@ dialog textarea { width: min(560px, 80vw); height: 300px; display: block; margin
   #filters, #cube { border: 0; }
   .app[data-tab=filters] #filters, .app[data-tab=cube] #cube { display: block; }
   .app[data-tab=cards] main { display: flex; }
-  #preview, #top #views, #count, #addAll, #removeAll { display: none; }
+  #preview, #top #views, #count, #addAll, #reset { display: none; }
   input, select, textarea { font-size: 16px; } /* smaller text makes iPhones zoom in */
 
   /* The rows above the cards: type and sort, aspects and page, costs. */

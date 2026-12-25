@@ -75,6 +75,10 @@ export interface Goals {
 export interface Cube {
   id: string;
   name: string;
+  /** A sentence or two. */
+  description: string;
+  /** Drafting instructions, design ideas and so on, in Markdown. */
+  notes: string;
   cards: string[];
   goals: Goals;
   aspects: MainAspect[];

@@ -1,6 +1,6 @@
 // The saved cubes, and every way to change them.
 import * as edits from '../logic/cube.ts';
-import { clean, freshCube, merge, newId, same, starterCube } from '../logic/merge.ts';
+import { STARTER_ID, clean, freshCube, isUntouchedStarter, merge, newId, same, starterCube } from '../logic/merge.ts';
 import type { Cube, CubeData } from '../types.ts';
 import { createStore, useStore } from './create-store.ts';
 import { toast } from './toast.ts';
@@ -109,12 +109,29 @@ export const setShowThemes = (showThemes: boolean) => set({ showThemes });
 export const syncPoint = () => get().sync;
 export const setSyncPoint = (rev: string, base: CubeData) => set({ sync: { rev, base } });
 
-/** Another tab saved: take its cubes, so that this tab does not later overwrite them with old ones. */
-export function followOtherTabs(): void {
-  window.addEventListener('storage', (e) => {
-    if (e.key !== KEY || !e.newValue) return;
-    let theirs: CubeData;
-    try { theirs = clean(JSON.parse(e.newValue)); } catch { return; } // damaged: keep what this tab has
-    if (theirs.cubes.length && !same(theirs, sharedData())) adopt(theirs);
-  });
+/** Takes the cubes that another tab saved, so that this tab does not later overwrite them with old ones. */
+export function catchUp(): void {
+  let theirs: CubeData;
+  try { theirs = clean(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { return; } // damaged: keep what this tab has
+  if (theirs.cubes.length && !same(theirs, sharedData())) adopt(theirs);
+}
+export const followOtherTabs = () => window.addEventListener('storage', (e) => { if (e.key === KEY) catchUp(); });
+
+// ---------- accounts ----------
+/** Gives the starter cube an id of its own once it is in use, so that it never merges with one from another device. */
+export function claimStarter(): void {
+  const starter = get().cubes.find((q) => q.id === STARTER_ID);
+  if (!starter || isUntouchedStarter(starter)) return;
+  const id = newId(), rename = <T extends CubeData>(data: T): T => ({ ...data, cubes: data.cubes.map((q) => (q.id === STARTER_ID ? { ...q, id } : q)) });
+  undoable = undoable.map(({ before, after, open }) => ({ before: rename(before), after: rename(after), open: open === STARTER_ID ? id : open }));
+  set(rename(sharedData()));
+}
+export function forgetUndo(): void {
+  undoable = [];
+  set({ canUndo: false });
+}
+/** Takes all cubes out of this browser. */
+export function resetCubes(): void {
+  set({ cubes: [starterCube()], removal: {}, current: 0 });
+  forgetUndo();
 }

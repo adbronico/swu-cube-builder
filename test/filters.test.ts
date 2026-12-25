@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { cardSets } from '../data/index.ts';
 import { followCube, makeList } from '../src/logic/card-list.ts';
-import { cards } from '../src/logic/cards.ts';
+import { cards, inYearRows } from '../src/logic/cards.ts';
 import { addCards, cycleCard, isOut, isPackCard, ruleOut, saveChoices, toggleAspect, toggleSide } from '../src/logic/cube.ts';
 import { NO_FILTERS, inSlot, togglePick, withView, type Filters } from '../src/logic/filters.ts';
 import { freshCube } from '../src/logic/merge.ts';
@@ -72,4 +73,10 @@ test('changing the card type drops a slot that has none of that type', () => {
 test('search ignores accents and needs every word', () => {
   assert.ok(listed(cube, { ...ALL, text: 'imwe force' }).some((c) => c.title === 'Chirrut Îmwe'));
   assert.equal(listed(cube, { ...ALL, text: 'imwe zzzz' }).length, 0);
+});
+
+test('sets are in one row per year, with Twin Suns always last', () => {
+  const set = (code: string, released: string) => ({ code, name: code, released, cards: [] });
+  const rows = (list: Parameters<typeof inYearRows>[0]) => inYearRows(list).map((row) => row.map((s) => s.code).join(' '));
+  assert.deepEqual(rows([...cardSets.filter((s) => s.released && s.released < '2027'), set('SKY', '2027-02-05'), set('TS27', '2027-05-07')]), ['SOR SHD TWI', 'JTL LOF IBH SEC', 'LAW ASH HMW IC27', 'SKY', 'TS26 TS27']);
 });

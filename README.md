@@ -2,8 +2,9 @@
 
 Design a singleton cube for Star Wars: Unlimited in your browser. Filter the full card list, pick cards, track targets by aspect, cost and card type, and export to CSV.
 
-- Cubes are saved in your own browser. There are no accounts, and nothing is sent to a server. Use **Export** for a backup.
-- **Copy share link** puts the whole cube in a link. Whoever opens it gets their own copy.
+- Cubes are saved in your own browser. Sign in with Google to have them on all your devices. That is optional.
+- A cube can have a description, and notes in Markdown for things like drafting instructions.
+- **Copy share link** puts the cube and its description in a link. Whoever opens it gets their own copy.
 - Leaders have a target that can be switched off. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
 
 ## Running it
@@ -24,10 +25,11 @@ The page is then at http://localhost:4173, and the address for your phone is pri
 | `npm start` | Builds the page, serves it on your home network, and keeps every device's cubes in sync |
 | `npm run dev` | Serves the page for working on the code: changes show up as you save. Cubes stay in that browser |
 | `npm test` | Checks the types, builds the page and runs the tests |
+| `npm run test-rules` | Tests the database's access rules. Needs Java |
 | `npm run build` | Only checks the types and builds the page, into `dist/` |
 | `npm run update-cards` | Refreshes the card files from the official card database, for when a set comes out |
 
-`npm start` lets anyone on your network change the cubes, which it saves in `cubes.json`. That file is ignored by Git. The server is not meant for the internet.
+`npm start` lets anyone on your network change the cubes, which it saves in `saved/cubes.json`. That folder is ignored by Git. The server is not meant for the internet.
 
 `update-cards` also applies [Forceteki](https://github.com/SWU-Karabast/forceteki)'s data corrections if it finds a checkout next to this folder, in `FORCETEKI_DIR`, or at a path given after `--`.
 
@@ -35,7 +37,10 @@ The page is then at http://localhost:4173, and the address for your phone is pri
 
 GitHub tests every push. To publish the site, open **Actions > Test and publish > Run workflow** on GitHub. It only publishes if the tests pass, and only the files the page needs.
 
-This needs one setting first: under **Settings > Pages**, set **Source** to **GitHub Actions**.
+This needs two settings first:
+
+- Under **Settings > Pages**, set **Source** to **GitHub Actions**.
+- For accounts, add the secret `FIREBASE_CONFIG`. See [docs/accounts.md](docs/accounts.md).
 
 ## Where things are
 
@@ -44,12 +49,13 @@ This needs one setting first: under **Settings > Pages**, set **Source** to **Gi
 | `data/` | The cards: one JSON file per set, with one card per line. A card is in the file of the set it was first printed in |
 | `src/types.ts` | What a card and a cube are made of |
 | `src/logic/` | The rules: cards, filters, targets, changes to a cube, merging, import and export, share links. No React and no browser here, so all of it is easy to test |
-| `src/state/` | What the page remembers: the saved cubes, syncing, the open dialog, the message in the corner |
+| `src/state/` | What the page remembers: the saved cubes, syncing at home (`sync.ts`) and with an account (`cloud.ts`), the open dialog, the message in the corner |
 | `src/hooks/` | The card list and its pages, and turning pages by wheel, swipe or key |
 | `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, then `dialogs/` and `shared/` |
 | `src/style.css` | All the styles, for the PC and phone layouts |
 | `scripts/` | The home server, and the script that updates the cards |
 | `test/` | The tests |
+| `conf/` | The build settings (`vite.config.ts`), and those for accounts: who may read and change what in the database (`firestore.rules`), and the Firebase config (`.env.local`, which is not in the repo) |
 
 To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to both functions in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.
 

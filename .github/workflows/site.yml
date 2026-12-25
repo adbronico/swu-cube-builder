@@ -22,8 +22,24 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Tries to get around the database's access rules, using Firebase's stand-in for the real database.
+  test-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm ci
+      - run: npm run test-rules
+
   publish:
-    needs: test
+    needs: [test, test-rules]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -43,7 +59,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      # Kept out of the repo: Settings > Secrets and variables > Actions > FIREBASE_CONFIG.
+      - name: Build, with accounts if they are set up
+        env:
+          VITE_FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
+        run: |
+          [ -n "$VITE_FIREBASE_CONFIG" ] || echo "::warning::The FIREBASE_CONFIG secret is missing, so this version has no accounts."
+          npm run build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

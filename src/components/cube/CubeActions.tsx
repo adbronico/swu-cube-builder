@@ -1,9 +1,10 @@
 import { useStore } from '../../state/create-store.ts';
 import { openDialog } from '../../state/dialog.ts';
+import { saveStatus } from '../../state/save-status.ts';
 import { download, shareCube } from '../../state/sharing.ts';
 import { copyCube, cubeOf, deleteCube, editCube, newCube, openCube, undo, useCubes } from '../../state/store.ts';
-import { saveStatus } from '../../state/sync.ts';
 import { toast } from '../../state/toast.ts';
+import { SaveButtons } from './SaveButtons.tsx';
 
 /** Picking a cube, and what can be done with a whole cube. */
 export function CubeActions() {
@@ -29,5 +30,8 @@ export function CubeActions() {
       <button disabled={empty} onClick={() => shareCube(cube)}>Copy share link</button>
     </div>
     <div id="saved" className="dim small" role="status">{useStore(saveStatus)}</div>
+    <SaveButtons />
+    {cube.description && <p className="description">{cube.description}</p>}
+    <button className="full" onClick={() => openDialog({ kind: 'notes' })}>{cube.description || cube.notes ? 'Description and notes' : 'Add a description or notes'}</button>
   </>;
 }
