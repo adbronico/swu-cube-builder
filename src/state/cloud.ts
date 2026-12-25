@@ -2,8 +2,10 @@
 // it, because saves are what the free plan runs out of first.
 import {
   changesTo,
+  ownBase,
   receive,
   saved,
+  withSending,
   type CloudChange,
   type CloudDoc,
   type CloudPoint,
@@ -76,7 +78,7 @@ async function exchange(from: CloudDrive, save: boolean): Promise<void> {
     catchUp();
     claimStarter();
     const point = receive(last, docs);
-    const merged = merge(last.base, sharedData(), point.base);
+    const merged = merge(ownBase(last, docs), sharedData(), point.base);
     if (!same(merged, sharedData())) {
       adopt(merged);
     }
@@ -87,6 +89,7 @@ async function exchange(from: CloudDrive, save: boolean): Promise<void> {
     if (!save || !changes.length) {
       return;
     }
+    setPoint(withSending(point, changes)); // before the wait, as its answer may never come
     const isSaved = await from.write(changes);
     if (drive !== from || !getPoint()) {
       return;
@@ -118,6 +121,7 @@ export function savedCopy(): Cube | null {
 
 /** Puts the open cube back to that copy. */
 export function resetCube(): void {
+  catchUp();
   const copy = savedCopy();
   if (copy) {
     editCube(copy, 'Unsaved changes reset');

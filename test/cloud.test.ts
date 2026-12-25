@@ -10,6 +10,7 @@ import {
   type CloudChange,
   type CloudDoc,
 } from '../src/logic/cloud.ts';
+import { cycleCard, saveChoices } from '../src/logic/cube.ts';
 import { freshCube } from '../src/logic/merge.ts';
 import type { CloudDrive } from '../src/state/cloud.ts';
 import type { Cube } from '../src/types.ts';
@@ -28,6 +29,8 @@ class FakeAccount implements CloudDrive {
   writes: CloudChange[][] = [];
   /** Runs once, in the middle of the next save. */
   beforeWrite: (() => void) | null = null;
+  /** Whether saves arrive without the browser hearing of it, as when the connection drops. */
+  losesAnswers = false;
 
   read = async (since: number) =>
     [...this.docs.values()].filter((doc) => doc.id === SETTINGS || doc.updated > since);
@@ -42,6 +45,9 @@ class FakeAccount implements CloudDrive {
     this.writes.push(changes);
     for (const change of changes) {
       this.docs.set(change.id, { ...change, updated: this.clock });
+    }
+    if (this.losesAnswers) {
+      throw new Error('no answer');
     }
     return true;
   };
@@ -231,6 +237,66 @@ test('changes made while the account cannot be reached are saved later', async (
   account.read = read;
   assert.ok(await cloud.saveToCloud());
   assert.deepEqual(sortedNames(account.cubes()), ['Offline']);
+});
+
+/** Saves, but the browser never hears that it arrived. */
+async function saveWithoutAnswer() {
+  const { warn } = console;
+  console.warn = () => {}; // it is expected here
+  account.losesAnswers = true;
+  assert.equal(await cloud.saveToCloud(), false);
+  account.losesAnswers = false;
+  console.warn = warn;
+}
+
+test('a ruled-out card stays ruled out when an earlier save arrived without an answer', async () => {
+  store.newCube('Mine');
+  store.editCube({ cards: ['kept'] });
+  await signIn();
+  store.editCube((cube) => cycleCard(cube, 'vanquish')); // in the cube
+  await saveWithoutAnswer();
+  store.editCube((cube) => cycleCard(cube, 'vanquish')); // ruled out
+  store.editCube(saveChoices);
+
+  await cloud.checkCloud();
+  assert.deepEqual(store.openedCube().out, { vanquish: true });
+  assert.ok(await cloud.saveToCloud());
+  const [{ cards, out }] = account.cubes();
+  assert.deepEqual({ cards, out }, { cards: ['kept'], out: { vanquish: true } });
+  assert.deepEqual(cloud.getPoint()!.sending, []);
+});
+
+test('a new cube is not doubled, and a deleted one can come back, after a save without an answer', async () => {
+  store.newCube('Keep');
+  await signIn();
+  store.newCube('New');
+  await saveWithoutAnswer();
+  store.editCube({ cards: ['a'] });
+  assert.ok(await cloud.saveToCloud());
+  assert.deepEqual(names(), ['Keep', 'New']);
+
+  store.deleteCube();
+  await saveWithoutAnswer();
+  store.undo();
+  assert.ok(await cloud.saveToCloud());
+  assert.deepEqual(names(), ['Keep', 'New']);
+  assert.deepEqual(sortedNames(account.cubes()), ['Keep', 'New']);
+});
+
+test('changes from another device still arrive after a save that never reached the account', async () => {
+  store.newCube('Shared');
+  store.editCube({ cards: ['a'] });
+  await signIn();
+  store.editCube({ cards: ['a', 'mine'] });
+  const { write } = account;
+  account.write = async () => {
+    throw new Error('not reached');
+  };
+  await saveWithoutAnswer();
+  account.write = write;
+  await new Device(account).edit(([cube]) => [{ ...cube, cards: ['a', 'theirs'] }]);
+  assert.ok(await cloud.saveToCloud());
+  assert.deepEqual(account.cubes()[0].cards.toSorted(), ['a', 'mine', 'theirs']);
 });
 
 test('nothing is taken from or saved to an account after signing out in the middle', async () => {

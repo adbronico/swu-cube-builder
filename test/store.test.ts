@@ -1,7 +1,7 @@
 // The cubes in this browser, and undo.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCards, cycleCard } from '../src/logic/cube.ts';
+import { addCards, cycleCard, ruleOut, saveChoices } from '../src/logic/cube.ts';
 import { fakeStorage } from './helpers.ts';
 
 fakeStorage({ cubes: 'damaged' });
@@ -79,6 +79,36 @@ test('when the browser cannot store a change, it says so and keeps the change', 
   assert.match(toastStore.get()!.message, /Could not save/);
   store.catchUp();
   assert.deepEqual(store.openedCube().cards, ['not stored']);
+});
+
+test('a tab that was asleep does not overwrite what another tab saved', () => {
+  store.newCube('Two tabs');
+  store.editCube((cube) => addCards(cube, ['a']));
+  /** Does what another tab would, without this one hearing of it. */
+  const saveElsewhere = (id: string) => {
+    const saved = JSON.parse(localStorage.getItem(KEY)!);
+    const cubes = store
+      .sharedData()
+      .cubes.map((cube) => (cube.name === 'Two tabs' ? saveChoices(ruleOut(cube, id)) : cube));
+    localStorage.setItem(KEY, JSON.stringify({ ...saved, cubes }));
+  };
+
+  saveElsewhere('first');
+  store.editCube({ notes: 'from this tab' });
+  const { cards, notes, out } = store.openedCube();
+  assert.deepEqual(
+    { cards, notes, out },
+    { cards: ['a'], notes: 'from this tab', out: { first: true } },
+  );
+
+  saveElsewhere('second');
+  store.toggleAspect('command');
+  assert.deepEqual(store.openedCube().out, { first: true, second: true });
+
+  saveElsewhere('third');
+  store.undo(); // only takes back the change of this tab
+  assert.deepEqual(store.openedCube().out, { first: true, second: true, third: true });
+  assert.ok(store.openedCube().aspects.includes('command'));
 });
 
 test('another tab brings its sync point along with its cubes', () => {
