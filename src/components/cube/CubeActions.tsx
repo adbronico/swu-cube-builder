@@ -14,7 +14,6 @@ import {
 } from '../../state/store.ts';
 import { toast } from '../../state/toast.ts';
 import { ButtonRow } from '../shared/ButtonRow.tsx';
-import { SaveButtons } from './SaveButtons.tsx';
 
 /** Picking a cube, and what can be done with a whole cube. */
 export function CubeActions() {
@@ -80,7 +79,6 @@ export function CubeActions() {
       <p id="saved" className="hint" role="status">
         {status}
       </p>
-      <SaveButtons />
       {cube.description && <p className="description">{cube.description}</p>}
       <button className="full" onClick={() => openDialog({ kind: 'notes' })}>
         {cube.description || cube.notes ? 'Description and notes' : 'Add a description or notes'}

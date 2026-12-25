@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCardList } from '../hooks/useCardList.ts';
+import { usePhone } from '../hooks/usePhone.ts';
 import { useUndoKey } from '../hooks/useUndoKey.ts';
 import { closeSlot, toggleSlot } from '../logic/filters.ts';
 import { cap } from '../logic/text.ts';
@@ -9,6 +10,7 @@ import { CubePanel } from './cube/CubePanel.tsx';
 import { SlotContext } from './cube/SlotContext.ts';
 import { Dialogs } from './dialogs/Dialogs.tsx';
 import { FilterPanel } from './filters/FilterPanel.tsx';
+import { SaveBar } from './shared/SaveBar.tsx';
 import { Toast } from './shared/Toast.tsx';
 import { Toggle } from './shared/Toggle.tsx';
 
@@ -21,6 +23,7 @@ export function App() {
   const controls = useCardList();
   const { list, setFilters } = controls;
   const { slot } = list.filters;
+  const phone = usePhone();
 
   useUndoKey();
 
@@ -57,6 +60,7 @@ export function App() {
       <SlotContext value={slots}>
         <CubePanel />
       </SlotContext>
+      {phone && tab !== 'filters' && <SaveBar />}
       <Dialogs />
       <Toast />
     </div>

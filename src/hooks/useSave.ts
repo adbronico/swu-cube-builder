@@ -6,7 +6,7 @@ import { saveStatus } from '../state/save-status.ts';
 import { cubeOf, editCube, saveLocally, useCubes } from '../state/store.ts';
 import { toast } from '../state/toast.ts';
 
-/** Saving to the account, or in this browser if nobody is signed in, for the buttons that do it. */
+/** Saving to the account, or in this browser if nobody is signed in. */
 export function useSave() {
   const cloud = useStore(cloudStore);
   const cube = cubeOf(useCubes());
@@ -35,5 +35,5 @@ export function useSave() {
     }
   };
 
-  return { cloud, ruledOut, canReset, hasChanges, save, saveAll };
+  return { isSaving: cloud === 'saving', ruledOut, canReset, hasChanges, saveAll };
 }

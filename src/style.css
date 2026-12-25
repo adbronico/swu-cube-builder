@@ -156,8 +156,7 @@ input[type='checkbox'] {
 } /* so that four sets fit on a row */
 .chips button[aria-pressed='true'],
 #views button[aria-pressed='true'],
-#save:enabled,
-.to-account:enabled {
+#save:enabled {
   background: var(--on);
   border-color: var(--on);
   color: var(--on-text);
@@ -255,8 +254,7 @@ main {
 #count {
   margin-right: auto;
 }
-#save:enabled,
-.to-account:enabled {
+#save:enabled {
   font-weight: 600;
 }
 .save-bar {
@@ -1109,7 +1107,7 @@ dialog .description {
     --ratio: 2.111;
   } /* landscape and upright side by side */
 
-  /* These float over the cards, and only while there is something to save or reset. */
+  /* These float over the cards and the cube panel, and only while there is something to save or reset. */
   .save-bar {
     position: fixed;
     bottom: 16px;
@@ -1127,7 +1125,7 @@ dialog .description {
   .save-bar button:disabled {
     display: none;
   }
-  main:has(#save:enabled) #stage {
+  .app:has(.save-bar button:enabled) :is(#stage, #cube) {
     padding-bottom: 68px;
   }
   #toast {
