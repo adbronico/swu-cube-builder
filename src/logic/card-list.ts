@@ -5,6 +5,8 @@ import { isHidden, sidesOf } from './cube.ts';
 import {
   VIEWS,
   VIEW_KEYS,
+  choiceReader,
+  closeSlot,
   dropOverrides,
   fitsCube,
   limitsOf,
@@ -28,6 +30,8 @@ export interface CardList {
   outside: number;
   /** How many cards match, but are not shown because they were ruled out. */
   putAway: number;
+  /** How many cards match, but are not shown because they are in the cube already. */
+  inCube: number;
   /** The position of a card on the current page. Unlike a page number, it stays right when the page size changes. */
   at: number;
 }
@@ -36,13 +40,18 @@ export interface CardList {
 export function makeList(filters: Filters, source: Source): CardList {
   const limits = limitsOf(filters, source.cube);
   const isInView = VIEWS[filters.view].test;
-  const showsOut = filters.picks.show.has('cut');
+  const { show } = filters.picks;
+  const choiceOf = choiceReader(source.cube);
+  const isShown = (card: Card) =>
+    show.size ? show.has(choiceOf(card)) : !isHidden(source.cube, card.id);
 
-  // The cards that pass each step. The counts below tell how many the last two steps held back.
+  // What the "Show" buttons and the cube's limits hold back is counted, to tell the person when the list is empty.
   const found = cards.filter(matcher(filters, source));
   const allowed = found.filter((card) => fitsCube(card, limits));
-  const hits = allowed.filter((card) => showsOut || !isHidden(source.cube, card.id));
+  const hits = allowed.filter(isShown);
   const count = (list: Card[]) => list.filter(isInView).length;
+  const asksForDecided = show.has('in') || show.has('cut');
+  const heldBack = asksForDecided ? [] : allowed.filter((card) => !isShown(card));
 
   return {
     filters,
@@ -52,8 +61,9 @@ export function makeList(filters: Filters, source: Source): CardList {
     counts: Object.fromEntries(
       VIEW_KEYS.map((key) => [key, hits.filter(VIEWS[key].test).length]),
     ) as Record<ViewKey, number>,
-    outside: count(found) - count(allowed),
-    putAway: count(allowed) - count(hits),
+    outside: count(found.filter(isShown)) - count(hits),
+    putAway: count(heldBack.filter((card) => choiceOf(card) === 'cut')),
+    inCube: count(heldBack.filter((card) => choiceOf(card) === 'in')),
     at: 0,
   };
 }
@@ -98,7 +108,7 @@ export function followCube(old: CardList, source: Source, pageSize: number): Car
   const [kind, theme] = filters.slot?.split(':') ?? [];
   const themeChanged = kind === 'theme' && before.themes[theme] !== now.themes[theme];
   if (themeChanged && !now.themes[theme]) {
-    filters = { ...filters, slot: null };
+    filters = closeSlot(filters);
   }
 
   if (filters !== old.filters || themeChanged || !same(limitsOf(filters, now), old.limits)) {

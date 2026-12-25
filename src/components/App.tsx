@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useCardList } from '../hooks/useCardList.ts';
 import { useUndoKey } from '../hooks/useUndoKey.ts';
-import { toggleSlot } from '../logic/filters.ts';
+import { closeSlot, toggleSlot } from '../logic/filters.ts';
 import { cap } from '../logic/text.ts';
 import { openSharedCube } from '../state/sharing.ts';
 import { CardArea } from './cards/CardArea.tsx';
@@ -40,7 +40,7 @@ export function App() {
         setTab('cards');
       }
     },
-    clear: () => setFilters((filters) => ({ ...filters, slot: null })),
+    clear: () => setFilters(closeSlot),
   };
 
   return (

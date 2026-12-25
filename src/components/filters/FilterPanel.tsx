@@ -1,7 +1,5 @@
-import type { KeyboardEvent } from 'react';
 import { cards, updated } from '../../logic/cards.ts';
 import { clearFilters, type Filters } from '../../logic/filters.ts';
-import { Section } from '../shared/Section.tsx';
 import { PickButtons } from './PickButtons.tsx';
 import { SourceLink } from './SourceLink.tsx';
 import { WordSelect } from './WordSelect.tsx';
@@ -11,9 +9,6 @@ const wordsIn = (field: 'traits' | 'keywords') =>
   [...new Set(cards.flatMap((card) => card[field]))].sort();
 const TRAITS = wordsIn('traits');
 const KEYWORDS = wordsIn('keywords');
-
-/** The sets come before the search box, and the other groups after it. */
-const [SET_GROUP, ...OTHER_GROUPS] = PICK_GROUPS;
 
 interface Props {
   filters: Filters;
@@ -27,18 +22,7 @@ export function FilterPanel({ filters, setFilters }: Props) {
   return (
     <aside id="filters" aria-label="Filters">
       <h1>SWU Cube Builder</h1>
-      <PickButtons {...SET_GROUP} filters={filters} setFilters={setFilters} />
-      <Section title="Search">
-        <input
-          type="search"
-          placeholder="Name, text or trait"
-          aria-label="Search name, text or trait"
-          value={filters.text}
-          onChange={(event) => change({ text: event.target.value })}
-          onKeyDown={hidePhoneKeyboard}
-        />
-      </Section>
-      {OTHER_GROUPS.map((group) => (
+      {PICK_GROUPS.map((group) => (
         <PickButtons key={group.group} {...group} filters={filters} setFilters={setFilters} />
       ))}
       <WordSelect
@@ -69,11 +53,4 @@ export function FilterPanel({ filters, setFilters }: Props) {
       </footer>
     </aside>
   );
-}
-
-/** Enter puts a phone's keyboard away. The list has followed every letter already, so there is nothing to submit. */
-function hidePhoneKeyboard(event: KeyboardEvent<HTMLInputElement>): void {
-  if (event.key === 'Enter') {
-    event.currentTarget.blur();
-  }
 }

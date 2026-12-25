@@ -170,6 +170,24 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 
+/* The mark on an aspect that cards must have twice. It lies over the corner, so that the button keeps its size. */
+.aspect {
+  position: relative;
+}
+.twice {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  padding: 0 3px;
+  border: 1px solid var(--on);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--on);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 13px;
+}
+
 .dot {
   display: inline-block;
   width: 9px;
@@ -243,6 +261,10 @@ main {
 }
 .save-bar {
   display: contents;
+}
+#search {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
 }
 #views {
   gap: 6px;
@@ -990,7 +1012,7 @@ dialog .description {
     font-size: 16px;
   } /* smaller text makes iPhones zoom in */
 
-  /* The rows above the cards: type and sort, aspects and page, costs. */
+  /* The rows above the cards: type and sort, aspects and page, search, costs. */
   #top {
     display: flex;
     flex-wrap: wrap;
@@ -1017,6 +1039,15 @@ dialog .description {
     padding: 0;
     display: grid;
     place-items: center;
+  }
+  #search {
+    flex: 1 0 100%;
+    padding: 0;
+    border: 0;
+  }
+  #search input {
+    display: block;
+    height: 32px;
   }
   #quickCost {
     display: flex;

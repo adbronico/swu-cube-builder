@@ -37,18 +37,22 @@ export interface Filters {
   view: ViewKey;
   sort: Order;
   picks: Picks;
+  /** The picked aspects that a card must have twice. */
+  doubles: ReadonlySet<string>;
   /** A count in the cube panel whose cards are shown, as "kind:detail:detail". */
   slot: string | null;
+  /** Whether opening the slot turned "Undecided" off. Closing the slot turns it on again. */
+  slotLiftedUndecided: boolean;
   text: string;
   trait: string;
   keyword: string;
 }
 
 const none: ReadonlySet<string> = new Set();
-/** Cards must have every aspect picked, until the person turns that off. */
+/** Only undecided cards are shown, and they must have every aspect picked, until the person turns that off. */
 const startPicks: Picks = {
   set: none,
-  show: none,
+  show: new Set(['maybe']),
   aspect: none,
   outside: none,
   mode: new Set(['all']),
@@ -59,7 +63,9 @@ export const NO_FILTERS: Filters = {
   view: 'ground',
   sort: 'aspect',
   picks: startPicks,
+  doubles: none,
   slot: null,
+  slotLiftedUndecided: false,
   text: '',
   trait: '',
   keyword: '',
@@ -76,6 +82,26 @@ export function togglePick(filters: Filters, group: PickGroup, value: string): F
     next.add(value);
   }
   return { ...filters, picks: { ...filters.picks, [group]: next } };
+}
+
+/** Whether cards can have this aspect twice. Only the primary aspects come in doubles. */
+export const canDouble = (aspect: string) => MAIN.some((main) => main === aspect);
+
+/** How many times cards must have an aspect, or 0 when it is not picked. */
+export function timesPicked({ picks, doubles }: Filters, aspect: string): number {
+  if (!picks.aspect.has(aspect)) {
+    return 0;
+  }
+  return doubles.has(aspect) ? 2 : 1;
+}
+
+/** Goes from off to once, then to twice if the aspect comes in doubles, then back to off. */
+export function cycleAspect(filters: Filters, aspect: string): Filters {
+  if (timesPicked(filters, aspect) === 1 && canDouble(aspect)) {
+    return { ...filters, doubles: new Set([...filters.doubles, aspect]) };
+  }
+  const doubles = new Set([...filters.doubles].filter((double) => double !== aspect));
+  return togglePick({ ...filters, doubles }, 'aspect', aspect);
 }
 
 // ---------- slots ----------
@@ -138,21 +164,40 @@ export function inSlot(card: Card, slot: string, { cube, removal }: Source): boo
   }
 }
 
-/** Shows a slot's cards, or everything again if they were already shown. */
+/** Stops showing only a slot's cards. */
+export function closeSlot(filters: Filters): Filters {
+  const { picks, slotLiftedUndecided } = filters;
+  const show = slotLiftedUndecided && !picks.show.size ? startPicks.show : picks.show;
+  return { ...filters, slot: null, slotLiftedUndecided: false, picks: { ...picks, show } };
+}
+
+/**
+ * Shows a slot's cards, or closes the slot if they were already shown. The count is of cards in the cube, which
+ * "Undecided" would hide, so that is off while the slot is open.
+ */
 export function toggleSlot(filters: Filters, slot: string): Filters {
   if (filters.slot === slot) {
-    return { ...filters, slot: null };
+    return closeSlot(filters);
   }
+  const { picks } = filters;
+  const hidesCube = picks.show.has('maybe');
   const [kind] = slot.split(':');
   const view = VIEW_KEYS.find((key) => key === kind) ?? 'all';
-  return { ...filters, slot, view };
+  return {
+    ...filters,
+    slot,
+    view,
+    slotLiftedUndecided: hidesCube || filters.slotLiftedUndecided,
+    picks: { ...picks, show: hidesCube ? none : picks.show },
+  };
 }
+
 /** Switches to another card type. The slot stays if it has cards of that type. */
 export function withView(filters: Filters, view: ViewKey, source: Source): Filters {
   const { slot } = filters;
   const keepsSlot =
     slot && cards.some((card) => VIEWS[view].test(card) && inSlot(card, slot, source));
-  return { ...filters, view, slot: keepsSlot ? slot : null };
+  return { ...(keepsSlot ? filters : closeSlot(filters)), view };
 }
 
 // ---------- the cube's own limits ----------
@@ -200,54 +245,65 @@ export function limitNames({ side, mains }: Limits): string[] {
 
 /** Drops the filters that would override the limits, after the cube's alignment or aspects were changed. */
 export function dropOverrides(filters: Filters, aspects: string[]): Filters {
-  const kept = [...filters.picks.aspect].filter((aspect) => !aspects.includes(aspect));
+  const closed = closeSlot(filters);
+  const without = (picked: ReadonlySet<string>) =>
+    new Set([...picked].filter((aspect) => !aspects.includes(aspect)));
   return {
-    ...filters,
-    slot: null,
-    picks: { ...filters.picks, outside: none, aspect: new Set(kept) },
+    ...closed,
+    doubles: without(closed.doubles),
+    picks: { ...closed.picks, outside: none, aspect: without(closed.picks.aspect) },
   };
 }
 
 // ---------- matching ----------
-function aspectsMatch(card: Card, picks: Picks): boolean {
+function aspectsMatch(card: Card, filters: Filters): boolean {
+  const { picks } = filters;
   const picked = picks.aspect;
   if (!picked.size) {
     return true;
   }
   const own: string[] = card.aspects.length ? card.aspects : ['none'];
+  const hasEnough = (aspect: string) =>
+    own.filter((other) => other === aspect).length >= timesPicked(filters, aspect);
   if (picks.mode.has('all')) {
-    return [...picked].every((aspect) => own.includes(aspect));
+    return [...picked].every(hasEnough);
   }
   if (picks.mode.has('only')) {
-    return own.every((aspect) => picked.has(aspect));
+    return own.every((aspect) => picked.has(aspect) && hasEnough(aspect));
   }
-  return own.some((aspect) => picked.has(aspect));
+  return [...picked].some(hasEnough);
 }
 
-/** A test for the filters a person set. The card type and the cube's own limits are checked apart from this. */
-export function matcher(
-  { picks, slot, text, trait, keyword }: Filters,
-  source: Source,
-): (card: Card) => boolean {
-  const { cube } = source;
+/** What was decided about a card: it is in the cube, ruled out ("cut"), or neither. */
+export type Choice = 'in' | 'cut' | 'maybe';
+
+/** Gives what was decided about each card. */
+export function choiceReader(cube: Cube): (card: Card) => Choice {
   const chosen = new Set(cube.cards);
-  const words = fold(text).split(/\s+/);
-  const passes = (pick: ReadonlySet<string>, value: string) => !pick.size || pick.has(value);
-  const stateOf = ({ id }: Card) => {
+  return ({ id }) => {
     if (chosen.has(id)) {
       return 'in';
     }
     return isOut(cube, id) ? 'cut' : 'maybe';
   };
+}
+
+/**
+ * A test for the filters a person set. The card type, the "Show" buttons and the cube's own limits are checked apart
+ * from this, to tell how many cards those hold back.
+ */
+export function matcher(filters: Filters, source: Source): (card: Card) => boolean {
+  const { picks, slot, text, trait, keyword } = filters;
+  const words = fold(text).split(/\s+/);
+  const passes = (pick: ReadonlySet<string>, value: string) => !pick.size || pick.has(value);
 
   return (card) =>
     passes(picks.rarity, card.rarity) &&
     passes(picks.cost, card.cost === null ? '' : String(Math.min(card.cost, 8))) &&
-    passes(picks.show, stateOf(card)) &&
     (!picks.set.size || card.printings.some((printing) => picks.set.has(printing.set))) &&
     (!trait || card.traits.includes(trait)) &&
     (!keyword || card.keywords.includes(keyword)) &&
-    aspectsMatch(card, picks) &&
+    aspectsMatch(card, filters) &&
     (!slot || inSlot(card, slot, source)) &&
     words.every((word) => card.search.includes(word));
 }

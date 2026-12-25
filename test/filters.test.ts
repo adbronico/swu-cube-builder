@@ -4,7 +4,19 @@ import { test } from 'node:test';
 import { followCube, makeList } from '../src/logic/card-list.ts';
 import { cards } from '../src/logic/cards.ts';
 import { addCards, isPackCard, ruleOut, saveChoices } from '../src/logic/cube.ts';
-import { NO_FILTERS, inSlot, togglePick, type Filters } from '../src/logic/filters.ts';
+import {
+  NO_FILTERS,
+  clearFilters,
+  closeSlot,
+  cycleAspect,
+  dropOverrides,
+  inSlot,
+  timesPicked,
+  togglePick,
+  toggleSlot,
+  withView,
+  type Filters,
+} from '../src/logic/filters.ts';
 import { freshCube } from '../src/logic/merge.ts';
 import type { Cube } from '../src/types.ts';
 
@@ -53,9 +65,12 @@ test('rare bases are in the base pool, or in the packs under their own aspect', 
 });
 
 test('picking a card moves nothing in the list, even when it no longer matches', () => {
-  const undecided = listOf(heroic, togglePick(ALL, 'show', 'maybe'));
-  const picked = addCards(heroic, [undecided.shown[0].id]);
-  assert.equal(followCube(undecided, sourceOf(picked), PAGE_SIZE).shown, undecided.shown);
+  const list = listOf(heroic);
+  const [{ id }] = list.shown;
+  const picked = followCube(list, sourceOf(addCards(heroic, [id])), PAGE_SIZE);
+  assert.equal(picked.shown, list.shown);
+  const ruledOut = followCube(picked, sourceOf(ruleOut(picked.source.cube, id)), PAGE_SIZE);
+  assert.equal(ruledOut.shown, list.shown);
 });
 
 test('hiding ruled-out cards keeps your place', () => {
@@ -72,4 +87,98 @@ test('search ignores accents and needs every word', () => {
     listOf(heroic, { ...ALL, text }).shown.map((card) => card.title);
   assert.ok(titlesFor('imwe force').includes('Chirrut Îmwe'));
   assert.deepEqual(titlesFor('imwe zzzz'), []);
+});
+
+test('the list starts with undecided cards only, and can show the others too', () => {
+  const [first, second, third] = listOf(heroic).shown;
+  const cube = ruleOut(addCards(heroic, [first.id]), second.id);
+  const undecided = listOf(cube);
+  assert.ok(!undecided.shown.includes(first) && !undecided.shown.includes(second));
+  assert.ok(undecided.shown.includes(third));
+
+  const everything = togglePick(ALL, 'show', 'maybe');
+  const all = listOf(cube, everything).shown;
+  assert.ok(all.includes(first) && all.includes(second));
+  assert.ok(clearFilters(everything).picks.show.has('maybe'));
+});
+
+test('an empty list tells how many cards are in the cube or ruled out already', () => {
+  const [first, second] = listOf(heroic).shown;
+  const cube = ruleOut(addCards(heroic, [first.id]), second.id);
+  const search = (card: typeof first) => listOf(cube, { ...ALL, text: card.search });
+  const chosen = search(first);
+  assert.deepEqual([chosen.shown.length, chosen.inCube, chosen.putAway], [0, 1, 0]);
+  const cut = search(second);
+  assert.deepEqual([cut.shown.length, cut.inCube, cut.putAway], [0, 0, 1]);
+});
+
+test('a count in the cube panel shows its cards that are in the cube, and closing it brings back the filter', () => {
+  const unit = listOf(heroic).shown.find((card) => card.type === 'unit')!;
+  const cube = addCards(heroic, [unit.id]);
+  const open = toggleSlot(toggleSlot(ALL, 'space'), 'unit');
+  assert.ok(listOf(cube, open).shown.includes(unit));
+
+  const closings = [
+    toggleSlot(open, 'unit'),
+    closeSlot(open),
+    withView(open, 'event', sourceOf(cube)),
+    dropOverrides(open, []),
+  ];
+  for (const closed of closings) {
+    assert.equal(closed.slot, null);
+    assert.deepEqual([...closed.picks.show], ['maybe']);
+  }
+
+  const everything = togglePick(ALL, 'show', 'maybe');
+  assert.equal(closeSlot(toggleSlot(everything, 'unit')).picks.show.size, 0);
+});
+
+test('a primary aspect goes from off to once, twice and off again, and the others only on and off', () => {
+  const timesAfterClicks = (aspect: string) => {
+    const once = cycleAspect(ALL, aspect);
+    const twice = cycleAspect(once, aspect);
+    return [once, twice, cycleAspect(twice, aspect)].map((filters) => timesPicked(filters, aspect));
+  };
+  assert.deepEqual(timesAfterClicks('aggression'), [1, 2, 0]);
+  assert.deepEqual(timesAfterClicks('heroism'), [1, 0, 1]);
+  assert.deepEqual(timesAfterClicks('none'), [1, 0, 1]);
+});
+
+test('a double aspect only finds cards that have it twice, with every way of matching', () => {
+  const click = (filters: Filters, ...aspects: string[]) => aspects.reduce(cycleAspect, filters);
+  const has = (card: (typeof cards)[number], aspect: string, times: number) =>
+    card.aspects.filter((own) => own === aspect).length >= times;
+  const double = click(ALL, 'aggression', 'aggression');
+  const anyOf = togglePick(double, 'mode', 'all');
+  const onlyThese = togglePick(double, 'mode', 'only');
+  for (const filters of [double, anyOf, onlyThese]) {
+    const { shown } = listOf(heroic, filters);
+    assert.ok(shown.length > 0 && shown.every((card) => has(card, 'aggression', 2)));
+  }
+
+  // With a second aspect, "Has all" needs both on one card, and the other two take either.
+  const isEither = (card: (typeof cards)[number]) =>
+    has(card, 'aggression', 2) || has(card, 'command', 1);
+  assert.ok(
+    listOf(heroic, click(double, 'command')).shown.every(
+      (card) => has(card, 'aggression', 2) && has(card, 'command', 1),
+    ),
+  );
+  for (const filters of [anyOf, onlyThese]) {
+    const { shown } = listOf(heroic, click(filters, 'command'));
+    assert.ok(shown.every(isEither));
+    assert.ok(shown.some((card) => has(card, 'aggression', 2)));
+    assert.ok(shown.some((card) => has(card, 'command', 1)));
+  }
+});
+
+test('a double aspect the cube does not use is found, until the aspects of the cube change', () => {
+  const cube: Cube = { ...heroic, aspects: ['command', 'cunning'] };
+  const double = cycleAspect(cycleAspect(ALL, 'aggression'), 'aggression');
+  const list = listOf(cube, double);
+  assert.ok(list.shown.length > 0);
+  const changed = sourceOf({ ...cube, aspects: ['command', 'vigilance'] });
+  const { filters } = followCube(list, changed, PAGE_SIZE);
+  assert.equal(timesPicked(filters, 'aggression'), 0);
+  assert.equal(timesPicked(cycleAspect(filters, 'aggression'), 'aggression'), 1);
 });

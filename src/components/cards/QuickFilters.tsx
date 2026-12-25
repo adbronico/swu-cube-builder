@@ -1,10 +1,10 @@
 // The filter buttons above the cards, on the phone layout. The PC layout has them all in the left column.
+import type { MainAspect } from '../../types.ts';
 import { MAIN } from '../../logic/cards.ts';
 import type { CardList } from '../../logic/card-list.ts';
-import { togglePick } from '../../logic/filters.ts';
-import { cap } from '../../logic/text.ts';
+import { cycleAspect, timesPicked, togglePick } from '../../logic/filters.ts';
 import { COSTS, type SetFilters } from '../filters/pick-groups.ts';
-import { Dot } from '../shared/Dot.tsx';
+import { AspectToggle } from '../shared/AspectToggle.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
 
 interface Props {
@@ -14,22 +14,19 @@ interface Props {
 
 /** Only offers the cube's own aspects, and any other that is being filtered by. */
 export function QuickAspects({ list, setFilters }: Props) {
-  const { cube } = list.source;
-  const picked = list.filters.picks.aspect;
-  const offered = MAIN.filter((aspect) => cube.aspects.includes(aspect) || picked.has(aspect));
+  const { filters, source } = list;
+  const isOffered = (aspect: MainAspect) =>
+    source.cube.aspects.includes(aspect) || filters.picks.aspect.has(aspect);
 
   return (
     <div id="quick" role="group" aria-label="Aspect">
-      {offered.map((aspect) => (
-        <Toggle
+      {MAIN.filter(isOffered).map((aspect) => (
+        <AspectToggle
           key={aspect}
-          title={cap(aspect)}
-          aria-label={cap(aspect)}
-          on={picked.has(aspect)}
-          onClick={() => setFilters((filters) => togglePick(filters, 'aspect', aspect))}
-        >
-          <Dot aspect={aspect} />
-        </Toggle>
+          aspect={aspect}
+          times={timesPicked(filters, aspect)}
+          onClick={() => setFilters((old) => cycleAspect(old, aspect))}
+        />
       ))}
     </div>
   );

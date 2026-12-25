@@ -1,5 +1,11 @@
-import { togglePick, type Filters, type PickGroup } from '../../logic/filters.ts';
-import { Dot } from '../shared/Dot.tsx';
+import {
+  cycleAspect,
+  timesPicked,
+  togglePick,
+  type Filters,
+  type PickGroup,
+} from '../../logic/filters.ts';
+import { AspectToggle } from '../shared/AspectToggle.tsx';
 import { Section } from '../shared/Section.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
 import type { PickOption, SetFilters } from './pick-groups.ts';
@@ -22,12 +28,27 @@ export function PickButtons({ title, group, rows, filters, setFilters }: Props) 
       <div className="chip-rows" role="group" aria-label={title}>
         {rows.map((row) => (
           <div key={row[0].value} className="chips">
-            {row.map(({ value, label, tip, aspect }) => (
-              <Toggle key={value} title={tip} on={picked.has(value)} onClick={() => toggle(value)}>
-                {aspect && <Dot aspect={aspect} />}
-                {label}
-              </Toggle>
-            ))}
+            {row.map(({ value, label, tip, aspect }) =>
+              aspect ? (
+                <AspectToggle
+                  key={value}
+                  aspect={aspect}
+                  times={timesPicked(filters, aspect)}
+                  onClick={() => setFilters((old) => cycleAspect(old, aspect))}
+                >
+                  {label}
+                </AspectToggle>
+              ) : (
+                <Toggle
+                  key={value}
+                  title={tip}
+                  on={picked.has(value)}
+                  onClick={() => toggle(value)}
+                >
+                  {label}
+                </Toggle>
+              ),
+            )}
           </div>
         ))}
       </div>
