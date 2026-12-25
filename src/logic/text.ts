@@ -4,7 +4,11 @@ export const cap = (text: string) => text.replace(/(^|[\s-])\w/g, (c) => c.toUpp
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Lower case without accents, so that "Chirrut Imwe" finds "Chirrut Îmwe". */
-export const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 /** "a", "a and b", "a, b and c" */
 export const listOf = (words: string[]) => words.join(', ').replace(/, ([^,]*)$/, ' and $1');

@@ -3,28 +3,75 @@ import type { Card } from '../../types.ts';
 import { TextCard } from './TextCard.tsx';
 import { imageOf } from './image-source.ts';
 
-/** A card's picture, or its text card if it has none. */
-export function CardImage({ card, back = false }: { card: Card; back?: boolean }) {
-  const src = imageOf(card, back);
-  const [failed, setFailed] = useState<string>();
-  if (!src || failed === src) return <TextCard card={card} back={back} />;
-
-  // Leader fronts and bases are landscape. So is the other side of the one leader that never becomes a unit.
-  const landscape = back ? !card.arena : card.kind === 'leader' || card.type === 'base';
-  const picture = <Picture key={src} src={src} name={card.name} landscape={landscape} onFail={() => setFailed(src)} />;
-  return landscape ? <span className={`landscape${back ? ' back' : ''}`}>{picture}</span> : picture;
+interface Props {
+  card: Card;
+  /** Whether to show a leader's deployed side. */
+  back?: boolean;
 }
 
-function Picture({ src, name, landscape, onFail }: { src: string; name: string; landscape: boolean; onFail: () => void }) {
-  const ref = useRef<HTMLImageElement>(null);
+/** A card's picture, or its text card if it has none. */
+export function CardImage({ card, back = false }: Props) {
+  const src = imageOf(card, back);
+  const [failedSrc, setFailedSrc] = useState<string>();
+  if (!src || src === failedSrc) {
+    return <TextCard card={card} back={back} />;
+  }
+
+  const landscape = isLandscape(card, back);
+  // The key gives each address a new picture, so that the old card never shows while the next one loads.
+  const picture = (
+    <Picture
+      key={src}
+      src={src}
+      name={card.name}
+      landscape={landscape}
+      onFail={() => setFailedSrc(src)}
+    />
+  );
+  if (!landscape) {
+    return picture;
+  }
+  return <span className={back ? 'landscape back' : 'landscape'}>{picture}</span>;
+}
+
+/** Leader fronts and bases are landscape. So is the other side of the one leader that never becomes a unit. */
+function isLandscape(card: Card, back: boolean): boolean {
+  return back ? !card.arena : card.type === 'leader' || card.type === 'base';
+}
+
+interface PictureProps {
+  src: string;
+  name: string;
+  landscape: boolean;
+  onFail: () => void;
+}
+
+function Picture({ src, name, landscape, onFail }: PictureProps) {
+  const image = useRef<HTMLImageElement>(null);
   const [look, setLook] = useState('');
+
+  // Stops the download once the page is turned, so that holding an arrow key does not hold up the page you stop on.
+  // React has no way to do that, so it is done to the element itself.
   useEffect(() => {
-    const img = ref.current!;
-    if (!img.getAttribute('src')) img.src = src;
-    // Stops the download once the page is turned, so that holding an arrow key does not hold up the page you stop on.
-    return () => { if (!img.complete) img.removeAttribute('src'); };
+    const element = image.current!;
+    if (!element.getAttribute('src')) {
+      element.src = src; // the effect ran again, after it stopped the download
+    }
+    return () => {
+      if (!element.complete) {
+        element.removeAttribute('src');
+      }
+    };
   }, [src]);
+
   // The publisher stores most landscape cards on their side. They are turned once their shape is known.
-  const onLoad = () => { if (landscape) setLook(ref.current!.naturalHeight > ref.current!.naturalWidth ? 'ready turned' : 'ready'); };
-  return <img ref={ref} src={src} alt={name} className={look} onLoad={onLoad} onError={onFail} />;
+  const onLoad = () => {
+    if (!landscape) {
+      return;
+    }
+    const { naturalWidth, naturalHeight } = image.current!;
+    setLook(naturalHeight > naturalWidth ? 'ready turned' : 'ready');
+  };
+
+  return <img ref={image} src={src} alt={name} className={look} onLoad={onLoad} onError={onFail} />;
 }

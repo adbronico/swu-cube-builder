@@ -1,3 +1,4 @@
+// The filter buttons above the cards, on the phone layout. The PC layout has them all in the left column.
 import { MAIN } from '../../logic/cards.ts';
 import type { CardList } from '../../logic/card-list.ts';
 import { togglePick } from '../../logic/filters.ts';
@@ -6,20 +7,49 @@ import { COSTS, type SetFilters } from '../filters/pick-groups.ts';
 import { Dot } from '../shared/Dot.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
 
-interface Props { list: CardList; setFilters: SetFilters }
-
-/** The aspect buttons above the cards, on the phone layout. Only the cube's own aspects are offered. */
-export function QuickAspects({ list: { filters: { picks }, source: { cube } }, setFilters }: Props) {
-  return <div id="quick" role="group" aria-label="Aspect">
-    {MAIN.filter((a) => cube.aspects.includes(a) || picks.aspect.has(a)).map((a) => <Toggle key={a} title={cap(a)} aria-label={cap(a)}
-      on={picks.aspect.has(a)} onClick={() => setFilters((old) => togglePick(old, 'aspect', a))}><Dot aspect={a} /></Toggle>)}
-  </div>;
+interface Props {
+  list: CardList;
+  setFilters: SetFilters;
 }
 
-/** The cost buttons above the cards, on the phone layout. */
-export function QuickCosts({ list: { filters: { picks } }, setFilters }: Props) {
-  return <div id="quickCost" role="group" aria-label="Cost">
-    {COSTS.map(({ value, label }) => <Toggle key={value} aria-label={`Cost ${label}`} on={picks.cost.has(value)}
-      onClick={() => setFilters((old) => togglePick(old, 'cost', value))}>{label}</Toggle>)}
-  </div>;
+/** Only offers the cube's own aspects, and any other that is being filtered by. */
+export function QuickAspects({ list, setFilters }: Props) {
+  const { cube } = list.source;
+  const picked = list.filters.picks.aspect;
+  const offered = MAIN.filter((aspect) => cube.aspects.includes(aspect) || picked.has(aspect));
+
+  return (
+    <div id="quick" role="group" aria-label="Aspect">
+      {offered.map((aspect) => (
+        <Toggle
+          key={aspect}
+          title={cap(aspect)}
+          aria-label={cap(aspect)}
+          on={picked.has(aspect)}
+          onClick={() => setFilters((filters) => togglePick(filters, 'aspect', aspect))}
+        >
+          <Dot aspect={aspect} />
+        </Toggle>
+      ))}
+    </div>
+  );
+}
+
+export function QuickCosts({ list, setFilters }: Props) {
+  const picked = list.filters.picks.cost;
+
+  return (
+    <div id="quickCost" role="group" aria-label="Cost">
+      {COSTS.map(({ value, label }) => (
+        <Toggle
+          key={value}
+          aria-label={`Cost ${label}`}
+          on={picked.has(value)}
+          onClick={() => setFilters((filters) => togglePick(filters, 'cost', value))}
+        >
+          {label}
+        </Toggle>
+      ))}
+    </div>
+  );
 }

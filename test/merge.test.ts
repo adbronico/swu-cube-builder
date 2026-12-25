@@ -1,48 +1,79 @@
+// Checking saved cubes, and merging two copies of them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Cube } from '../src/types.ts';
 import { clean, freshCube, merge, starterCube } from '../src/logic/merge.ts';
+import type { Cube, CubeData } from '../src/types.ts';
 
-const data = (...cubes: Cube[]) => clean({ cubes });
-const cube = (changes: Partial<Cube> = {}) => ({ ...freshCube('Test', ['a', 'b', 'c']), id: 'one', ...changes });
-const base = data(cube());
+const cubeWith = (changes: Partial<Cube> = {}): Cube => ({
+  ...freshCube('Test', ['a', 'b', 'c']),
+  id: 'one',
+  ...changes,
+});
+const dataOf = (...cubes: Cube[]) => clean({ cubes });
+const idsIn = (data: CubeData) => data.cubes.map((cube) => cube.id);
+/** What both sides started from. */
+const base = dataOf(cubeWith());
 
 test('changes from both sides are kept', () => {
-  const [q] = merge(base, data(cube({ cards: ['a', 'c', 'mine'], name: 'Renamed' })), data(cube({ cards: ['a', 'b', 'theirs'], rareBases: true }))).cubes;
-  assert.deepEqual([...q.cards].sort(), ['a', 'mine', 'theirs']);
-  assert.equal(q.name, 'Renamed');
-  assert.equal(q.rareBases, true);
+  const mine = cubeWith({ cards: ['a', 'c', 'mine'], name: 'Renamed' });
+  const theirs = cubeWith({ cards: ['a', 'b', 'theirs'], rareBases: true });
+  const [merged] = merge(base, dataOf(mine), dataOf(theirs)).cubes;
+  assert.deepEqual([...merged.cards].sort(), ['a', 'mine', 'theirs']);
+  assert.equal(merged.name, 'Renamed');
+  assert.equal(merged.rareBases, true);
+});
+
+test('copies changed on both sides are kept, but not for cards that were removed', () => {
+  const mine = cubeWith({ singleton: false, copies: { a: 3, b: 2 } });
+  const theirs = cubeWith({ cards: ['a', 'c'], copies: { c: 2 } });
+  const [merged] = merge(base, dataOf(mine), dataOf(theirs)).cubes;
+  assert.equal(merged.singleton, false);
+  assert.deepEqual(merged.copies, { a: 3, c: 2 });
 });
 
 test('a card added on one side is not also ruled out', () => {
-  const [q] = merge(base, data(cube({ cards: ['a', 'b', 'c', 'x'] })), data(cube({ out: { x: true, y: false } }))).cubes;
-  assert.deepEqual(q.out, { y: false });
+  const mine = cubeWith({ cards: ['a', 'b', 'c', 'added'] });
+  const theirs = cubeWith({ out: { added: true, other: false } });
+  const [merged] = merge(base, dataOf(mine), dataOf(theirs)).cubes;
+  assert.deepEqual(merged.out, { other: false });
 });
 
 test('a deleted cube stays deleted, unless the other side changed it since', () => {
-  const two = data(cube(), cube({ id: 'two' }));
-  assert.deepEqual(merge(two, base, two).cubes.map((q) => q.id), ['one']);
-  assert.deepEqual(merge(two, base, data(cube(), cube({ id: 'two', name: 'Edited' }))).cubes.map((q) => q.id), ['one', 'two']);
+  const both = dataOf(cubeWith(), cubeWith({ id: 'two' }));
+  const changed = dataOf(cubeWith(), cubeWith({ id: 'two', name: 'Edited' }));
+  assert.deepEqual(idsIn(merge(both, base, both)), ['one']);
+  assert.deepEqual(idsIn(merge(both, base, changed)), ['one', 'two']);
 });
 
 test('the empty cube of a new device is dropped, and there is always a cube', () => {
-  assert.deepEqual(merge(data(), data(starterCube()), base).cubes.map((q) => q.id), ['one']);
-  assert.equal(merge(base, base, data()).cubes.length, 1);
+  assert.deepEqual(idsIn(merge(dataOf(), dataOf(starterCube()), base)), ['one']);
+  assert.equal(merge(base, base, dataOf()).cubes.length, 1);
+});
+
+test('without a base, both versions of a changed cube are kept', () => {
+  const mine = cubeWith({ name: 'Mine', notes: 'new notes', cards: ['a'] });
+  const [theirs, own] = merge(dataOf(), dataOf(mine), base).cubes;
+  assert.deepEqual(theirs, base.cubes[0]);
+  assert.deepEqual([own.name, own.notes, own.cards], ['Mine (this browser)', 'new notes', ['a']]);
+  assert.notEqual(own.id, theirs.id);
+  assert.equal(merge(dataOf(), base, base).cubes.length, 1);
 });
 
 test('merging twice changes nothing more', () => {
-  const mine = data(cube({ name: 'Mine' })), once = merge(base, mine, base);
+  const once = merge(base, dataOf(cubeWith({ name: 'Mine' })), base);
   assert.deepEqual(merge(base, once, once), once);
 });
 
 test('cubes saved before a setting existed get its standard value, and nonsense is dropped', () => {
-  const [q] = clean({ cubes: [{ id: 'old', name: 'Old', cards: ['a', 'a', 5], goals: { main: 90 } }, null, { id: 3 }] }).cubes;
-  assert.deepEqual(q, { id: 'old', name: 'Old', description: '', notes: '', cards: ['a'], singleton: true, copies: {}, goals: { leader: 16, main: 90 }, aspects: ['vigilance', 'command', 'aggression', 'cunning'], rareBases: false, uncapLeaders: false, themes: {}, out: {} });
-  for (const bad of [null, undefined, 5, [], { cubes: 'x' }]) assert.deepEqual(clean(bad), { cubes: [], removal: {} });
-});
+  const old = { id: 'old', name: 'Old', cards: ['a', 'a', 5], goals: { main: 90 } };
+  const { cubes } = clean({ cubes: [old, null, { id: 3 }] });
+  const standard = freshCube('Old', ['a']);
+  assert.deepEqual(cubes, [{ ...standard, id: 'old', goals: { ...standard.goals, main: 90 } }]);
 
-test('copies changed on both sides are kept, but not for cards that were removed', () => {
-  const [q] = merge(base, data(cube({ singleton: false, copies: { a: 3 } })), data(cube({ cards: ['a', 'c'], copies: { c: 2 } }))).cubes;
-  assert.deepEqual([q.singleton, q.copies], [false, { a: 3, c: 2 }]);
-  assert.deepEqual(clean({ cubes: [cube({ copies: { a: 1, b: 500, c: 2.5, nope: 4 } })] }).cubes[0].copies, { b: 99 });
+  const copies = { a: 1, b: 500, c: 2.5, unknown: 4 };
+  assert.deepEqual(dataOf(cubeWith({ copies })).cubes[0].copies, { b: 99 });
+
+  for (const nonsense of [null, undefined, 5, [], { cubes: 'x' }]) {
+    assert.deepEqual(clean(nonsense), { cubes: [], removal: {} });
+  }
 });

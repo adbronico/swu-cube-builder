@@ -1,6 +1,15 @@
 // Signing in and out. It is optional: without an account, cubes stay in this browser.
 import { newPoint } from '../logic/cloud.ts';
-import { POINT_KEY, forgetPoint, getPoint, saveToCloud, setPoint, startCloud, stopCloud, watchForChanges } from './cloud.ts';
+import {
+  POINT_KEY,
+  forgetPoint,
+  getPoint,
+  saveToCloud,
+  setPoint,
+  startCloud,
+  stopCloud,
+  watchForChanges,
+} from './cloud.ts';
 import { createStore } from './create-store.ts';
 import type { User } from './firebase.ts';
 import { BROWSER_ONLY, saveStatus } from './save-status.ts';
@@ -24,7 +33,9 @@ export function loadFirebase(): Promise<Firebase> {
     await firebase.onUser((user) => userChanged(firebase, user));
     return firebase;
   });
-  loading.catch(() => { loading = null; }); // so that it can be tried again
+  loading.catch(() => {
+    loading = null;
+  }); // so that it can be tried again
   return loading;
 }
 
@@ -32,27 +43,42 @@ function showSignedOut(): void {
   stopCloud();
   const point = getPoint();
   accountStore.set(point ? { status: 'expired', email: point.email } : { status: 'signedOut' });
-  saveStatus.set(point ? 'You are signed out. Changes are kept in this browser until you sign in again.' : BROWSER_ONLY);
+  saveStatus.set(
+    point
+      ? 'You are signed out. Changes are kept in this browser until you sign in again.'
+      : BROWSER_ONLY,
+  );
 }
 
 function userChanged(firebase: Firebase, user: User | null): void {
-  if (!user) { showSignedOut(); return; }
+  if (!user) {
+    showSignedOut();
+    return;
+  }
   const point = getPoint();
-  if (point && point.uid !== user.uid) { // never mix two people's cubes
+  if (point && point.uid !== user.uid) {
+    // never mix two people's cubes
     toast(`The cubes in this browser belong to ${point.email}. Sign in with that account.`);
     void firebase.signOut();
     return;
   }
-  if (!point) setPoint(newPoint(user.uid, user.email));
+
+  if (!point) {
+    setPoint(newPoint(user.uid, user.email));
+  }
   accountStore.set({ status: 'signedIn', email: user.email });
   void startCloud(firebase.driveFor(user.uid), !point); // the first time, the cubes here are added to the account
 }
 
-export const signIn = async () => { await (await loadFirebase()).signIn(); };
+export const signIn = async () => {
+  await (await loadFirebase()).signIn();
+};
 
 /** Takes the cubes out of this browser, as they are in the account. Gives false, and does nothing, if not all are saved there. */
 export async function signOut(evenIfUnsaved = false): Promise<boolean> {
-  if (!await saveToCloud() && !evenIfUnsaved) return false;
+  if (!(await saveToCloud()) && !evenIfUnsaved) {
+    return false;
+  }
   const { signOut: leave } = await loadFirebase();
   stopCloud();
   forgetPoint();
@@ -79,28 +105,45 @@ export async function deleteAccount(): Promise<void> {
   try {
     await firebase.deleteAccount();
   } catch (error) {
-    if (point) userChanged(firebase, point);
+    if (point) {
+      userChanged(firebase, point);
+    }
     throw error;
   }
+
   showSignedOut();
 }
 
 function begin(): void {
-  if (!getPoint()) { showSignedOut(); return; }
+  if (!getPoint()) {
+    showSignedOut();
+    return;
+  }
   accountStore.set({ status: 'loading' });
   saveStatus.set('Connecting to your account…');
-  loadFirebase().catch(() => saveStatus.set('Could not reach your account. Changes are kept in this browser.'));
+  loadFirebase().catch(() =>
+    saveStatus.set('Could not reach your account. Changes are kept in this browser.'),
+  );
 }
 
 export function startAccounts(): void {
   watchForChanges();
   begin();
-  const retry = () => { if (accountStore.get().status === 'loading' && !loading) begin(); };
+  const retry = () => {
+    if (accountStore.get().status === 'loading' && !loading) {
+      begin();
+    }
+  };
   window.addEventListener('online', retry);
   document.addEventListener('visibilitychange', retry);
-  window.addEventListener('storage', (e) => {
-    if (e.key !== POINT_KEY || Boolean(e.oldValue) === Boolean(e.newValue)) return; // only when another tab signed in or out
+  window.addEventListener('storage', (event) => {
+    // Only when another tab signed in or out.
+    if (event.key !== POINT_KEY || Boolean(event.oldValue) === Boolean(event.newValue)) {
+      return;
+    }
     forgetUndo();
-    if (!e.newValue || accountStore.get().status !== 'signedIn') begin();
+    if (!event.newValue || accountStore.get().status !== 'signedIn') {
+      begin();
+    }
   });
 }

@@ -1,0 +1,30 @@
+{
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "import", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    // Readability
+    "curly": "error",
+    "eqeqeq": "error",
+    "no-nested-ternary": "error",
+    "no-shadow": "error",
+    "no-var": "error",
+    "one-var": ["error", "never"],
+    "prefer-const": "error",
+    // React
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/self-closing-comp": "error",
+    "react/jsx-no-useless-fragment": "error",
+    // Off, because a small group of buttons does not need a <fieldset>.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // Off, because a dialog with one text box should start in it.
+    "jsx-a11y/no-autofocus": "off",
+    // Off, because a click beside a dialog closes it. Escape does the same.
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    // Off, because long notes must be scrollable by keyboard.
+    "jsx-a11y/no-noninteractive-tabindex": "off",
+    // Off, because it objects to the word suggestions for themes.
+    "jsx-a11y/control-has-associated-label": "off"
+  }
+}

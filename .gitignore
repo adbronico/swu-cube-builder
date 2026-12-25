@@ -11,7 +11,8 @@ dist/
 .firebase/
 .env*
 !.env.example
-.claude/
+.claude/*
+!.claude/CLAUDE.md
 .vscode/
 .idea/
 

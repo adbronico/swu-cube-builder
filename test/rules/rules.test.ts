@@ -1,15 +1,50 @@
 // Tries to get around conf/firestore.rules. Needs Firebase's emulator, which stands in for the real database: npm run test-rules
-import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { Timestamp, collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp,
+  collection,
+  collectionGroup,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, beforeEach, test } from 'node:test';
 
-const env = await initializeTestEnvironment({ projectId: 'demo-swu-cube-builder', firestore: { rules: fs.readFileSync(path.join(import.meta.dirname, '../../conf/firestore.rules'), 'utf8') } });
-const ann = env.authenticatedContext('ann').firestore(), bob = env.authenticatedContext('bob').firestore(), visitor = env.unauthenticatedContext().firestore();
-const ANN = 'users/ann', CUBE = 'users/ann/cubes/one';
-const cube = (rev = 1, change = {}) => ({ rev, data: '{}', deleted: false, updated: serverTimestamp(), ...change });
-const settings = (rev = 1, change = {}) => ({ rev, data: '{}', updated: serverTimestamp(), ...change });
+const env = await initializeTestEnvironment({
+  projectId: 'demo-swu-cube-builder',
+  firestore: {
+    rules: fs.readFileSync(path.join(import.meta.dirname, '../../conf/firestore.rules'), 'utf8'),
+  },
+});
+const ann = env.authenticatedContext('ann').firestore();
+const bob = env.authenticatedContext('bob').firestore();
+const visitor = env.unauthenticatedContext().firestore();
+const ANN = 'users/ann';
+const CUBE = 'users/ann/cubes/one';
+/** A cube's document, as the page would save it. */
+const cube = (rev = 1, change = {}) => ({
+  rev,
+  data: '{}',
+  deleted: false,
+  updated: serverTimestamp(),
+  ...change,
+});
+const settings = (rev = 1, change = {}) => ({
+  rev,
+  data: '{}',
+  updated: serverTimestamp(),
+  ...change,
+});
 
 beforeEach(async () => {
   await env.clearFirestore();
@@ -29,7 +64,10 @@ test('people can read, save and delete their own', async () => {
   await assertSucceeds(deleteDoc(doc(ann, ANN)));
 });
 
-for (const [who, db] of [['someone else', bob], ['a visitor', visitor]] as const) {
+for (const [who, db] of [
+  ['someone else', bob],
+  ['a visitor', visitor],
+] as const) {
   test(`${who} cannot read, change, add or delete anything`, async () => {
     await assertFails(getDoc(doc(db, CUBE)));
     await assertFails(getDoc(doc(db, ANN)));
@@ -43,7 +81,7 @@ for (const [who, db] of [['someone else', bob], ['a visitor', visitor]] as const
   });
 }
 
-test('nobody can list the accounts, or search through everyone\'s cubes', async () => {
+test("nobody can list the accounts, or search through everyone's cubes", async () => {
   for (const db of [ann, bob, visitor]) {
     await assertFails(getDocs(collection(db, 'users')));
     await assertFails(getDocs(collectionGroup(db, 'cubes')));
@@ -59,13 +97,25 @@ test('nothing can be stored anywhere else', async () => {
 
 test('an old copy cannot overwrite a newer one', async () => {
   await assertSucceeds(setDoc(doc(ann, CUBE), cube(2)));
-  for (const rev of [0, 1, 2, 4, 2.5, '3', null]) await assertFails(setDoc(doc(ann, CUBE), cube(3, { rev })));
+  for (const rev of [0, 1, 2, 4, 2.5, '3', null]) {
+    await assertFails(setDoc(doc(ann, CUBE), cube(3, { rev })));
+  }
   await assertFails(setDoc(doc(ann, 'users/ann/cubes/new'), cube(5)));
 });
 
 test('only the expected fields, types and sizes are accepted', async () => {
-  const wrong = [{ extra: 1 }, { data: { a: 1 } }, { data: 5 }, { data: 'x'.repeat(300_001) }, { deleted: 'no' }, { updated: 'today' }, { updated: Timestamp.fromMillis(0) }];
-  for (const change of wrong) await assertFails(setDoc(doc(ann, CUBE), cube(2, change)));
+  const wrong = [
+    { extra: 1 },
+    { data: { a: 1 } },
+    { data: 5 },
+    { data: 'x'.repeat(300_001) },
+    { deleted: 'no' },
+    { updated: 'today' },
+    { updated: Timestamp.fromMillis(0) },
+  ];
+  for (const change of wrong) {
+    await assertFails(setDoc(doc(ann, CUBE), cube(2, change)));
+  }
   await assertFails(setDoc(doc(ann, CUBE), { rev: 2, data: '{}', updated: serverTimestamp() }));
   await assertFails(setDoc(doc(ann, `users/ann/cubes/${'x'.repeat(101)}`), cube()));
   await assertFails(setDoc(doc(ann, ANN), settings(2, { deleted: false })));

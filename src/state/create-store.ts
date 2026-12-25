@@ -1,7 +1,7 @@
 // A value kept outside React, which components can follow and other code can read and change.
 import { useSyncExternalStore } from 'react';
 
-export interface Store<T> {
+interface Store<T> {
   get: () => T;
   set: (value: T) => void;
   subscribe: (listener: () => void) => () => void;
@@ -13,7 +13,9 @@ export function createStore<T>(value: T): Store<T> {
     get: () => value,
     set: (next) => {
       value = next;
-      for (const listener of listeners) listener();
+      for (const listener of listeners) {
+        listener();
+      }
     },
     subscribe: (listener) => {
       listeners.add(listener);

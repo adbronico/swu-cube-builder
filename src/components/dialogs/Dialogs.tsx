@@ -1,6 +1,6 @@
 import { useStore } from '../../state/create-store.ts';
 import { dialogStore, type DialogState } from '../../state/dialog.ts';
-import { AccountDialog } from './AccountDialog.tsx';
+import { AccountDialog } from './account/AccountDialog.tsx';
 import { CardDetails } from './CardDetails.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
 import { ImportDialog } from './ImportDialog.tsx';
@@ -13,18 +13,32 @@ import { SharedCubeDialog } from './SharedCubeDialog.tsx';
 /** Whichever window is open, if any. */
 export function Dialogs() {
   const dialog = useStore(dialogStore);
-  return dialog && <Modal><Contents dialog={dialog} /></Modal>;
+  return (
+    dialog && (
+      <Modal>
+        <Contents dialog={dialog} />
+      </Modal>
+    )
+  );
 }
 
 function Contents({ dialog }: { dialog: DialogState }) {
   switch (dialog.kind) {
-    case 'details': return <CardDetails id={dialog.id} />;
-    case 'name': return <NameDialog {...dialog} />;
-    case 'notes': return <NotesDialog />;
-    case 'account': return <AccountDialog />;
-    case 'export': return <ExportDialog />;
-    case 'import': return <ImportDialog />;
-    case 'link': return <LinkDialog link={dialog.link} />;
-    case 'sharedCube': return <SharedCubeDialog {...dialog} />;
+    case 'details':
+      return <CardDetails id={dialog.id} />;
+    case 'name':
+      return <NameDialog {...dialog} />;
+    case 'notes':
+      return <NotesDialog />;
+    case 'account':
+      return <AccountDialog />;
+    case 'export':
+      return <ExportDialog />;
+    case 'import':
+      return <ImportDialog />;
+    case 'link':
+      return <LinkDialog link={dialog.link} />;
+    case 'sharedCube':
+      return <SharedCubeDialog {...dialog} />;
   }
 }

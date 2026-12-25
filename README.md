@@ -26,6 +26,8 @@ The page is then at http://localhost:4173, and the address for your phone is pri
 | `npm start` | Builds the page, serves it on your home network, and keeps every device's cubes in sync |
 | `npm run dev` | Serves the page for working on the code: changes show up as you save. Cubes stay in that browser |
 | `npm test` | Checks the types, builds the page and runs the tests |
+| `npm run format` | Lays out all code the same way, with Prettier |
+| `npm run lint` | Looks for common mistakes in the code, with Oxlint |
 | `npm run test-rules` | Tests the database's access rules. Needs Java |
 | `npm run build` | Only checks the types and builds the page, into `dist/` |
 | `npm run update-cards` | Refreshes the card files from the official card database, for when a set comes out |
@@ -51,12 +53,12 @@ This needs two settings first:
 | `src/types.ts` | What a card and a cube are made of |
 | `src/logic/` | The rules: cards, filters, targets, changes to a cube, merging, import and export, share links. No React and no browser here, so all of it is easy to test |
 | `src/state/` | What the page remembers: the saved cubes, syncing at home (`sync.ts`) and with an account (`cloud.ts`), the open dialog, the message in the corner |
-| `src/hooks/` | The card list and its pages, and turning pages by wheel, swipe or key |
-| `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, then `dialogs/` and `shared/` |
+| `src/hooks/` | What components do besides drawing: the card list and its pages, saving, undo by key, and turning pages by wheel, swipe or key (`page-turning/`) |
+| `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, then `dialogs/`, and `shared/` for the building blocks used everywhere |
 | `src/style.css` | All the styles, for the PC and phone layouts |
 | `scripts/` | The home server, and the script that updates the cards |
 | `test/` | The tests |
-| `conf/` | The build settings (`vite.config.ts`), and those for accounts: who may read and change what in the database (`firestore.rules`), and the Firebase config (`.env.local`, which is not in the repo) |
+| `conf/` | The settings for the build (`vite.config.ts`) and for code checks (`oxlint.json`), and those for accounts: who may read and change what in the database (`firestore.rules`), and the Firebase config (`.env.local`, which is not in the repo) |
 
 To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to both functions in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.
 

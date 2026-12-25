@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 interface Props {
-  id?: string;
   label: string;
   value: number;
   min: number;
@@ -10,14 +9,33 @@ interface Props {
 }
 
 /** A number that takes effect once it is entered, not while it is being typed. */
-export function NumberField({ id, label, value, min, max, onCommit }: Props) {
-  const [draft, setDraft] = useState<string | null>(null);
+export function NumberField({ label, value, min, max, onCommit }: Props) {
+  const [draft, setDraft] = useState<string | null>(null); // what is being typed, if anything
   const commit = () => {
-    if (draft === null) return;
+    if (draft === null) {
+      return;
+    }
     setDraft(null);
     const next = Math.min(max, Math.max(min, Math.round(Number(draft)) || min));
-    if (next !== value) onCommit(next);
+    if (next !== value) {
+      onCommit(next);
+    }
   };
-  return <input type="number" id={id} aria-label={label} min={min} max={max} value={draft ?? value}
-    onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />;
+
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      min={min}
+      max={max}
+      value={draft ?? value}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          commit();
+        }
+      }}
+    />
+  );
 }

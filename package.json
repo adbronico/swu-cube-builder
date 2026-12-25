@@ -13,7 +13,9 @@
     "start": "npm run build && node scripts/serve.ts",
     "test": "npm run build && node --test \"test/*.test.ts\"",
     "update-cards": "node scripts/update-cards.ts",
-    "test-rules": "npx --yes firebase-tools@16 emulators:exec --config conf/firebase.json --only firestore --project demo-swu-cube-builder \"node --test test/rules/rules.test.ts\""
+    "test-rules": "npx --yes firebase-tools@16 emulators:exec --config conf/firebase.json --only firestore --project demo-swu-cube-builder \"node --test test/rules/rules.test.ts\"",
+    "format": "prettier --write src scripts test conf",
+    "lint": "oxlint -c conf/oxlint.json src scripts test conf"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
@@ -21,6 +23,8 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "oxlint": "^1.99.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   },
@@ -30,5 +34,9 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100
   }
 }

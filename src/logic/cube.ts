@@ -9,21 +9,39 @@ import { without } from './text.ts';
 /** Cards ruled out of the cube are false until "Save choices" is pressed, then true, which hides them. */
 export const isOut = (cube: Cube, id: string) => Object.hasOwn(cube.out, id);
 export const isHidden = (cube: Cube, id: string) => cube.out[id] === true;
-export const unsavedOut = (cube: Cube) => Object.values(cube.out).filter((hidden) => !hidden).length;
+/** How many cards were ruled out, but not hidden yet. */
+export const unsavedOut = (cube: Cube) =>
+  Object.values(cube.out).filter((hidden) => !hidden).length;
 /** Whether a card is drafted from the packs. */
-export const isPackCard = (cube: Cube, card: Card) => card.kind === 'main' || (card.kind === 'rareBase' && cube.rareBases);
-export const isRemoval = (removal: Record<string, boolean>, card: Card) => card.kind === 'main' && (removal[card.id] ?? card.looksLikeRemoval);
+export const isPackCard = (cube: Cube, card: Card) =>
+  card.kind === 'main' || (card.kind === 'rareBase' && cube.rareBases);
+/** Whether a card counts as removal: as the person said, or else judged from its text. */
+export const isRemoval = (removal: Record<string, boolean>, card: Card) =>
+  card.kind === 'main' && (removal[card.id] ?? card.looksLikeRemoval);
 
 /** How many of a card the cube has. */
-export const countOf = (cube: Cube, id: string) => (!cube.cards.includes(id) ? 0 : cube.singleton ? 1 : cube.copies[id] ?? 1);
+export function countOf(cube: Cube, id: string): number {
+  if (!cube.cards.includes(id)) {
+    return 0;
+  }
+  return cube.singleton ? 1 : (cube.copies[id] ?? 1);
+}
 /** Every card in the cube, repeated for each copy of it. */
-export const deckOf = (cube: Cube): Card[] => cardsOf(cube.singleton ? cube.cards : cube.cards.flatMap((id) => Array<string>(cube.copies[id] ?? 1).fill(id)));
+export function deckOf(cube: Cube): Card[] {
+  if (cube.singleton) {
+    return cardsOf(cube.cards);
+  }
+  const repeat = (id: string): string[] => Array(cube.copies[id] ?? 1).fill(id);
+  return cardsOf(cube.cards.flatMap(repeat));
+}
 
 /** Whichever side the cube has more of. */
 function mainSide(cube: Cube): Side {
-  const deck = deckOf(cube), count = (side: Side) => deck.filter((c) => c.col === side).length;
+  const deck = deckOf(cube);
+  const count = (side: Side) => deck.filter((card) => card.col === side).length;
   return count('villainy') > count('heroism') ? 'villainy' : 'heroism';
 }
+
 /** The sides the cube allows: as picked, or else both at 8 players and one below that. */
 export function sidesOf(cube: Cube): Side[] {
   const picked = cube.alignment ?? (isLarge(cube.goals) ? 'both' : mainSide(cube));
@@ -31,46 +49,97 @@ export function sidesOf(cube: Cube): Side[] {
 }
 
 // ---------- cards ----------
-export const addCards = (cube: Cube, ids: string[]): Cube => ({ ...cube, cards: [...new Set([...cube.cards, ...ids])], out: without(cube.out, ids) });
+/** Adds one of each. Cards that were ruled out no longer are. */
+export const addCards = (cube: Cube, ids: string[]): Cube => ({
+  ...cube,
+  cards: [...new Set([...cube.cards, ...ids])],
+  out: without(cube.out, ids),
+});
 export function removeCards(cube: Cube, ids: string[]): Cube {
   const drop = new Set(ids);
-  return { ...cube, cards: cube.cards.filter((id) => !drop.has(id)), copies: without(cube.copies, ids) };
+  return {
+    ...cube,
+    cards: cube.cards.filter((id) => !drop.has(id)),
+    copies: without(cube.copies, ids),
+  };
 }
 /** Sets how many of a card there are. None at all takes it out of the cube. */
-export function withCount(cube: Cube, id: string, n: number): Cube {
-  if (n < 1) return removeCards(cube, [id]);
-  const next = addCards(cube, [id]);
-  return { ...next, copies: { ...without(next.copies, [id]), ...(n > 1 ? { [id]: Math.min(MAX_COPIES, n) } : {}) } };
+export function withCount(cube: Cube, id: string, count: number): Cube {
+  if (count < 1) {
+    return removeCards(cube, [id]);
+  }
+  const copies = without(cube.copies, [id]);
+  if (count > 1) {
+    copies[id] = Math.min(MAX_COPIES, count);
+  }
+  return { ...addCards(cube, [id]), copies };
 }
 /** Adds another cube's cards. Without singleton mode their copies are added up. */
 export function addDeck(cube: Cube, from: Cube): Cube {
-  if (cube.singleton) return addCards(cube, from.cards);
-  return from.cards.reduce((q, id) => withCount(q, id, countOf(cube, id) + countOf(from, id)), cube);
+  if (cube.singleton) {
+    return addCards(cube, from.cards);
+  }
+  let next = cube;
+  for (const id of from.cards) {
+    next = withCount(next, id, countOf(cube, id) + countOf(from, id));
+  }
+  return next;
 }
-export const ruleOut = (cube: Cube, id: string): Cube => ({ ...removeCards(cube, [id]), out: { ...cube.out, [id]: false } });
-export const bringBack = (cube: Cube, id: string): Cube => ({ ...cube, out: without(cube.out, [id]) });
-export const toggleCard = (cube: Cube, id: string) => (cube.cards.includes(id) ? removeCards(cube, [id]) : addCards(cube, [id]));
+/** Takes a card out of the cube and marks it as one that is not wanted. */
+export const ruleOut = (cube: Cube, id: string): Cube => ({
+  ...removeCards(cube, [id]),
+  out: { ...cube.out, [id]: false },
+});
+/** Takes back that a card was ruled out. */
+export const bringBack = (cube: Cube, id: string): Cube => ({
+  ...cube,
+  out: without(cube.out, [id]),
+});
 /** Each click moves a card on: undecided, in the cube, ruled out, undecided again. */
 export function cycleCard(cube: Cube, id: string): Cube {
-  if (cube.cards.includes(id)) return ruleOut(cube, id);
+  if (cube.cards.includes(id)) {
+    return ruleOut(cube, id);
+  }
   return isOut(cube, id) ? bringBack(cube, id) : addCards(cube, [id]);
 }
 /** Hides the cards that were ruled out. */
-export const saveChoices = (cube: Cube): Cube => ({ ...cube, out: Object.fromEntries(Object.keys(cube.out).map((id) => [id, true])) });
+export const saveChoices = (cube: Cube): Cube => ({
+  ...cube,
+  out: Object.fromEntries(Object.keys(cube.out).map((id) => [id, true])),
+});
 
 // ---------- settings ----------
+/** Sets the targets, and the alignment that suits them: a large cube has both sides, a smaller one has one. */
 export function withGoals(cube: Cube, goals: Goals): Cube {
+  if (isLarge(goals)) {
+    return { ...cube, goals, alignment: 'both' };
+  }
   const sides = sidesOf(cube);
-  return { ...cube, goals, alignment: isLarge(goals) ? 'both' : sides.length === 1 ? sides[0] : mainSide(cube) };
+  return { ...cube, goals, alignment: sides.length === 1 ? sides[0] : mainSide(cube) };
 }
+/** The ones that are on after one of them was turned on or off, in their usual order. */
+function toggled<T>(all: T[], on: T[], changed: T): T[] {
+  return all.filter((item) => (item === changed ? !on.includes(item) : on.includes(item)));
+}
+
 /** Turns a side on or off, or gives null for the last one, which must stay on. */
 export function toggleSide(cube: Cube, side: Side): Cube | null {
-  const next = SIDE.filter((x) => sidesOf(cube).includes(x) !== (x === side));
-  return next.length ? { ...cube, alignment: next.length > 1 ? 'both' : next[0] } : null;
+  const next = toggled(SIDE, sidesOf(cube), side);
+  if (!next.length) {
+    return null;
+  }
+  return { ...cube, alignment: next.length > 1 ? 'both' : next[0] };
 }
 /** Turns a primary aspect on or off, or gives null for the last one, which must stay on. */
 export function toggleAspect(cube: Cube, aspect: MainAspect): Cube | null {
-  const next = MAIN.filter((x) => cube.aspects.includes(x) !== (x === aspect));
+  const next = toggled(MAIN, cube.aspects, aspect);
   return next.length ? { ...cube, aspects: next } : null;
 }
-export const withTheme = (cube: Cube, theme: string, word: string): Cube => ({ ...cube, themes: { ...without(cube.themes, [theme]), ...(word ? { [theme]: word } : {}) } });
+/** Sets the word for a theme. An empty one removes it. */
+export function withTheme(cube: Cube, theme: string, word: string): Cube {
+  const themes = without(cube.themes, [theme]);
+  if (word) {
+    themes[theme] = word;
+  }
+  return { ...cube, themes };
+}

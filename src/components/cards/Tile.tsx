@@ -6,19 +6,41 @@ import type { Card } from '../../types.ts';
 import { CardImage } from './CardImage.tsx';
 import { Copies } from './Copies.tsx';
 
-interface Props { card: Card; state: 'in' | 'cut' | ''; bothSides: boolean; copies: number | null }
+/** In the cube, ruled out, or undecided. These are also class names in style.css. */
+export type TileState = 'in' | 'cut' | '';
 
-/** A card in the list. Clicking it adds it to the cube, then rules it out, then undoes that. Copies is null if there can only be one. */
+interface Props {
+  card: Card;
+  state: TileState;
+  /** Whether to show a leader's deployed side next to its front. */
+  bothSides: boolean;
+  /** How many the cube has, or null if there can only be one. */
+  copies: number | null;
+}
+
+/** A card in the list. Clicking it adds it to the cube, then rules it out, then undoes that. */
 export function Tile({ card, state, bothSides, copies }: Props) {
+  const tileClass = ['tile', bothSides && 'both', state].filter(Boolean).join(' ');
+  const pickClass = card.kind === 'main' ? 'pick' : 'pick land';
+  const label = state === 'cut' ? `${card.name}, ruled out` : card.name;
+
+  const pick = () => editCube((cube) => cycleCard(cube, card.id));
   const showDetails = () => openDialog({ kind: 'details', id: card.id });
-  const onContextMenu = (e: MouseEvent) => { e.preventDefault(); showDetails(); };
-  return <div className={`tile ${bothSides ? 'both' : ''} ${state}`} onContextMenu={onContextMenu}>
-    <button className={`pick ${card.kind === 'main' ? '' : 'land'}`} aria-pressed={state === 'in'}
-      aria-label={card.name + (state === 'cut' ? ', ruled out' : '')} onClick={() => editCube((cube) => cycleCard(cube, card.id))}>
-      <CardImage card={card} />
-      {bothSides && <CardImage card={card} back />}
-    </button>
-    <button className="info" aria-label={`Details for ${card.name}`} onClick={showDetails}>i</button>
-    {state === 'in' && copies !== null && <Copies card={card} count={copies} />}
-  </div>;
+  const showDetailsInstead = (event: MouseEvent) => {
+    event.preventDefault(); // instead of the browser's own menu
+    showDetails();
+  };
+
+  return (
+    <div className={tileClass} onContextMenu={showDetailsInstead}>
+      <button className={pickClass} aria-pressed={state === 'in'} aria-label={label} onClick={pick}>
+        <CardImage card={card} />
+        {bothSides && <CardImage card={card} back />}
+      </button>
+      <button className="info" aria-label={`Details for ${card.name}`} onClick={showDetails}>
+        i
+      </button>
+      {state === 'in' && copies !== null && <Copies card={card} count={copies} />}
+    </div>
+  );
 }

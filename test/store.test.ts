@@ -1,38 +1,90 @@
+// The cubes in this browser, and undo.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addCards, cycleCard } from '../src/logic/cube.ts';
 import { fakeStorage } from './helpers.ts';
 
-fakeStorage();
+fakeStorage({ cubes: 'damaged' });
 const store = await import('../src/state/store.ts');
-const names = () => store.sharedData().cubes.map((q) => q.name);
+const { toastStore } = await import('../src/state/toast.ts');
+const KEY = 'swu-cube-builder';
+const cubeNames = () => store.sharedData().cubes.map((cube) => cube.name);
+
+test('damaged saved data gives an empty cube instead of a broken page', () => {
+  assert.deepEqual(cubeNames(), ['My cube']);
+});
 
 test('each change can be undone, one at a time', () => {
   store.newCube('Test');
-  const id = 'vanquish', ids = () => store.openedCube().cards.length;
-  store.editCube((q) => cycleCard(q, id));
-  store.editCube((q) => cycleCard(q, id));
-  const seen = [ids()];
+  store.editCube((cube) => cycleCard(cube, 'vanquish')); // in the cube
+  store.editCube((cube) => cycleCard(cube, 'vanquish')); // ruled out
+  assert.deepEqual(store.openedCube().cards, []);
   store.undo();
-  seen.push(ids());
+  assert.deepEqual(store.openedCube().cards, ['vanquish']);
   store.undo();
-  seen.push(ids());
-  assert.deepEqual(seen, [0, 1, 0]);
+  assert.deepEqual(store.openedCube().cards, []);
 });
 
 test('undo keeps a change that came from another device since', () => {
   store.newCube('Mine');
-  store.editCube((q) => addCards(q, ['a']));
-  const data = store.sharedData();
-  store.adopt({ ...data, cubes: data.cubes.map((q) => (q.name === 'Mine' ? { ...q, cards: [...q.cards, 'theirs'] } : q)) });
+  store.editCube((cube) => addCards(cube, ['a']));
+  const { cubes, removal } = store.sharedData();
+  const changedElsewhere = cubes.map((cube) =>
+    cube.name === 'Mine' ? addCards(cube, ['theirs']) : cube,
+  );
+  store.adopt({ cubes: changedElsewhere, removal });
   store.undo();
   assert.deepEqual(store.openedCube().cards, ['theirs']);
 });
 
 test('a deleted cube comes back with undo, and the last one is replaced', () => {
-  const before = names();
-  for (const _ of before) store.deleteCube();
-  assert.deepEqual(names(), ['My cube']);
-  for (const _ of before) store.undo();
-  assert.deepEqual(names().sort(), before.sort());
+  const before = cubeNames();
+  before.forEach(() => store.deleteCube());
+  assert.deepEqual(cubeNames(), ['My cube']);
+  before.forEach(() => store.undo());
+  assert.deepEqual(cubeNames().sort(), before.sort());
+});
+
+test('the undo button in a message goes away when something else is changed', () => {
+  store.newCube('Doomed');
+  store.deleteCube();
+  assert.equal(toastStore.get()?.message, 'Deleted Doomed');
+  store.editCube({ cards: ['a'] });
+  assert.equal(toastStore.get(), null);
+});
+
+test('a dialog cannot change another cube when its own was deleted elsewhere', () => {
+  store.newCube('Gone');
+  const { id } = store.openedCube();
+  const { cubes, removal } = store.sharedData();
+  store.adopt({ cubes: cubes.filter((cube) => cube.id !== id), removal });
+  const before = store.sharedData();
+  assert.equal(store.editCubeById(id, { notes: 'for the other cube' }), false);
+  assert.deepEqual(store.sharedData(), before);
+});
+
+test('ending undo does not bring back cubes that another tab took out of the browser', () => {
+  localStorage.setItem(KEY, JSON.stringify({ cubes: [] }));
+  store.forgetUndo();
+  assert.equal(localStorage.getItem(KEY), JSON.stringify({ cubes: [] }));
+});
+
+test('when the browser cannot store a change, it says so and keeps the change', () => {
+  const { setItem } = localStorage;
+  localStorage.setItem = () => {
+    throw new Error('Full');
+  };
+  store.editCube({ cards: ['not stored'] }, 'Added 1 card');
+  localStorage.setItem = setItem;
+  assert.match(toastStore.get()!.message, /Could not save/);
+  store.catchUp();
+  assert.deepEqual(store.openedCube().cards, ['not stored']);
+});
+
+test('another tab brings its sync point along with its cubes', () => {
+  store.editCube({ cards: ['a'] }); // stored again
+  const saved = JSON.parse(localStorage.getItem(KEY)!);
+  localStorage.setItem(KEY, JSON.stringify({ ...saved, sync: { rev: 'newer', base: saved } }));
+  store.catchUp();
+  assert.equal(store.syncPoint().rev, 'newer');
 });

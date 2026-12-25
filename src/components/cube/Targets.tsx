@@ -5,45 +5,116 @@ import { LEADERS_DEALT, draftFormat, goalsFor } from '../../logic/targets.ts';
 import { plural } from '../../logic/text.ts';
 import { editCube } from '../../state/store.ts';
 import type { Goals } from '../../types.ts';
+import { ButtonGroup } from '../shared/ButtonGroup.tsx';
+import { Checkbox } from '../shared/Checkbox.tsx';
 import { NumberField } from '../shared/NumberField.tsx';
+import { Section } from '../shared/Section.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
 import { Bar } from './Bar.tsx';
 import { useCubeCards } from './useCubeCards.ts';
 
+const PLAYER_COUNTS = [2, 4, 8];
+
 /** How big the cube should be, and how many players it is enough for. */
 export function Targets() {
-  const { cube, all, pack } = useCubeCards(), { goals, uncapLeaders } = cube;
-  const leaders = all.filter((c) => c.kind === 'leader').length, unknown = cube.cards.length - cardsOf(cube.cards).length;
-  return <>
-    <h2>Size and targets</h2>
-    <div className="chips" role="group" aria-label="Set targets for">
-      {[2, 4, 8].map((n) => <Toggle key={n} on={same(goalsFor(n), goals)} onClick={() => editCube((q) => withGoals(q, goalsFor(n)), `Targets set for ${n} players`)}>{n} players</Toggle>)}
-    </div>
-    <div id="goals">
-      {uncapLeaders
-        ? <div className="goal"><span>Leaders</span><span /><span>{leaders}</span><span className="dim">no cap</span></div>
-        : <Goal name="Leaders" goal="leader" goals={goals} n={leaders} />}
-      <Goal name={cube.rareBases ? 'Draft packs' : 'Main deck'} goal="main" goals={goals} n={pack.length} />
-    </div>
-    <label className="check"><input type="checkbox" checked={cube.singleton} onChange={(e) => editCube({ singleton: e.target.checked })} /> Singleton (one of each card)</label>
-    <Seats goals={goals} leaders={leaders} packCards={pack.length} />
-    {unknown > 0 && <div className="over">{plural(unknown, 'card')} in this cube not found in the current card list.</div>}
-  </>;
+  const { cube, all, pack } = useCubeCards();
+  const { goals } = cube;
+  const leaders = all.filter((card) => card.kind === 'leader').length;
+  const unknown = cube.cards.length - cardsOf(cube.cards).length;
+
+  const setPlayers = (players: number) => {
+    const message = `Targets set for ${players} players`;
+    editCube((current) => withGoals(current, goalsFor(players)), message);
+  };
+
+  return (
+    <Section title="Size and targets">
+      <ButtonGroup label="Set targets for">
+        {PLAYER_COUNTS.map((players) => (
+          <Toggle
+            key={players}
+            on={same(goalsFor(players), goals)}
+            onClick={() => setPlayers(players)}
+          >
+            {players} players
+          </Toggle>
+        ))}
+      </ButtonGroup>
+      <div id="goals">
+        {cube.uncapLeaders ? (
+          <div className="goal">
+            <span>Leaders</span>
+            <span />
+            <span>{leaders}</span>
+            <span className="dim">no cap</span>
+          </div>
+        ) : (
+          <Goal name="Leaders" kind="leader" goals={goals} count={leaders} />
+        )}
+        <Goal
+          name={cube.rareBases ? 'Draft packs' : 'Main deck'}
+          kind="main"
+          goals={goals}
+          count={pack.length}
+        />
+      </div>
+      <Checkbox checked={cube.singleton} onChange={(singleton) => editCube({ singleton })}>
+        Singleton (one of each card)
+      </Checkbox>
+      <Seats goals={goals} leaders={leaders} packCards={pack.length} />
+      {unknown > 0 && (
+        <p className="over">
+          {plural(unknown, 'card')} in this cube not found in the current card list.
+        </p>
+      )}
+    </Section>
+  );
 }
 
-function Goal({ name, goal, goals, n }: { name: string; goal: keyof Goals; goals: Goals; n: number }) {
-  const target = goals[goal];
-  return <div className="goal">
-    <span>{name}</span><Bar n={n} goal={target} /><span className={target && n > target ? 'over' : ''}>{n} /</span>
-    <NumberField label={`${name} target`} value={target} min={0} max={9999} onCommit={(value) => editCube((q) => ({ ...q, goals: { ...q.goals, [goal]: value } }))} />
-  </div>;
+interface GoalProps {
+  name: string;
+  kind: keyof Goals;
+  goals: Goals;
+  count: number;
 }
 
-function Seats({ goals, leaders, packCards }: { goals: Goals; leaders: number; packCards: number }) {
-  const { packs, size } = draftFormat(goals), filled = Math.floor(packCards / size);
-  const seats = Math.floor(Math.min(leaders / LEADERS_DEALT, filled / packs));
-  return <div className="dim">
-    {filled} of {Math.floor(goals.main / size)} packs of {size} filled.<br />
-    Enough for {plural(seats, 'player')}: {packs} packs and {LEADERS_DEALT} dealt leaders each, for decks of 30 or more.
-  </div>;
+/** A count with its target, which can be changed. */
+function Goal({ name, kind, goals, count }: GoalProps) {
+  const goal = goals[kind];
+  const isOver = goal > 0 && count > goal;
+  const setGoal = (value: number) => {
+    editCube((cube) => ({ ...cube, goals: { ...cube.goals, [kind]: value } }));
+  };
+
+  return (
+    <div className="goal">
+      <span>{name}</span>
+      <Bar count={count} goal={goal} />
+      <span className={isOver ? 'over' : ''}>{count} /</span>
+      <NumberField label={`${name} target`} value={goal} min={0} max={9999} onCommit={setGoal} />
+    </div>
+  );
+}
+
+interface SeatsProps {
+  goals: Goals;
+  leaders: number;
+  packCards: number;
+}
+
+/** How many packs the cards fill, and how many players can draft with them. */
+function Seats({ goals, leaders, packCards }: SeatsProps) {
+  const { packs, size } = draftFormat(goals);
+  const allPacks = Math.floor(goals.main / size);
+  const filledPacks = Math.floor(packCards / size);
+  const players = Math.floor(Math.min(leaders / LEADERS_DEALT, filledPacks / packs));
+
+  return (
+    <p className="dim">
+      {filledPacks} of {allPacks} packs of {size} filled.
+      <br />
+      Enough for {plural(players, 'player')}: {packs} packs and {LEADERS_DEALT} dealt leaders each,
+      for decks of 30 or more.
+    </p>
+  );
 }

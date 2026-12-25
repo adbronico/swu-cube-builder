@@ -1,6 +1,7 @@
 import { use } from 'react';
 import { inSlot, onAspect } from '../../logic/filters.ts';
 import { PAIRS, mixGoals, onAspectGoal } from '../../logic/targets.ts';
+import { Section } from '../shared/Section.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
 import { Bar } from './Bar.tsx';
 import { SlotContext } from './SlotContext.ts';
@@ -8,32 +9,72 @@ import { useCubeCards } from './useCubeCards.ts';
 
 /** How the draft packs split over units, removal and playable cards. */
 export function CardMix() {
-  return <>
-    <h2>Card mix</h2>
-    <MixRow kind="unit" name="Units" />
-    <MixRow kind="space" name="In space" />
-    <MixRow kind="removal" name="Removal" />
-    <Playable />
-  </>;
+  return (
+    <Section title="Card mix">
+      <MixRow kind="unit" name="Units" />
+      <MixRow kind="space" name="In space" />
+      <MixRow kind="removal" name="Removal" />
+      <Playable />
+    </Section>
+  );
 }
 
-function MixRow({ kind, name }: { kind: 'unit' | 'space' | 'removal'; name: string }) {
-  const { cube, pack, source } = useCubeCards(), slots = use(SlotContext);
-  const n = pack.filter((c) => inSlot(c, kind, source)).length, [low, high] = mixGoals(cube.goals, kind);
-  const look = !high || n < low ? '' : n > high ? 'over' : 'done';
-  return <Toggle className="mix" on={slots.slot === kind} onClick={() => slots.toggle(kind)}>
-    <span>{name}</span><Bar n={n} goal={low} /><span className={n ? look : ''}>{n} / {high ? `${low}–${high}` : `about ${low}`}</span>
-  </Toggle>;
+interface MixRowProps {
+  kind: 'unit' | 'space' | 'removal';
+  name: string;
+}
+
+function MixRow({ kind, name }: MixRowProps) {
+  const { cube, pack, source } = useCubeCards();
+  const slots = use(SlotContext);
+  const count = pack.filter((card) => inSlot(card, kind, source)).length;
+  const [low, high] = mixGoals(cube.goals, kind);
+
+  return (
+    <Toggle className="mix" on={slots.slot === kind} onClick={() => slots.toggle(kind)}>
+      <span>{name}</span>
+      <Bar count={count} goal={low} />
+      <span className={rangeLook(count, low, high)}>
+        {count} / {high ? `${low}–${high}` : `about ${low}`}
+      </span>
+    </Toggle>
+  );
+}
+
+/** The class name for a count that should be in a range. One with only a rough target always looks the same. */
+function rangeLook(count: number, low: number, high?: number): string {
+  if (!count || !high || count < low) {
+    return '';
+  }
+  return count > high ? 'over' : 'done';
 }
 
 /** The average number of on-aspect cards, over every pair of aspects and side the cube allows. */
 function Playable() {
-  const { cube: { aspects, goals }, pack, sides } = useCubeCards();
-  const pairs: string[][] = aspects.length > 1 ? PAIRS.map((p) => p.split('|')).filter((p) => p.every((a) => (aspects as string[]).includes(a))) : [aspects];
-  const decks = sides.flatMap((side) => pairs.map((pair) => pack.filter((c) => onAspect(c, pair, side)).length));
-  const playable = Math.round(decks.reduce((a, b) => a + b, 0) / decks.length), goal = onAspectGoal(goals, aspects, sides);
-  const percent = (n: number, of: number) => (of ? ` (${Math.round(n / of * 100)}%)` : '');
-  return <div className="dim note">
-    On-aspect for a {aspects.length > 1 ? 'two' : 'one'}-primary deck: {playable}{percent(playable, pack.length)}, target {goal}{percent(goal, goals.main)}
-  </div>;
+  const { cube, pack, sides } = useCubeCards();
+  const { goals } = cube;
+  const aspects: string[] = cube.aspects;
+
+  const allPairs = PAIRS.map((pair) => pair.split('|'));
+  const pairs =
+    aspects.length > 1
+      ? allPairs.filter((pair) => pair.every((aspect) => aspects.includes(aspect)))
+      : [aspects];
+  const deckSizes = sides.flatMap((side) =>
+    pairs.map((pair) => pack.filter((card) => onAspect(card, pair, side)).length),
+  );
+  const total = deckSizes.reduce((sum, size) => sum + size, 0);
+  const playable = Math.round(total / deckSizes.length);
+  const goal = onAspectGoal(goals, cube.aspects, sides);
+
+  return (
+    <p className="dim note">
+      On-aspect for a {aspects.length > 1 ? 'two' : 'one'}-primary deck:{' '}
+      {withPercent(playable, pack.length)}, target {withPercent(goal, goals.main)}
+    </p>
+  );
+}
+
+function withPercent(count: number, total: number): string {
+  return total ? `${count} (${Math.round((count / total) * 100)}%)` : `${count}`;
 }

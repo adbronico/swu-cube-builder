@@ -1,5 +1,14 @@
-/** How far a count is towards its target. */
-export const Bar = ({ n, goal }: { n: number; goal: number }) => <span className="track"><i style={{ width: `${goal ? Math.min(100, n / goal * 100) : 0}%` }} /></span>;
+interface Props {
+  count: number;
+  goal: number;
+}
 
-/** The style for a count: above its target, on it, below it, or zero. */
-export const progress = (n: number, goal: number) => (n > goal ? 'over' : n && n === goal ? 'done' : n ? '' : 'zero');
+/** A line that fills up as a count gets closer to its target. */
+export function Bar({ count, goal }: Props) {
+  const percent = goal ? Math.min(100, (count / goal) * 100) : 0;
+  return (
+    <span className="track">
+      <i style={{ width: `${percent}%` }} />
+    </span>
+  );
+}

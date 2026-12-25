@@ -12,17 +12,19 @@ import { Themes } from './Themes.tsx';
 
 /** The right column. */
 export function CubePanel() {
-  return <aside id="cube" aria-label="Cube">
-    <AccountButton />
-    <CubeActions />
-    <Targets />
-    <AspectChoice />
-    <MainDeckTable />
-    <Leaders />
-    <Bases />
-    <CardMix />
-    <Themes />
-    <CostCurve />
-    <CubeCards />
-  </aside>;
+  return (
+    <aside id="cube" aria-label="Cube">
+      <AccountButton />
+      <CubeActions />
+      <Targets />
+      <AspectChoice />
+      <MainDeckTable />
+      <Leaders />
+      <Bases />
+      <CardMix />
+      <Themes />
+      <CostCurve />
+      <CubeCards />
+    </aside>
+  );
 }

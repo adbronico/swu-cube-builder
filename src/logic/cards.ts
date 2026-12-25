@@ -1,6 +1,17 @@
 // The card list, with the facts about each card that the rest of the page needs.
 import { cardSets, updated } from '../../data/index.ts';
-import type { Card, CardData, CardSet, CardType, Column, MainAspect, Printing, Rarity, Row, Side } from '../types.ts';
+import type {
+  Card,
+  CardData,
+  CardSet,
+  CardType,
+  Column,
+  MainAspect,
+  Printing,
+  Rarity,
+  Row,
+  Side,
+} from '../types.ts';
 import { fold } from './text.ts';
 
 export { updated };
@@ -24,28 +35,38 @@ const withoutReminders = (text: string) => text.replace(/\([^)]*\)/g, '');
 
 // Sets that are not out yet are hidden, and appear by themselves once their release date passes.
 const now = new Date();
-const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-export const sets = cardSets.filter((s) => s.released && s.released <= today);
+const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+  .map((part) => String(part).padStart(2, '0'))
+  .join('-'); // such as 2026-12-24, which sorts like a date
+/** The sets that are out, oldest first. */
+export const sets = cardSets.filter((set) => set.released && set.released <= today);
 const isTwinSuns = (set: CardSet) => /^TS\d/.test(set.code);
 /** One row per year of release, then the Twin Suns sets, which are for another way to play. */
 export function inYearRows(list: CardSet[]): CardSet[][] {
-  const years = Object.groupBy(list.filter((s) => !isTwinSuns(s)), (s) => s.released!.slice(0, 4));
-  return [...Object.values(years).map((row) => row!), list.filter(isTwinSuns)].filter((row) => row.length);
+  const others = list.filter((set) => !isTwinSuns(set));
+  const years = Map.groupBy(others, (set) => set.released!.slice(0, 4));
+  return [...years.values(), list.filter(isTwinSuns)].filter((row) => row.length);
 }
-export const setOrder: Record<string, number> = Object.fromEntries(sets.map((s, i) => [s.code, i]));
+const setOrder: Record<string, number> = Object.fromEntries(
+  sets.map((set, index) => [set.code, index]),
+);
 
 /** Bases are a pool that everyone can use. Rare ones can be drafted from the packs instead, if the cube says so. */
 function kindOf({ type }: CardData, rarity: Rarity): Card['kind'] {
-  if (type === 'base') return rarity === 'common' ? 'base' : 'rareBase';
+  if (type === 'base') {
+    return rarity === 'common' ? 'base' : 'rareBase';
+  }
   return type === 'leader' ? 'leader' : 'main';
 }
 
+/** Works out the facts about a card that are not in the card files. The printings are the ones that are out. */
 function describe(card: CardData, printings: Printing[]): Card {
-  const mains = MAIN.filter((a) => card.aspects.includes(a));
-  const sides = SIDE.filter((a) => card.aspects.includes(a));
+  const mains = MAIN.filter((aspect) => card.aspects.includes(aspect));
+  const sides = SIDE.filter((side) => card.aspects.includes(side));
   const kind = kindOf(card, printings[0].rarity);
   const name = card.title + (card.subtitle ? `, ${card.subtitle}` : '');
   const rules = [card.text, card.backText, card.extraText].join('\n');
+  const played = withoutReminders(`${card.text}\n${card.extraText}`);
   return {
     ...card,
     printings,
@@ -54,27 +75,35 @@ function describe(card: CardData, printings: Printing[]): Card {
     printing: printings[printings.length - 1],
     rarity: printings[0].rarity, // the first printing's
     // Where the card is counted in the cube panel's table.
-    row: mains.length > 1 ? 'multi' : mains[0] ?? 'none',
+    row: mains.length > 1 ? 'multi' : (mains[0] ?? 'none'),
     col: sides.length === 1 ? sides[0] : 'neutral',
     rules: rules.toLowerCase(),
     search: fold([name, rules, card.traits.join(' ')].join(' ')),
-    looksLikeRemoval: kind === 'main' && REMOVAL.some((re) => re.test(withoutReminders(`${card.text}\n${card.extraText}`))),
+    looksLikeRemoval: kind === 'main' && REMOVAL.some((pattern) => pattern.test(played)),
   };
 }
 
-export const cards: Card[] = cardSets.flatMap((set) => set.cards)
-  .map((card) => ({ card, printings: card.printings.filter((p) => p.set in setOrder) }))
+export const cards: Card[] = cardSets
+  .flatMap((set) => set.cards)
+  .map((card) => ({
+    card,
+    printings: card.printings.filter((printing) => printing.set in setOrder),
+  }))
   .filter(({ printings }) => printings.length)
   .map(({ card, printings }) => describe(card, printings));
 
-export const byId = new Map(cards.map((c) => [c.id, c]));
+export const byId = new Map(cards.map((card) => [card.id, card]));
 
 /** A printing's code, such as SOR_005. */
-export const code = (p: { set: string; number: number | string }): string => `${p.set}_${String(p.number).padStart(3, '0')}`;
-export const byCode = new Map(cards.flatMap((c) => c.printings.map((p) => [code(p), c] as const)));
+export const code = (printing: { set: string; number: number | string }): string =>
+  `${printing.set}_${String(printing.number).padStart(3, '0')}`;
+export const byCode = new Map(
+  cards.flatMap((card) => card.printings.map((printing) => [code(printing), card] as const)),
+);
 
 /** The cards behind a list of ids. Ids that are not in this card list are skipped. */
-export const cardsOf = (ids: string[]): Card[] => ids.map((id) => byId.get(id)).filter((c) => c !== undefined);
+export const cardsOf = (ids: string[]): Card[] =>
+  ids.map((id) => byId.get(id)).filter((card) => card !== undefined);
 
 const ROWS: Row[] = [...MAIN, 'multi', 'none'];
 const COLS: Column[] = [...SIDE, 'neutral'];
@@ -85,8 +114,14 @@ const ORDERS: Record<Order, Compare> = {
   cost: (a, b) => (a.cost ?? -1) - (b.cost ?? -1),
   power: (a, b) => (b.power ?? -1) - (a.power ?? -1),
   hp: (a, b) => (b.hp ?? -1) - (a.hp ?? -1),
-  set: (a, b) => setOrder[a.printing.set] - setOrder[b.printing.set] || a.printing.number - b.printing.number,
-  aspect: (a, b) => ROWS.indexOf(a.row) - ROWS.indexOf(b.row) || COLS.indexOf(a.col) - COLS.indexOf(b.col),
+  set: (a, b) =>
+    setOrder[a.printing.set] - setOrder[b.printing.set] || a.printing.number - b.printing.number,
+  // In the order of the cube panel's table.
+  aspect: (a, b) =>
+    ROWS.indexOf(a.row) - ROWS.indexOf(b.row) || COLS.indexOf(a.col) - COLS.indexOf(b.col),
 };
 /** Compares two cards by one of the orders above, then by cost and name. */
-export const sorter = (order: Order): Compare => (a, b) => ORDERS[order](a, b) || ORDERS.cost(a, b) || ORDERS.name(a, b);
+export const sorter =
+  (order: Order): Compare =>
+  (a, b) =>
+    ORDERS[order](a, b) || ORDERS.cost(a, b) || ORDERS.name(a, b);

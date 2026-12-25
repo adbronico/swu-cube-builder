@@ -20,6 +20,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm test
 
   # Tries to get around the database's access rules, using Firebase's stand-in for the real database.
