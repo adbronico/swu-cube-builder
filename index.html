@@ -4,92 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Design a singleton cube for Star Wars: Unlimited. An unofficial fan project.">
-<!-- Only this site's own files, plus the publisher's card pictures. A new picture source must be added here too. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.svc.asmodee.net; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>SWU Cube Builder</title>
 <link rel="icon" href="icons/command.webp">
-<link rel="stylesheet" href="css/style.css">
-<script type="module" src="js/main.js"></script>
 </head>
-<body data-tab="cards">
-<nav class="tabs"><button data-tab="filters">Filters</button><button data-tab="cards">Cards</button><button data-tab="cube">Cube</button></nav>
-
-<aside id="filters" aria-label="Filters">
-  <h1>SWU Cube Builder</h1>
-  <div id="picks"></div>
-  <h2>Trait</h2><select id="trait" aria-label="Trait"></select>
-  <h2>Keyword</h2><select id="keyword" aria-label="Keyword"></select>
-  <button id="clear" class="full">Clear filters</button>
-  <p class="dim" id="updated"></p>
-  <p class="dim small">Unofficial fan project, free to use. Not affiliated with or endorsed by Fantasy Flight Games, Asmodee, Lucasfilm or Disney. Star Wars: Unlimited, its card images and its card text belong to their owners.</p>
-</aside>
-
-<main>
-  <div id="top">
-    <select id="type" aria-label="Card type"></select>
-    <div class="bar" id="views" role="group" aria-label="Card type"></div>
-    <div class="bar">
-      <span id="count" aria-live="polite"></span>
-      <button id="addAll" data-action="addAll">Add all</button><button id="removeAll" data-action="removeAll">Remove all</button>
-      <button id="save" data-action="saveChoices" title="Hide the cards you have ruled out">Save choices</button>
-      <select id="sort" aria-label="Sort by">
-        <option value="aspect">Sort by aspect</option><option value="cost">Sort by cost</option><option value="name">Sort by name</option>
-        <option value="set">Sort by set</option><option value="power">Sort by power</option><option value="hp">Sort by HP</option>
-      </select>
-      <div id="quick" role="group" aria-label="Aspect"></div><div id="quickCost" role="group" aria-label="Cost"></div>
-    </div>
-  </div>
-  <div id="stage">
-    <button class="turn" data-turn="-1" aria-label="Previous page">‹</button>
-    <div id="view"><div id="grid"></div></div>
-    <button class="turn" data-turn="1" aria-label="Next page">›</button>
-  </div>
-  <div id="pager">
-    <button class="turn" data-turn="-1" aria-label="Previous page">‹</button>
-    Page<input type="number" id="page" min="1" aria-label="Page number"><span id="pages"></span>
-    <button class="turn" data-turn="1" aria-label="Next page">›</button>
-  </div>
-</main>
-
-<aside id="cube" aria-label="Cube">
-  <select id="cubes" aria-label="Current cube"></select>
-  <div class="row"><button data-action="new">New</button><button data-action="rename">Rename</button><button data-action="copy">Copy</button><button data-action="delete">Delete</button></div>
-  <div class="row"><button data-action="import">Import</button><button data-action="export">Export</button><button data-action="undo" id="undo">Undo</button></div>
-  <div class="row"><button data-action="csv" id="csv">Save CSV</button><button data-action="share" id="share">Copy share link</button></div>
-  <div id="saved" class="dim small" role="status">Your cubes are saved in this browser only. Use Export for a backup.</div>
-
-  <h2>Size and targets</h2>
-  <div class="chips" role="group" aria-label="Set targets for"><button data-players="2">2 players</button><button data-players="4">4 players</button><button data-players="8">8 players</button></div>
-  <div id="goals"></div>
-  <div class="dim" id="seats"></div>
-
-  <h2>Alignment</h2>
-  <div class="chips" id="align" role="group" aria-label="Cube alignment"></div>
-  <h2>Aspects</h2>
-  <div class="chips" id="aspects" role="group" aria-label="Aspects in this cube"></div>
-
-  <h2>Main deck by aspect (click to filter)</h2>
-  <div id="matrix"></div>
-  <h2>Leaders</h2>
-  <div id="leaders"></div>
-  <label class="check"><input type="checkbox" id="uncapLeaders"> No cap on leaders</label>
-  <h2>Bases</h2>
-  <div id="bases"></div>
-  <label class="check"><input type="checkbox" id="rareBases"> Include rare bases in the draft packs</label>
-  <div class="dim small" id="basesNote"></div>
-
-  <h2>Card mix</h2>
-  <div id="mix"></div>
-  <details id="themeBox"><summary>Themes</summary><div id="themes"></div></details>
-  <datalist id="themeWords"></datalist>
-  <h2>Main deck by cost</h2>
-  <div id="curve"></div>
-  <div id="list"></div>
-</aside>
-
-<div id="preview" hidden></div>
-<dialog id="dialog"></dialog>
-<div id="toast" role="status" hidden></div>
+<body>
+<div id="root"></div>
 <noscript>This page needs JavaScript.</noscript>
+<script type="module" src="src/main.tsx"></script>
 </body>
 </html>

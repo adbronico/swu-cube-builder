@@ -8,13 +8,12 @@ Design a singleton cube for Star Wars: Unlimited in your browser. Filter the ful
 
 ## Running it
 
-Everything is plain HTML, CSS and JavaScript, with no build step and nothing to install. Any web host can serve the folder as it is, including GitHub Pages. Opening `index.html` as a file does not work, because browsers only load scripts like these from a server.
-
-To run it on your own computer, install [Node.js](https://nodejs.org) 22 or newer, then:
+It is written in TypeScript with React, and built with Vite. Install [Node.js](https://nodejs.org) 22.18 or newer, then:
 
 ```
 git clone https://github.com/adbronico/swu-cube-builder
 cd swu-cube-builder
+npm install
 npm start
 ```
 
@@ -22,9 +21,11 @@ The page is then at http://localhost:4173, and the address for your phone is pri
 
 | Command | What it does |
 |---|---|
-| `npm start` | Serves the page on your home network, on port 4173, and keeps every device's cubes in sync |
-| `npm test` | Runs the tests |
-| `npm run update-cards` | Refreshes `data/cards.js` from the official card database, for when a set comes out |
+| `npm start` | Builds the page, serves it on your home network, and keeps every device's cubes in sync |
+| `npm run dev` | Serves the page for working on the code: changes show up as you save. Cubes stay in that browser |
+| `npm test` | Checks the types, builds the page and runs the tests |
+| `npm run build` | Only checks the types and builds the page, into `dist/` |
+| `npm run update-cards` | Refreshes the card files from the official card database, for when a set comes out |
 
 `npm start` lets anyone on your network change the cubes, which it saves in `cubes.json`. That file is ignored by Git. The server is not meant for the internet.
 
@@ -40,19 +41,19 @@ This needs one setting first: under **Settings > Pages**, set **Source** to **Gi
 
 | Path | What it is |
 |---|---|
-| `index.html`, `css/style.css` | The page and its styles |
-| `js/main.js` | Startup, and what each button does |
-| `js/store.js` | The saved cubes. Every change to a cube goes through here |
-| `js/merge.js` | What a cube contains, checking of cubes from elsewhere, and merging of changes from several devices |
-| `js/cards.js`, `js/filters.js`, `js/targets.js` | The card list, which cards are shown, and the target numbers |
-| `js/lists.js`, `js/share.js` | Import and export, and share links |
-| `js/grid.js`, `js/panel.js`, `js/dialogs.js`, `js/images.js`, `js/gestures.js`, `js/toast.js` | What is on screen |
-| `js/sync.js`, `scripts/serve.mjs` | Syncing at home. The public site does not use it |
-| `data/cards.js`, `scripts/update-cards.mjs` | The card data, and the script that writes it |
+| `data/` | The cards: one JSON file per set, with one card per line. A card is in the file of the set it was first printed in |
+| `src/types.ts` | What a card and a cube are made of |
+| `src/logic/` | The rules: cards, filters, targets, changes to a cube, merging, import and export, share links. No React and no browser here, so all of it is easy to test |
+| `src/state/` | What the page remembers: the saved cubes, syncing, the open dialog, the message in the corner |
+| `src/hooks/` | The card list and its pages, and turning pages by wheel, swipe or key |
+| `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, then `dialogs/` and `shared/` |
+| `src/style.css` | All the styles, for the PC and phone layouts |
+| `scripts/` | The home server, and the script that updates the cards |
+| `test/` | The tests |
 
-To add a setting to cubes, add it to `freshCube` and `clean` in `js/merge.js`, and to both functions in `js/share.js`. Saving, syncing, copies and backups then include it.
+To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to both functions in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.
 
-To show text cards instead of pictures, set `SHOW_IMAGES` to `false` in `js/images.js`.
+To show text cards instead of pictures, set `SHOW_IMAGES` to `false` in `src/components/cards/image-source.ts`.
 
 ## Legal
 

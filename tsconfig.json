@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    // Node runs the scripts and tests as they are, by removing the types. These keep the code within what it can do.
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    // The card files are described in data/json.d.ts, so that TypeScript does not work out a type for every card.
+    "resolveJsonModule": false,
+    "noEmit": true
+  },
+  "include": ["src", "data", "scripts", "test", "vite.config.ts"]
+}
