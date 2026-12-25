@@ -2,6 +2,7 @@
 // Cards are packed per set, one bit for each card number, so even a large cube fits in a chat message.
 import type { Cube } from '../types.ts';
 import { MAIN, byCode, cardsOf, code } from './cards.ts';
+import { countOf } from './cube.ts';
 import { clean, newId } from './merge.ts';
 
 const PREFIX = '#cube=';
@@ -17,10 +18,24 @@ function packNumbers(numbers: number[]): string {
 }
 const unpackNumbers = (text: string) => [...fromBase64(text)].flatMap((byte, i) => [0, 1, 2, 3, 4, 5, 6, 7].filter((bit) => byte >> bit & 1).map((bit) => i * 8 + bit));
 
+type Packed = Record<string, string>;
+/** Card numbers by set. */
+function packCards(ids: string[]): Packed {
+  const numbers: Record<string, number[]> = {};
+  for (const { printings: [first] } of cardsOf(ids)) (numbers[first.set] ??= []).push(first.number);
+  return Object.fromEntries(Object.entries(numbers).map(([set, list]) => [set, packNumbers(list)]));
+}
+const unpackCards = (packed: Packed) => Object.entries(packed).flatMap(([set, list]) => unpackNumbers(list).map((number) => byCode.get(code({ set, number }))?.id));
+
+/** The cards there are several of, by how many. */
+function packCopies(cube: Cube): Record<string, Packed> {
+  const byCount = Object.groupBy(cube.cards.filter((id) => countOf(cube, id) > 1), (id) => countOf(cube, id));
+  return Object.fromEntries(Object.entries(byCount).map(([n, ids]) => [n, packCards(ids!)]));
+}
+const unpackCopies = (packed: Record<string, Packed>) => Object.fromEntries(Object.entries(packed).flatMap(([n, cards]) => unpackCards(cards).map((id) => [id, Number(n)])));
+
 /** The part of a link that holds the cube. Left out: ruled-out cards, which are the author's own business, and the notes, which are too long. */
 export function cubeToHash(cube: Cube): string {
-  const numbers: Record<string, number[]> = {};
-  for (const { printings: [first] } of cardsOf(cube.cards)) (numbers[first.set] ??= []).push(first.number);
   const data = {
     v: 1,
     n: cube.name,
@@ -31,7 +46,8 @@ export function cubeToHash(cube: Cube): string {
     r: cube.rareBases || undefined,
     u: cube.uncapLeaders || undefined,
     t: Object.keys(cube.themes).length ? cube.themes : undefined,
-    c: Object.fromEntries(Object.entries(numbers).map(([set, list]) => [set, packNumbers(list)])),
+    m: cube.singleton ? undefined : packCopies(cube), // only there if the cube is not singleton
+    c: packCards(cube.cards),
   };
   return PREFIX + toBase64(new TextEncoder().encode(JSON.stringify(data)));
 }
@@ -43,10 +59,10 @@ export function cubeFromHash(hash: string): { cube: Cube; missed: number } | nul
   if (!isCubeHash(hash) || hash.length > MAX_LENGTH) return null;
   try {
     const data = JSON.parse(new TextDecoder().decode(fromBase64(hash.slice(PREFIX.length))));
-    const found = Object.entries<string>(data.c).flatMap(([set, list]) => unpackNumbers(list).map((number) => byCode.get(code({ set, number }))?.id));
+    const found = unpackCards(data.c);
     const cards = found.filter((id) => id !== undefined);
     if (!cards.length) return null;
-    const { cubes: [cube] } = clean({ cubes: [{ id: newId(), name: data.n, description: data.d, cards, goals: data.g, alignment: data.a, aspects: data.p, rareBases: data.r, uncapLeaders: data.u, themes: data.t }] });
+    const { cubes: [cube] } = clean({ cubes: [{ id: newId(), name: data.n, description: data.d, cards, singleton: !data.m, copies: unpackCopies(data.m ?? {}), goals: data.g, alignment: data.a, aspects: data.p, rareBases: data.r, uncapLeaders: data.u, themes: data.t }] });
     return { cube, missed: found.length - cards.length };
   } catch {
     return null;

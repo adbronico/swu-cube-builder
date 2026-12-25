@@ -31,6 +31,19 @@ test('names, counts, accents and set codes are understood', () => {
   assert.equal(read('chirrut imwe, one with the force').length, 1);
 });
 
+test('copies are written and read again', () => {
+  const several: Cube = { ...cube, singleton: false, copies: { [cube.cards[4]]: 3 } };
+  for (const format of ['txt', 'json'] as const) {
+    const { cube: back } = readList(FORMATS[format].write(several));
+    assert.deepEqual([back.singleton, back.copies], [false, several.copies], format);
+  }
+  assert.ok(FORMATS.csv.write(several).split('\n').some((line) => line.endsWith(',3')));
+  assert.ok(!FORMATS.txt.write({ ...several, singleton: true }).includes('3 '));
+  const deck = readList(JSON.stringify({ deck: [{ id: 'SOR_010', count: 3 }] })).cube;
+  assert.deepEqual([deck.singleton, Object.values(deck.copies)], [false, [3]]);
+  assert.equal(readList('SOR_005\n2 SOR_005').cube.copies['luke-skywalker#faithful-friend'], 3);
+});
+
 test('unknown and ambiguous lines are reported', () => {
   const { cube: found, missed } = readList('No Such Card\nLuke Skywalker');
   assert.equal(found.cards.length, 0);

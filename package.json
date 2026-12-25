@@ -1,7 +1,7 @@
 {
   "name": "swu-cube-builder",
   "version": "1.0.0",
-  "description": "Design a singleton cube for Star Wars: Unlimited",
+  "description": "Design a cube for Star Wars: Unlimited",
   "private": true,
   "type": "module",
   "engines": {

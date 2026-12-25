@@ -1,8 +1,9 @@
 # SWU Cube Builder
 
-Design a singleton cube for Star Wars: Unlimited in your browser. Filter the full card list, pick cards, track targets by aspect, cost and card type, and export to CSV.
+Design a cube for Star Wars: Unlimited in your browser. Filter the full card list, pick cards, track targets by aspect, cost and card type, and export to CSV.
 
 - Cubes are saved in your own browser. Sign in with Google to have them on all your devices. That is optional.
+- Cubes are singleton unless you switch that off, and then a card can have several copies.
 - A cube can have a description, and notes in Markdown for things like drafting instructions.
 - **Copy share link** puts the cube and its description in a link. Whoever opens it gets their own copy.
 - Leaders have a target that can be switched off. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
@@ -35,7 +36,7 @@ The page is then at http://localhost:4173, and the address for your phone is pri
 
 ## Publishing
 
-GitHub tests every push. To publish the site, open **Actions > Test and publish > Run workflow** on GitHub. It only publishes if the tests pass, and only the files the page needs.
+GitHub tests every push, and a push to `main` publishes the site if the tests pass. Only the files the page needs are published. To publish by hand, open **Actions > Test and publish > Run workflow** on GitHub.
 
 This needs two settings first:
 

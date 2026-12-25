@@ -203,3 +203,11 @@ test('damaged documents do not break anything', () => {
   assert.deepEqual(base.cubes.map((q) => [q.id, q.name]), [['d', 'Good']]);
   assert.deepEqual(changesTo(newPoint('ann', ''), { cubes: [starterCube()], removal: {} }), []);
 });
+
+test('a cube saved before a setting existed does not count as changed after an update', async () => {
+  store.newCube('Older');
+  await signIn();
+  const point = cloud.getPoint()!, strip = (q: object) => ({ ...q, singleton: undefined, copies: undefined });
+  localStorage.setItem(cloud.POINT_KEY, JSON.stringify({ ...point, base: { ...point.base, cubes: point.base.cubes.map(strip) } }));
+  assert.deepEqual(changesTo(cloud.getPoint()!, store.sharedData()), []);
+});

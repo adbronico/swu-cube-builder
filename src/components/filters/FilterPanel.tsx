@@ -1,6 +1,7 @@
 import { cards, updated } from '../../logic/cards.ts';
 import { clearFilters, type Filters } from '../../logic/filters.ts';
 import { PickButtons } from './PickButtons.tsx';
+import { SourceLink } from './SourceLink.tsx';
 import { WordSelect } from './WordSelect.tsx';
 import { PICK_GROUPS, type SetFilters } from './pick-groups.ts';
 
@@ -23,5 +24,6 @@ export function FilterPanel({ filters, setFilters }: { filters: Filters; setFilt
     <button className="full" onClick={() => setFilters(clearFilters)}>Clear filters</button>
     <p className="dim">{cards.length} cards, updated {updated}.</p>
     <p className="dim small">Unofficial fan project, free to use. Not affiliated with or endorsed by Fantasy Flight Games, Asmodee, Lucasfilm or Disney. Star Wars: Unlimited, its card images and its card text belong to their owners.</p>
+    <SourceLink />
   </aside>;
 }

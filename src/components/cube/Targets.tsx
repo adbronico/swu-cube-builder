@@ -1,3 +1,4 @@
+import { cardsOf } from '../../logic/cards.ts';
 import { withGoals } from '../../logic/cube.ts';
 import { same } from '../../logic/merge.ts';
 import { LEADERS_DEALT, draftFormat, goalsFor } from '../../logic/targets.ts';
@@ -12,7 +13,7 @@ import { useCubeCards } from './useCubeCards.ts';
 /** How big the cube should be, and how many players it is enough for. */
 export function Targets() {
   const { cube, all, pack } = useCubeCards(), { goals, uncapLeaders } = cube;
-  const leaders = all.filter((c) => c.kind === 'leader').length;
+  const leaders = all.filter((c) => c.kind === 'leader').length, unknown = cube.cards.length - cardsOf(cube.cards).length;
   return <>
     <h2>Size and targets</h2>
     <div className="chips" role="group" aria-label="Set targets for">
@@ -24,8 +25,9 @@ export function Targets() {
         : <Goal name="Leaders" goal="leader" goals={goals} n={leaders} />}
       <Goal name={cube.rareBases ? 'Draft packs' : 'Main deck'} goal="main" goals={goals} n={pack.length} />
     </div>
+    <label className="check"><input type="checkbox" checked={cube.singleton} onChange={(e) => editCube({ singleton: e.target.checked })} /> Singleton (one of each card)</label>
     <Seats goals={goals} leaders={leaders} packCards={pack.length} />
-    {all.length < cube.cards.length && <div className="over">{plural(cube.cards.length - all.length, 'card')} in this cube not found in the current card list.</div>}
+    {unknown > 0 && <div className="over">{plural(unknown, 'card')} in this cube not found in the current card list.</div>}
   </>;
 }
 

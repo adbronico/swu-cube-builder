@@ -54,6 +54,8 @@ input[type=checkbox] { accent-color: var(--on); width: 16px; height: 16px; margi
 
 .dim { color: var(--dim); }
 .small { font-size: 12px; }
+.source { display: inline-flex; align-items: center; gap: 8px; padding: 4px 0 12px; color: var(--dim); font-size: 12px; text-decoration: none; }
+.source:hover, .source:focus-visible { color: var(--text); }
 .over { color: var(--aggression); }
 .done { color: var(--command); }
 .zero { color: var(--dim); }
@@ -139,6 +141,14 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .tile.in .pick:not(.land), .tile.in .land > :first-child { box-shadow: 0 0 0 3px var(--on); }
 .tile.cut .pick > * { opacity: .3; filter: grayscale(1); }
 
+/* How many copies there are, in a cube that is not singleton. */
+.copies { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--on); color: var(--on-text); font-weight: 700; }
+.copies button { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; color: var(--text); font-size: 18px; line-height: 1; }
+.copies span { min-width: 22px; text-align: center; }
+.tile .copies { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); box-shadow: 0 2px 8px #000a; }
+@media (pointer: coarse) { .copies button { width: 36px; height: 36px; font-size: 22px; } }
+.copies-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+
 /* A landscape picture. Most are stored on their side, and are turned once their shape is known. */
 .landscape { display: block; position: relative; width: 100%; aspect-ratio: var(--landscape); overflow: hidden; border-radius: 9px; background: var(--raise); }
 .landscape img { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
@@ -219,6 +229,7 @@ summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--dim);
 .line:hover { background: var(--raise); }
 .line .cost { width: 14px; color: var(--dim); text-align: right; }
 .line .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.line .count { color: var(--on); font-weight: 700; }
 .line .x { opacity: 0; color: var(--dim); }
 .line:hover .x { opacity: 1; }
 .pips { display: flex; width: 20px; }

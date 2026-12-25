@@ -1,6 +1,7 @@
 // What a cube says about cards, and the changes a person can make to one. A change gives a new cube, never an edited one.
 import type { Card, Cube, Goals, MainAspect, Side } from '../types.ts';
-import { MAIN, SIDE, byId } from './cards.ts';
+import { MAIN, SIDE, cardsOf } from './cards.ts';
+import { MAX_COPIES } from './merge.ts';
 import { isLarge } from './targets.ts';
 import { without } from './text.ts';
 
@@ -13,9 +14,14 @@ export const unsavedOut = (cube: Cube) => Object.values(cube.out).filter((hidden
 export const isPackCard = (cube: Cube, card: Card) => card.kind === 'main' || (card.kind === 'rareBase' && cube.rareBases);
 export const isRemoval = (removal: Record<string, boolean>, card: Card) => card.kind === 'main' && (removal[card.id] ?? card.looksLikeRemoval);
 
+/** How many of a card the cube has. */
+export const countOf = (cube: Cube, id: string) => (!cube.cards.includes(id) ? 0 : cube.singleton ? 1 : cube.copies[id] ?? 1);
+/** Every card in the cube, repeated for each copy of it. */
+export const deckOf = (cube: Cube): Card[] => cardsOf(cube.singleton ? cube.cards : cube.cards.flatMap((id) => Array<string>(cube.copies[id] ?? 1).fill(id)));
+
 /** Whichever side the cube has more of. */
 function mainSide(cube: Cube): Side {
-  const count = (side: Side) => cube.cards.filter((id) => byId.get(id)?.col === side).length;
+  const deck = deckOf(cube), count = (side: Side) => deck.filter((c) => c.col === side).length;
   return count('villainy') > count('heroism') ? 'villainy' : 'heroism';
 }
 /** The sides the cube allows: as picked, or else both at 8 players and one below that. */
@@ -28,7 +34,18 @@ export function sidesOf(cube: Cube): Side[] {
 export const addCards = (cube: Cube, ids: string[]): Cube => ({ ...cube, cards: [...new Set([...cube.cards, ...ids])], out: without(cube.out, ids) });
 export function removeCards(cube: Cube, ids: string[]): Cube {
   const drop = new Set(ids);
-  return { ...cube, cards: cube.cards.filter((id) => !drop.has(id)) };
+  return { ...cube, cards: cube.cards.filter((id) => !drop.has(id)), copies: without(cube.copies, ids) };
+}
+/** Sets how many of a card there are. None at all takes it out of the cube. */
+export function withCount(cube: Cube, id: string, n: number): Cube {
+  if (n < 1) return removeCards(cube, [id]);
+  const next = addCards(cube, [id]);
+  return { ...next, copies: { ...without(next.copies, [id]), ...(n > 1 ? { [id]: Math.min(MAX_COPIES, n) } : {}) } };
+}
+/** Adds another cube's cards. Without singleton mode their copies are added up. */
+export function addDeck(cube: Cube, from: Cube): Cube {
+  if (cube.singleton) return addCards(cube, from.cards);
+  return from.cards.reduce((q, id) => withCount(q, id, countOf(cube, id) + countOf(from, id)), cube);
 }
 export const ruleOut = (cube: Cube, id: string): Cube => ({ ...removeCards(cube, [id]), out: { ...cube.out, [id]: false } });
 export const bringBack = (cube: Cube, id: string): Cube => ({ ...cube, out: without(cube.out, [id]) });

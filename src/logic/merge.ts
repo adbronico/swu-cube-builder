@@ -6,19 +6,28 @@ import { goalsFor, THEMES } from './targets.ts';
 import { without } from './text.ts';
 
 const MAX_GOAL = 9999;
+export const MAX_COPIES = 99;
 
 /** Its fixed id lets a merge recognize the starter cube and drop it. */
 export const STARTER_ID = 'default';
 export const MAX_DESCRIPTION = 500, MAX_NOTES = 30_000;
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-export const freshCube = (name: string, cards: string[] = []): Cube => ({ id: newId(), name, description: '', notes: '', cards, goals: goalsFor(4), aspects: [...MAIN], rareBases: false, uncapLeaders: false, themes: {}, out: {} });
+export const freshCube = (name: string, cards: string[] = []): Cube => ({ id: newId(), name, description: '', notes: '', cards, singleton: true, copies: {}, goals: goalsFor(4), aspects: [...MAIN], rareBases: false, uncapLeaders: false, themes: {}, out: {} });
 /** The empty cube a new device starts with. */
 export const starterCube = (): Cube => ({ ...freshCube('My cube'), id: STARTER_ID });
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '');
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const booleans = (value: unknown) => Object.fromEntries(Object.entries(isObject(value) ? value : {}).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'));
+
+/** Counts of two or more, for cards that are in the cube. */
+function cleanCopies(value: unknown, cards: string[]): Record<string, number> {
+  const inCube = new Set(cards);
+  return Object.fromEntries(Object.entries(isObject(value) ? value : {})
+    .filter((entry): entry is [string, number] => inCube.has(entry[0]) && Number.isInteger(entry[1]) && Number(entry[1]) > 1)
+    .map(([id, n]) => [id, Math.min(MAX_COPIES, n)]));
+}
 
 type Unchecked = Record<string, unknown>;
 
@@ -38,6 +47,8 @@ function cleanCube(q: Unchecked & { id: string; cards: unknown[] }): Cube {
     description: text(q.description, MAX_DESCRIPTION),
     notes: text(q.notes, MAX_NOTES),
     cards,
+    singleton: q.singleton !== false,
+    copies: cleanCopies(q.copies, cards),
     goals: { leader: goal('leader'), main: goal('main') },
     aspects: aspects.length ? aspects : [...MAIN],
     rareBases: q.rareBases === true,
@@ -75,7 +86,7 @@ function mergeKeys<T extends object>(base: T, mine: T, theirs: T): T {
 function mergeCube(base: Cube | undefined, mine: Cube, theirs: Cube): Cube {
   if (!base) {
     const cards = [...new Set([...theirs.cards, ...mine.cards])];
-    return { ...theirs, cards, out: without({ ...theirs.out, ...mine.out }, cards) };
+    return { ...theirs, cards, copies: cleanCopies({ ...theirs.copies, ...mine.copies }, cards), out: without({ ...theirs.out, ...mine.out }, cards) };
   }
   const had = new Set(base.cards), have = new Set(mine.cards);
   const cards = [...new Set([
@@ -85,6 +96,7 @@ function mergeCube(base: Cube | undefined, mine: Cube, theirs: Cube): Cube {
   return {
     ...mergeKeys(base, mine, theirs),
     cards,
+    copies: cleanCopies(mergeKeys(base.copies, mine.copies, theirs.copies), cards),
     goals: mergeKeys(base.goals, mine.goals, theirs.goals),
     themes: mergeKeys(base.themes, mine.themes, theirs.themes),
     out: without(mergeKeys(base.out, mine.out, theirs.out), cards),

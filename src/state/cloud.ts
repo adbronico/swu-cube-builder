@@ -1,7 +1,7 @@
 // Saving cubes to the person's account, and taking what their other devices saved. Saving only happens when they ask for
 // it, because saves are what the free plan runs out of first.
 import { changesTo, receive, saved, type CloudChange, type CloudDoc, type CloudPoint } from '../logic/cloud.ts';
-import { merge, same } from '../logic/merge.ts';
+import { clean, merge, same } from '../logic/merge.ts';
 import type { Cube } from '../types.ts';
 import { createStore } from './create-store.ts';
 import { saveStatus } from './save-status.ts';
@@ -21,7 +21,10 @@ export interface CloudDrive {
 // ---------- where this browser and the account last agreed ----------
 // All tabs share it, so it is read from storage each time.
 export function getPoint(): CloudPoint | null {
-  try { return JSON.parse(localStorage.getItem(POINT_KEY) ?? 'null'); } catch { return null; }
+  try {
+    const point: CloudPoint | null = JSON.parse(localStorage.getItem(POINT_KEY) ?? 'null');
+    return point && { ...point, base: clean(point.base) }; // it may be from before a setting existed
+  } catch { return null; }
 }
 export const setPoint = (point: CloudPoint) => localStorage.setItem(POINT_KEY, JSON.stringify(point));
 export const forgetPoint = () => localStorage.removeItem(POINT_KEY);

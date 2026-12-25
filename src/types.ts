@@ -79,7 +79,12 @@ export interface Cube {
   description: string;
   /** Drafting instructions, design ideas and so on, in Markdown. */
   notes: string;
+  /** Each card once. */
   cards: string[];
+  /** Whether there is only one of each card. */
+  singleton: boolean;
+  /** How many of a card there are, if more than one. Kept, but not counted, while the cube is singleton. */
+  copies: Record<string, number>;
   goals: Goals;
   aspects: MainAspect[];
   /** Left out until one is picked. */

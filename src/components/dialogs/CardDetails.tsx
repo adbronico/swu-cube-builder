@@ -1,10 +1,11 @@
 import { byId, code } from '../../logic/cards.ts';
-import { bringBack, isOut, isRemoval, ruleOut, toggleCard } from '../../logic/cube.ts';
+import { bringBack, countOf, isOut, isRemoval, ruleOut, toggleCard } from '../../logic/cube.ts';
 import { cap } from '../../logic/text.ts';
 import { closeDialog } from '../../state/dialog.ts';
 import { cubeOf, editCube, setRemoval, useCubes } from '../../state/store.ts';
 import type { Card, Cube } from '../../types.ts';
 import { CardImage } from '../cards/CardImage.tsx';
+import { Copies } from '../cards/Copies.tsx';
 import { statsOf } from '../cards/image-source.ts';
 
 function factsOf(card: Card): string {
@@ -26,6 +27,7 @@ export function CardDetails({ id }: { id: string }) {
       {rules.map((text) => <p key={text} className="rules">{text}</p>)}
       <p className="dim">{card.printings.map(code).join(', ')}</p>
       {card.kind === 'main' && <label><input type="checkbox" checked={isRemoval(state.removal, card)} onChange={(e) => setRemoval(id, e.target.checked)} /> Counts as removal</label>}
+      {!cube.singleton && !out && <div className="copies-row">In this cube <Copies card={card} count={countOf(cube, id)} /></div>}
       <div className="end">
         <button onClick={closeAnd((q) => toggleCard(q, id))}>{cube.cards.includes(id) ? 'Remove from cube' : 'Add to cube'}</button>
         <button onClick={closeAnd((q) => (out ? bringBack(q, id) : ruleOut(q, id)))}>{out ? 'Bring back' : 'Rule out'}</button>
