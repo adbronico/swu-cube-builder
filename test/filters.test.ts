@@ -26,6 +26,16 @@ test("the list follows the cube's alignment and aspects, until something else is
   assert.ok(askedFor.length > 0 && askedFor.every(isVigilance));
 });
 
+test('cards must have every aspect picked, until that is turned off', () => {
+  const both = togglePick(togglePick(ALL, 'aspect', 'command'), 'aspect', 'heroism');
+  const hasBoth = (card: (typeof cards)[number]) =>
+    card.aspects.includes('command') && card.aspects.includes('heroism');
+  const strict = listOf(heroic, both).shown;
+  assert.ok(strict.length > 0 && strict.every(hasBoth));
+  const loose = listOf(heroic, togglePick(both, 'mode', 'all')).shown;
+  assert.ok(loose.length > strict.length);
+});
+
 test('a new alignment replaces a filter that was overriding the old one', () => {
   const list = listOf(heroic, togglePick(ALL, 'aspect', 'villainy'));
   const after = followCube(list, sourceOf({ ...heroic, alignment: 'villainy' }), PAGE_SIZE);

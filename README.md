@@ -58,6 +58,7 @@ This needs two settings first:
 | `src/style.css` | All the styles, for the PC and phone layouts |
 | `scripts/` | The home server, and the script that updates the cards |
 | `test/` | The tests |
+| `docs/` | How accounts are set up (`accounts.md`), and suggested features and requests (`roadmap.md`) |
 | `conf/` | The settings for the build (`vite.config.ts`) and for code checks (`oxlint.json`), and those for accounts: who may read and change what in the database (`firestore.rules`), and the Firebase config (`.env.local`, which is not in the repo) |
 
 To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to both functions in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.

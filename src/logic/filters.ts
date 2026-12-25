@@ -45,25 +45,26 @@ export interface Filters {
 }
 
 const none: ReadonlySet<string> = new Set();
-const noPicks: Picks = {
+/** Cards must have every aspect picked, until the person turns that off. */
+const startPicks: Picks = {
   set: none,
   show: none,
   aspect: none,
   outside: none,
-  mode: none,
+  mode: new Set(['all']),
   cost: none,
   rarity: none,
 };
 export const NO_FILTERS: Filters = {
   view: 'ground',
   sort: 'aspect',
-  picks: noPicks,
+  picks: startPicks,
   slot: null,
   text: '',
   trait: '',
   keyword: '',
 };
-/** Clears everything but the card type and the order. */
+/** Puts everything but the card type and the order back to how it starts. */
 export const clearFilters = ({ view, sort }: Filters): Filters => ({ ...NO_FILTERS, view, sort });
 
 export function togglePick(filters: Filters, group: PickGroup, value: string): Filters {
