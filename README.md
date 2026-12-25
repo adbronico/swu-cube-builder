@@ -10,7 +10,15 @@ Design a singleton cube for Star Wars: Unlimited in your browser. Filter the ful
 
 Everything is plain HTML, CSS and JavaScript, with no build step and nothing to install. Any web host can serve the folder as it is, including GitHub Pages. Opening `index.html` as a file does not work, because browsers only load scripts like these from a server.
 
-With [Node.js](https://nodejs.org) 22 or newer:
+To run it on your own computer, install [Node.js](https://nodejs.org) 22 or newer, then:
+
+```
+git clone https://github.com/adbronico/swu-cube-builder
+cd swu-cube-builder
+npm start
+```
+
+The page is then at http://localhost:4173, and the address for your phone is printed too.
 
 | Command | What it does |
 |---|---|
@@ -18,7 +26,7 @@ With [Node.js](https://nodejs.org) 22 or newer:
 | `npm test` | Runs the tests |
 | `npm run update-cards` | Refreshes `data/cards.js` from the official card database, for when a set comes out |
 
-`npm start` lets anyone on your network change the cubes, which it saves in `cubes.json`. It is not meant for the internet.
+`npm start` lets anyone on your network change the cubes, which it saves in `cubes.json`. That file is ignored by Git. The server is not meant for the internet.
 
 `update-cards` also applies [Forceteki](https://github.com/SWU-Karabast/forceteki)'s data corrections if it finds a checkout next to this folder, in `FORCETEKI_DIR`, or at a path given after `--`.
 

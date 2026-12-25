@@ -1,3 +1,19 @@
-cubes.json
-cubes.json.tmp
+# Cubes saved by the home server, and copies of them
+cubes*.json
+cubes*.json.tmp
+
+# A half-written card list
+data/*.tmp
+
+# Tools and logs
 node_modules/
+*.log
+.env*
+.claude/
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
