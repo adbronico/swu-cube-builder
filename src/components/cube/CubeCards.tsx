@@ -4,6 +4,7 @@ import { countOf } from '../../logic/cube.ts';
 import { openDialog } from '../../state/dialog.ts';
 import type { Card } from '../../types.ts';
 import { CardImage } from '../cards/CardImage.tsx';
+import { CostBox } from './CostBox.tsx';
 import { CubeCardLine } from './CubeCardLine.tsx';
 import { useCubeCards } from './useCubeCards.ts';
 
@@ -62,14 +63,18 @@ export function CubeCards() {
             <span>{name}</span>
             <span>{countAll(list)}</span>
           </h2>
-          {list.map((card) => (
-            <CubeCardLine
-              key={card.id}
-              card={card}
-              count={countOf(cube, card.id)}
-              onHover={(lineTop) => setPreview({ card, lineTop })}
-              onClick={() => showDetails(card)}
-            />
+          {byCost(list).map(({ cost, cards: sameCost }) => (
+            <CostBox key={cost} cost={cost} count={countAll(sameCost)}>
+              {sameCost.map((card) => (
+                <CubeCardLine
+                  key={card.id}
+                  card={card}
+                  count={countOf(cube, card.id)}
+                  onHover={(lineTop) => setPreview({ card, lineTop })}
+                  onClick={() => showDetails(card)}
+                />
+              ))}
+            </CostBox>
           ))}
         </section>
       ))}
@@ -80,6 +85,15 @@ export function CubeCards() {
       )}
     </div>
   );
+}
+
+/** Bases are listed with a cost of 0, but nobody pays for them. */
+const costOf = (card: Card) => (card.type === 'base' ? null : card.cost);
+
+/** Splits a list into the cards of each cost, in the order the list has them. */
+function byCost(list: Card[]): { cost: number | null; cards: Card[] }[] {
+  const costs = [...new Set(list.map(costOf))];
+  return costs.map((cost) => ({ cost, cards: list.filter((card) => costOf(card) === cost) }));
 }
 
 function previewTop(lineTop: number): number {

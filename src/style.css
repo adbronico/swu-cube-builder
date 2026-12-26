@@ -735,6 +735,21 @@ summary {
   display: flex;
   justify-content: space-between;
 }
+.cost-box {
+  margin-bottom: 6px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.cost-box h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 2px 4px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 600;
+}
 .line {
   display: flex;
   width: 100%;
@@ -748,11 +763,6 @@ summary {
 }
 .line:hover {
   background: var(--raise);
-}
-.line .cost {
-  width: 14px;
-  color: var(--dim);
-  text-align: right;
 }
 .line .name {
   flex: 1;

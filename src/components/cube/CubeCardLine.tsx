@@ -26,7 +26,6 @@ export function CubeCardLine({ card, count, onHover, onClick }: Props) {
       onClick={onClick}
       onMouseEnter={onMouseEnter}
     >
-      <span className="cost">{card.type === 'base' ? '' : card.cost}</span>
       <span className="pips">
         {aspects.map((aspect) => (
           <Dot key={aspect} aspect={aspect} />
