@@ -1,13 +1,16 @@
 // Reading and writing card lists: names, set codes, CSV, and JSON backups.
 import type { Card, Cube } from '../types.ts';
 import { TYPES, byCode, byId, cards, cardsOf, code, sorter } from './cards.ts';
+import { factsOf } from './cube-facts.ts';
 import { countOf } from './cube.ts';
+import { kyberCubeTable } from './kybercube.ts';
 import { clean, newId } from './merge.ts';
 import { STANDARD_DRAFT } from './targets.ts';
 import { fold } from './text.ts';
+import { writeXlsx } from './xlsx-writer.ts';
 
 // ---------- writing ----------
-type Cell = string | number | null;
+export type Cell = string | number | null;
 
 function csvCell(value: Cell): string {
   const text = String(value ?? '');
@@ -28,7 +31,7 @@ const CSV_COLUMNS: Record<string, (card: Card) => Cell> = {
   Keywords: (card) => card.keywords.join('; '),
   Rarity: (card) => card.rarity,
 };
-interface Line {
+export interface Line {
   card: Card;
   count: number;
 }
@@ -50,24 +53,54 @@ function writeText(cube: Cube): string {
   return linesOf(cube).map(write).join('\n');
 }
 
-function writeCsv(cube: Cube): string {
+/** A header, then a row for each card. */
+function tableOf(cube: Cube): Cell[][] {
   const header = [...Object.keys(CSV_COLUMNS), 'Count'];
   const rows = linesOf(cube).map(({ card, count }) => {
     const cells = Object.values(CSV_COLUMNS).map((read) => read(card));
     return [...cells, count];
   });
-  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
+  return [header, ...rows];
 }
+
+const toCsv = (rows: Cell[][]) => rows.map((row) => row.map(csvCell).join(',')).join('\n');
+const writeCsv = (cube: Cube) => toCsv(tableOf(cube));
+const writeKyberCube = (cube: Cube) => toCsv(kyberCubeTable(linesOf(cube)));
+const writeWorkbook = (cube: Cube) =>
+  writeXlsx([
+    { name: 'Cards', rows: tableOf(cube) },
+    { name: 'Cube', rows: factsOf(cube) },
+  ]);
 
 /** Everything but the id: a backup becomes a cube of its own when it is read again. */
 const writeBackup = (cube: Cube) => JSON.stringify({ ...cube, id: undefined }, null, 2);
 
-export type Format = 'txt' | 'csv' | 'json';
-export const FORMATS: Record<Format, { label: string; write: (cube: Cube) => string }> = {
-  txt: { label: 'Card list', write: writeText },
-  csv: { label: 'Spreadsheet (CSV)', write: writeCsv },
-  json: { label: 'Backup (JSON)', write: writeBackup },
-};
+export interface ExportFormat {
+  label: string;
+  /** Text can also be copied. Anything else can only be downloaded. */
+  write: (cube: Cube) => string | Uint8Array<ArrayBuffer>;
+  extension: string;
+  /** What to know before using it. */
+  hint?: string;
+}
+export const FORMATS = {
+  txt: { label: 'Card list', write: writeText, extension: 'txt' },
+  xlsx: {
+    label: 'Excel (XLSX)',
+    write: writeWorkbook,
+    extension: 'xlsx',
+    hint: 'A row for each card, and a second sheet with the targets and packs. Download it to open it.',
+  },
+  csv: { label: 'Spreadsheet (CSV)', write: writeCsv, extension: 'csv' },
+  kybercube: {
+    label: 'KyberCube (CSV)',
+    write: writeKyberCube,
+    extension: 'kybercube.csv',
+    hint: 'Download this file, then import it as a CSV while you edit a cube on kybercube.com.',
+  },
+  json: { label: 'Backup (JSON)', write: writeBackup, extension: 'json' },
+} satisfies Record<string, ExportFormat>;
+export type Format = keyof typeof FORMATS;
 
 // ---------- reading ----------
 /** Only letters and digits, so that spaces, commas and accents make no difference. */
