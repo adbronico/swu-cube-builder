@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useCardList } from '../hooks/useCardList.ts';
+import { useLeaveWarning } from '../hooks/useLeaveWarning.ts';
 import { useStore } from '../state/create-store.ts';
+import { draftStore, isUnsaved } from '../state/synergy-draft.ts';
 import { addSharedCube, viewStore } from '../state/view.ts';
 import { Builder, type Tab } from './Builder.tsx';
 import { Dialogs } from './dialogs/Dialogs.tsx';
@@ -14,6 +16,8 @@ export function App() {
   // Kept here, so that the builder is as it was after someone looked at a cube.
   const [tab, setTab] = useState<Tab>('cards');
   const controls = useCardList();
+  // Here and not in the editor, because its unsaved changes stay while someone looks at another page.
+  useLeaveWarning(isUnsaved(useStore(draftStore)));
 
   const addCopy = () => {
     if (view?.status === 'ready') {

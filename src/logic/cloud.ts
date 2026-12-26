@@ -27,6 +27,8 @@ export interface CloudPoint {
   base: CubeData;
   /** What was sent to the account without an answer yet. It may have arrived, or not. */
   sending?: SentChange[];
+  /** Whether a save has not reached the copies that others see by a share link. */
+  areLinksBehind?: boolean;
 }
 /** Enough to recognize a change in the account later, without storing the whole cube again. */
 interface SentChange {

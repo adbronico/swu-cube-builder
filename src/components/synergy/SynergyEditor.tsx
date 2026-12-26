@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useLeaveWarning } from '../../hooks/useLeaveWarning.ts';
 import { newGroup } from '../../logic/synergy.ts';
 import {
   editDraft,
@@ -27,7 +26,6 @@ export function SynergyEditor({ draft }: { draft: SynergyDraft }) {
   const [trait, setTrait] = useState('');
   const open = groups.find((item) => item.id === openId) ?? groups[0];
   const unsaved = isUnsaved(draft);
-  useLeaveWarning(unsaved);
 
   const add = () => {
     const item = newGroup();

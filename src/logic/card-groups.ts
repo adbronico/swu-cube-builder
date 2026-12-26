@@ -9,7 +9,7 @@ export type SplitBy = 'cost' | 'aspect';
 
 /** The cards of a group that have the same cost or aspect. */
 export interface CardPart {
-  /** Null for bases that are split by cost, because they have none. */
+  /** Null for cards without a cost, such as bases, when split by cost. */
   title: string | null;
   /** How many cards there are, counting every copy. */
   count: number;
@@ -37,8 +37,8 @@ const ROW_TITLES: Partial<Record<Row, string>> = {
   none: 'No primary aspect',
 };
 const TITLES: Record<SplitBy, (card: Card) => string | null> = {
-  // Bases are listed with a cost of 0, but nobody pays for them.
-  cost: (card) => (card.type === 'base' ? null : `Cost ${card.cost}`),
+  // Bases are listed with a cost of 0, but nobody pays for them. One leader has no cost.
+  cost: (card) => (card.type === 'base' || card.cost === null ? null : `Cost ${card.cost}`),
   aspect: (card) => ROW_TITLES[card.row] ?? cap(card.row),
 };
 

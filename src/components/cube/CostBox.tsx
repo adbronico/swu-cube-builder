@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 interface Props {
-  /** Such as "Cost 2", or null for bases, which have no cost. */
+  /** Such as "Cost 2", or null for cards without a cost, such as bases. */
   title: string | null;
   /** How many cards are in the box, counting every copy. */
   count: number;

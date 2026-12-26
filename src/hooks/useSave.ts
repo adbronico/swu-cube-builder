@@ -13,7 +13,8 @@ export function useSave() {
   /** How many cards were ruled out, but not hidden yet. */
   const ruledOut = unsavedOut(cube);
   const canReset = cloud !== 'saving' && savedCopy() !== null;
-  const hasChanges = ruledOut > 0 || (cloud === 'none' ? canReset : cloud === 'unsaved');
+  const isAccountBehind = cloud === 'unsaved' || cloud === 'linksBehind';
+  const hasChanges = ruledOut > 0 || (cloud === 'none' ? canReset : isAccountBehind);
 
   const save = async () => {
     await saveToCloud();

@@ -16,6 +16,7 @@ import {
 import {
   Timestamp,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -24,6 +25,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
+  setDoc,
   where,
   writeBatch,
   type DocumentSnapshot,
@@ -117,7 +119,9 @@ export function driveFor(uid: string): CloudDrive {
     read: (since) => inTime(readSince(uid, since)),
     write: (changes) => inTime(writeAll(uid, changes)),
     readShared: () => inTime(readShared(uid)),
-    writeShared: (changes) => inTime(writeShared(uid, changes)),
+    updateShared: (changesFor) => inTime(updateShared(uid, changesFor)),
+    share: (copy) => inTime(share(uid, copy)),
+    stopSharing: (cubeId) => inTime(deleteDoc(doc(sharedOf(uid), cubeId))),
   };
 }
 
@@ -153,24 +157,39 @@ function writeAll(uid: string, changes: CloudChange[]): Promise<boolean> {
   });
 }
 
-async function readShared(uid: string): Promise<SharedDoc[]> {
-  const { docs } = await getDocs(sharedOf(uid));
-  return docs.map((snapshot) => {
-    const { rev, data, withNotes } = snapshot.data();
-    return { id: snapshot.id, rev, data, withNotes: withNotes === true };
-  });
+function toSharedCopy(snapshot: DocumentSnapshot): SharedDoc {
+  const { rev, data, withNotes } = snapshot.data()!;
+  return { id: snapshot.id, rev, data, withNotes: withNotes === true };
 }
+const readShared = async (uid: string) => (await getDocs(sharedOf(uid))).docs.map(toSharedCopy);
 
 /** The access rules refuse a copy that is older than the one that is there. */
-async function writeShared(uid: string, { write, remove }: SharedChanges): Promise<void> {
-  const batch = writeBatch(db);
-  for (const { id, ...fields } of write) {
-    batch.set(doc(sharedOf(uid), id), { ...fields, updated: serverTimestamp() });
+const share = (uid: string, { id, ...fields }: SharedDoc) =>
+  setDoc(doc(sharedOf(uid), id), { ...fields, updated: serverTimestamp() });
+
+async function updateShared(
+  uid: string,
+  changesFor: (copies: SharedDoc[]) => SharedChanges,
+): Promise<void> {
+  const { write, remove } = changesFor(await readShared(uid));
+  const refs = [...write.map(({ id }) => id), ...remove].map((id) => doc(sharedOf(uid), id));
+  if (!refs.length) {
+    return;
   }
-  for (const id of remove) {
-    batch.delete(doc(sharedOf(uid), id));
-  }
-  await batch.commit();
+
+  // The person may stop sharing a cube or its notes at this moment, on any device. The transaction starts over if a copy
+  // changes before it is done, so that it never brings back what they just took away.
+  await runTransaction(db, async (transaction) => {
+    const snapshots = await Promise.all(refs.map((ref) => transaction.get(ref)));
+    const copies = snapshots.filter((snapshot) => snapshot.exists()).map(toSharedCopy);
+    const changes = changesFor(copies);
+    for (const { id, ...fields } of changes.write) {
+      transaction.set(doc(sharedOf(uid), id), { ...fields, updated: serverTimestamp() });
+    }
+    for (const id of changes.remove) {
+      transaction.delete(doc(sharedOf(uid), id));
+    }
+  });
 }
 
 // ---------- the synergy groups ----------

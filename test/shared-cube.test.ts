@@ -160,6 +160,15 @@ test('every card is in one group, and the counts add up to the whole cube', () =
   }
 });
 
+test('no heading names a cost that a card does not have', () => {
+  const everything = freshCube(
+    'All',
+    cards.map((card) => card.id),
+  );
+  const titles = groupsOf(everything).flatMap(({ parts }) => parts.map((part) => part.title));
+  assert.ok(titles.every((title) => title === null || /^Cost \d+$/.test(title)));
+});
+
 test('a search in a shared cube only finds its own cards', () => {
   const cube = freshCube('Units', [...idsWhere((card) => card.type === 'unit', 5), 'vanquish']);
   const found = groupsOf(cube, 'cost', finder('vanquish')).flatMap(({ parts }) => parts);

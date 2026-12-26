@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { saveToCloud } from '../../../state/cloud.ts';
 import { closeDialog } from '../../../state/dialog.ts';
-import { liveHashOf, readLiveLink, shareLive, stopSharing } from '../../../state/live-links.ts';
+import {
+  liveHashOf,
+  readLiveLink,
+  shareLive,
+  shareNotes,
+  stopSharing,
+} from '../../../state/live-links.ts';
 import { saveStatus } from '../../../state/save-status.ts';
 import { shareLink } from '../../../state/sharing.ts';
 import { toast } from '../../../state/toast.ts';
@@ -39,10 +45,15 @@ export function LiveLink({ cube }: { cube: Cube }) {
   const includeNotes = (include: boolean) =>
     run(async () => {
       if (isShared) {
-        await shareLive(id, include);
+        setIsShared(await shareNotes(id, include)); // another device may have stopped sharing it
       }
       setWithNotes(include);
     });
+  // Closed first, because the message that the link was copied would be behind the window.
+  const share = () => {
+    closeDialog();
+    void shareLink(name, liveHashOf(id));
+  };
   const stop = () =>
     run(async () => {
       await stopSharing(id);
@@ -64,7 +75,11 @@ export function LiveLink({ cube }: { cube: Cube }) {
         </p>
       )}
       {(notes || withNotes) && (
-        <Checkbox checked={withNotes} onChange={includeNotes}>
+        <Checkbox
+          checked={withNotes}
+          disabled={isBusy || isShared === null}
+          onChange={includeNotes}
+        >
           Include my notes
         </Checkbox>
       )}
@@ -78,7 +93,7 @@ export function LiveLink({ cube }: { cube: Cube }) {
             <button disabled={isBusy} onClick={stop}>
               Stop sharing
             </button>
-            <button onClick={() => shareLink(name, liveHashOf(id))}>Share link</button>
+            <button onClick={share}>Share link</button>
           </>
         ) : (
           <button disabled={isBusy || isShared === null} onClick={start}>

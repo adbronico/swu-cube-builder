@@ -37,7 +37,10 @@ export interface CloudDrive {
   write: (changes: CloudChange[]) => Promise<boolean>;
   /** The copies of cubes that others can see. */
   readShared: () => Promise<SharedDoc[]>;
-  writeShared: (changes: SharedChanges) => Promise<void>;
+  /** Changes the copies that are still shared. The changes are worked out again if a copy changes meanwhile. */
+  updateShared: (changesFor: (copies: SharedDoc[]) => SharedChanges) => Promise<void>;
+  share: (copy: SharedDoc) => Promise<void>;
+  stopSharing: (cubeId: string) => Promise<void>;
 }
 
 // ---------- where this browser and the account last agreed ----------
@@ -109,27 +112,32 @@ async function exchange(from: CloudDrive, save: boolean): Promise<void> {
   throw new Error('Other devices kept saving first');
 }
 
-/** Brings the shared copies up to date with the cubes in the account. Gives false if that fails: the cubes are saved then. */
-async function updateShared(from: CloudDrive): Promise<boolean> {
-  try {
-    const docs = await from.readShared();
-    const point = getPoint();
-    if (drive !== from || !point) {
-      return true;
-    }
-    const changes = sharedChanges(point, docs);
-    if (changes.write.length || changes.remove.length) {
-      await from.writeShared(changes);
-    }
-    return true;
-  } catch (error) {
-    console.warn('Updating shared cubes failed:', error);
-    return false;
+/** Remembers whether shared copies may be behind. It is stored, because the page can be closed before they are updated. */
+function markLinks(areLinksBehind: boolean): void {
+  const point = getPoint();
+  if (point) {
+    setPoint({ ...point, areLinksBehind });
   }
 }
 
-/** None if nobody is signed in. */
-type CloudState = 'none' | 'saved' | 'unsaved' | 'saving';
+/** Brings the shared copies up to date with the cubes in the account. If that fails, the cubes are still saved. */
+async function updateShared(from: CloudDrive): Promise<void> {
+  markLinks(true);
+  try {
+    await from.updateShared((copies) => {
+      const point = getPoint();
+      return drive === from && point ? sharedChanges(point, copies) : { write: [], remove: [] };
+    });
+    if (drive === from) {
+      markLinks(false);
+    }
+  } catch (error) {
+    console.warn('Updating shared cubes failed:', error);
+  }
+}
+
+/** None if nobody is signed in. With linksBehind, the cubes are saved, but share links may show an older version. */
+type CloudState = 'none' | 'saved' | 'linksBehind' | 'unsaved' | 'saving';
 export const cloudStore = createStore<CloudState>('none');
 
 /** The open cube as the account last had it, which is nothing if it was never saved there. */
@@ -158,7 +166,10 @@ function compare(): CloudState {
   if (!drive || !point) {
     return 'none';
   }
-  return changesTo(point, sharedData()).length ? 'unsaved' : 'saved';
+  if (changesTo(point, sharedData()).length) {
+    return 'unsaved';
+  }
+  return point.areLinksBehind ? 'linksBehind' : 'saved';
 }
 
 /** Shows whether everything is saved. */
@@ -167,6 +178,10 @@ function show(): void {
   cloudStore.set(state);
   if (state === 'saved') {
     saveStatus.set('Saved to your account.');
+  } else if (state === 'linksBehind') {
+    saveStatus.set(
+      'Saved to your account, but your share links may still show an older version. Press Save choices to try again.',
+    );
   } else if (state === 'unsaved') {
     saveStatus.set('You have changes that are not saved to your account yet.');
   }
@@ -197,7 +212,6 @@ async function run(): Promise<boolean> {
   if (!from) {
     return false;
   }
-  let isSharedCurrent = true;
   try {
     do {
       const save = saveWanted;
@@ -209,7 +223,7 @@ async function run(): Promise<boolean> {
       }
       await exchange(from, save);
       if (save && drive === from) {
-        isSharedCurrent = await updateShared(from);
+        await updateShared(from);
       }
     } while (again && drive === from);
 
@@ -217,12 +231,7 @@ async function run(): Promise<boolean> {
       return false;
     }
     show();
-    if (!isSharedCurrent) {
-      saveStatus.set(
-        'Saved to your account, but your share links may still show an older version. They are updated with your next save.',
-      );
-    }
-    return cloudStore.get() === 'saved';
+    return cloudStore.get() !== 'unsaved';
   } catch (error) {
     if (drive !== from) {
       return false;

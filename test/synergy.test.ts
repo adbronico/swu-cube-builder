@@ -19,7 +19,7 @@ import type { Card } from '../src/types.ts';
 import { fakeStorage, idsWhere } from './helpers.ts';
 
 fakeStorage();
-const { draftStore, editDraft, editGroup, isUnsaved, undoDraft } =
+const { draftStore, editDraft, editGroup, isUnsaved, saveDraft, undoDraft } =
   await import('../src/state/synergy-draft.ts');
 
 const idsOf = (list: Card[]) => list.map((card) => card.id).sort();
@@ -96,7 +96,7 @@ test('damaged groups are cleaned, and cards from a newer version of the page are
 });
 
 beforeEach(() => {
-  draftStore.set({ rev: 1, saved: [item], groups: [item], past: [], typingIn: null });
+  draftStore.set({ rev: 1, saved: [item], groups: [item], past: [], typingIn: null, sent: [] });
 });
 
 test('undo takes back adding many cards at once, and then nothing is unsaved', () => {
@@ -114,4 +114,51 @@ test('typing a name is undone at once, without the change before it', () => {
   }
   undoDraft();
   assert.equal(draftStore.get()?.groups[1].name, 'One');
+});
+
+/** The database, where the groups were saved once. */
+function fakeDrive() {
+  const drive = {
+    online: { rev: 1, groups: [item] },
+    losesAnswers: false,
+    read: async () => drive.online,
+    save: async ({ rev, data }: { rev: number; data: string }) => {
+      if (rev !== drive.online.rev + 1) {
+        return false;
+      }
+      drive.online = { rev, groups: cleanGroups(JSON.parse(data)) };
+      if (drive.losesAnswers) {
+        throw new Error('no answer');
+      }
+      return true;
+    },
+  };
+  return drive;
+}
+const rename = (name: string) => editGroup('one', (old) => ({ ...old, name }));
+
+test('saving again works after a save arrived without an answer, and keeps what changed since', async () => {
+  const drive = fakeDrive();
+  drive.losesAnswers = true;
+  rename('First');
+  assert.match((await saveDraft(drive))!, /could not be saved/);
+  assert.ok(isUnsaved(draftStore.get()));
+
+  drive.losesAnswers = false;
+  rename('Second');
+  assert.equal(await saveDraft(drive), null);
+  assert.equal(drive.online.groups[0].name, 'Second');
+  assert.ok(!isUnsaved(draftStore.get()));
+  rename('Third');
+  assert.equal(await saveDraft(drive), null);
+  assert.equal(drive.online.groups[0].name, 'Third');
+});
+
+test('groups that someone else saved are never overwritten', async () => {
+  const drive = fakeDrive();
+  drive.online = { rev: 2, groups: [{ ...item, name: 'Theirs' }] };
+  rename('Mine');
+  assert.match((await saveDraft(drive))!, /Someone else/);
+  assert.equal(drive.online.groups[0].name, 'Theirs');
+  assert.equal(draftStore.get()?.groups[0].name, 'Mine');
 });
