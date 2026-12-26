@@ -1,7 +1,7 @@
 // What the page shows instead of the builder: a cube from a share link, or the synergy groups for an editor.
 // A shared cube is kept apart from the visitor's own cubes in store.ts, so
 // that saving, syncing and undo cannot touch it.
-import { fromLiveHash, isLiveHash } from '../logic/live-links.ts';
+import { fromLiveHash, fromShortHash, isLiveHash } from '../logic/live-links.ts';
 import { newId } from '../logic/merge.ts';
 import { cubeFromHash, isCubeHash } from '../logic/share.ts';
 import type { Cube } from '../types.ts';
@@ -55,8 +55,7 @@ function refuseLink(): void {
 type ReadSharedCube = typeof readSharedCube;
 
 async function showLive(hash: string, read: ReadSharedCube): Promise<void> {
-  const link = fromLiveHash(hash);
-  if (!link) {
+  if (!fromLiveHash(hash) && !fromShortHash(hash)) {
     refuseLink();
     return;
   }
@@ -65,7 +64,7 @@ async function showLive(hash: string, read: ReadSharedCube): Promise<void> {
 
   let next: View;
   try {
-    const found = await read(link.uid, link.cubeId);
+    const found = await read(hash);
     next = found
       ? { status: 'ready', source: 'live', hash, ...found }
       : { status: 'failed', hash, message: 'This cube is not shared anymore.' };

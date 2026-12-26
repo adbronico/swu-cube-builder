@@ -31,7 +31,7 @@ import {
   type DocumentSnapshot,
 } from 'firebase/firestore/lite';
 import { SETTINGS, type CloudChange, type CloudDoc } from '../logic/cloud.ts';
-import type { SharedChanges, SharedDoc } from '../logic/live-links.ts';
+import { codeFor, type SharedChanges, type SharedDoc } from '../logic/live-links.ts';
 import type { CloudDrive } from './cloud.ts';
 import type { PublicDoc } from './public-docs.ts';
 
@@ -78,10 +78,11 @@ export async function deleteAccount(): Promise<void> {
   // The documents go first: without the account, the access rules would not allow it anymore.
   const user = auth.currentUser!;
   const stored = await Promise.all([getDocs(sharedOf(user.uid)), getDocs(cubesOf(user.uid))]);
-  const refs = [
-    ...stored.flatMap(({ docs }) => docs.map((document) => document.ref)),
-    settingsOf(user.uid),
-  ];
+  const documents = stored.flatMap(({ docs }) => docs);
+  // Any cube may have been shared once, and deleted ones are still listed.
+  const cubeIds = [...new Set(documents.map(({ id }) => id))];
+  const codes = await Promise.all(cubeIds.map((cubeId) => codeFor({ uid: user.uid, cubeId })));
+  const refs = [...codes.map(linkOf), ...documents.map(({ ref }) => ref), settingsOf(user.uid)];
   for (let start = 0; start < refs.length; start += MAX_BATCH) {
     const batch = writeBatch(db);
     for (const ref of refs.slice(start, start + MAX_BATCH)) {
@@ -98,6 +99,8 @@ const settingsOf = (uid: string) => doc(db, 'users', uid);
 const cubesOf = (uid: string) => collection(db, 'users', uid, 'cubes');
 /** Copies of cubes that everyone with the link can read. */
 const sharedOf = (uid: string) => collection(db, 'users', uid, 'shared');
+/** Tells whose cube a short link leads to. */
+const linkOf = (code: string) => doc(db, 'links', code);
 
 function toDoc(id: string, snapshot: DocumentSnapshot): CloudDoc {
   const { rev, data, deleted, updated } = snapshot.data()!;
@@ -122,6 +125,7 @@ export function driveFor(uid: string): CloudDrive {
     updateShared: (changesFor) => inTime(updateShared(uid, changesFor)),
     share: (copy) => inTime(share(uid, copy)),
     stopSharing: (cubeId) => inTime(deleteDoc(doc(sharedOf(uid), cubeId))),
+    claimCode: (code, cubeId) => inTime(claimCode(uid, code, cubeId)),
   };
 }
 
@@ -166,6 +170,15 @@ const readShared = async (uid: string) => (await getDocs(sharedOf(uid))).docs.ma
 /** The access rules refuse a copy that is older than the one that is there. */
 const share = (uid: string, { id, ...fields }: SharedDoc) =>
   setDoc(doc(sharedOf(uid), id), { ...fields, updated: serverTimestamp() });
+
+async function claimCode(uid: string, code: string, cubeId: string): Promise<boolean> {
+  const link = (await getDoc(linkOf(code))).data();
+  if (!link) {
+    await setDoc(linkOf(code), { uid, cubeId });
+    return true;
+  }
+  return link.uid === uid && link.cubeId === cubeId;
+}
 
 async function updateShared(
   uid: string,

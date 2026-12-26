@@ -174,6 +174,46 @@ test('a shared cube only takes the expected fields, and never an older version',
   await assertFails(setDoc(doc(ann, 'users/ann/shared/new'), shared(0)));
 });
 
+const LINK = 'links/abcdEF12';
+const link = (change = {}) => ({ uid: 'ann', cubeId: 'one', ...change });
+
+test('everyone can look up a short link, but nobody can list them', async () => {
+  for (const db of [ann, bob, visitor]) {
+    await assertSucceeds(getDoc(doc(db, LINK))); // not there yet, which the page must be able to tell
+  }
+  await assertSucceeds(setDoc(doc(ann, LINK), link()));
+  for (const db of [ann, bob, visitor]) {
+    await assertSucceeds(getDoc(doc(db, LINK)));
+    await assertFails(getDocs(collection(db, 'links')));
+  }
+  await assertFails(getDoc(doc(visitor, CUBE))); // a link opens nothing that is not shared
+});
+
+test('a short link only leads to a cube of whoever made it, and never changes', async () => {
+  for (const db of [bob, visitor]) {
+    await assertFails(setDoc(doc(db, LINK), link()));
+  }
+  await assertSucceeds(setDoc(doc(ann, LINK), link()));
+  await assertFails(setDoc(doc(ann, LINK), link({ cubeId: 'two' })));
+  for (const db of [bob, visitor]) {
+    await assertFails(setDoc(doc(db, LINK), link({ uid: 'bob' })));
+    await assertFails(deleteDoc(doc(db, LINK)));
+  }
+  await assertSucceeds(deleteDoc(doc(ann, LINK)));
+  await assertSucceeds(deleteDoc(doc(ann, LINK))); // deleting an account tries all of its cubes
+  await assertFails(deleteDoc(doc(visitor, LINK)));
+});
+
+test('a short link only takes the expected fields and codes', async () => {
+  for (const change of [{ extra: 1 }, { cubeId: 5 }, { cubeId: 'x'.repeat(101) }, { uid: 5 }]) {
+    await assertFails(setDoc(doc(ann, LINK), link(change)));
+  }
+  await assertFails(setDoc(doc(ann, LINK), { uid: 'ann' }));
+  for (const code of ['short', 'much-too-long', 'abc-EF12']) {
+    await assertFails(setDoc(doc(ann, `links/${code}`), link()));
+  }
+});
+
 const SYNERGY = 'site/synergy';
 /** Makes someone an editor, as by hand in the Firebase console. */
 const addEditor = (uid: string) =>

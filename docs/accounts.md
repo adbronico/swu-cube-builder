@@ -11,6 +11,7 @@ GitHub Pages serves the page, and the page talks to Firebase directly: Authentic
 | `users/{account id}/cubes/{cube id}` | One cube as JSON text (`data`), whether it was deleted (`deleted`), its save number (`rev`) and when it was saved (`updated`) |
 | `users/{account id}` | Corrections to which cards count as removal, with the same `data`, `rev` and `updated` |
 | `users/{account id}/shared/{cube id}` | A copy of a cube that its owner shares by link: the cube as JSON text without its ruled-out cards (`data`), whether the notes are in it (`withNotes`), the save it was made from (`rev`) and when it was written (`updated`) |
+| `links/{short code}` | Which cube a short link leads to: the account id (`uid`) and the cube id (`cubeId`). It stays when the cube is no longer shared, so that sharing it again gives the same link |
 | `site/synergy` | The synergy groups that everyone can use, as JSON text (`data`), with `rev` and `updated` |
 | `editors/{account id}` | Empty. That it exists makes that person an editor of the synergy groups |
 
@@ -22,6 +23,7 @@ A deleted cube stays as an empty document, so that a device that was offline doe
 
 - People can only reach documents under their own account id. Nobody can list accounts.
 - The one exception is a copy that its owner shares. Whoever has the link can read that copy, without signing in. Only the owner can list, change or delete it.
+- Whoever has a short link can look up whose cube it leads to. Nobody can list the short links, and people can only make ones to their own cubes.
 - Everyone can read the synergy groups, and only editors can change them. Nobody can make themselves an editor.
 - Only the expected fields, types and sizes are accepted.
 - Each save must have the next `rev`, so an old copy cannot overwrite a newer one.
@@ -43,15 +45,17 @@ Without it, the page is built without accounts. The config is not a password: th
 
 The free Spark plan has no payment card. When a daily limit is reached, saving to accounts stops until the next day, and cubes are still kept in the browser. Saves run out first, at 20,000 a day, so the page only saves to an account when someone presses Save. Until then, changes are kept in the browser. Opening the page or returning to it only reads what is new.
 
-Each visit reads the synergy groups once, and each visit to a shared cube is one more read. Both are out of the same 50,000 a day that accounts use. For someone who is signed in, looking up whether they are an editor is another one.
+Each visit reads the synergy groups once, and each visit to a shared cube is one more read, or two with a short link. Both are out of the same 50,000 a day that accounts use. For someone who is signed in, looking up whether they are an editor is another one.
 
 ## Share links that follow the cube
 
 Someone who is signed in can share a cube with **Share link**. The page then keeps a copy of it for others, and updates it with each save. **Stop sharing**, deleting the cube or deleting the account takes the copy away. Sharing the cube again gives the same link.
 
+The link is short, such as `#s=k7Rm2xQp`. The code is worked out from the account id and the cube id, and a document in `links` says where it leads. If that document cannot be made, the page gives the long link instead: `#shared={account id}/{cube id}`. Long links that people shared before keep working.
+
 If the copy cannot be updated, the cube itself is still saved, and the next save tries again.
 
-To take down someone's shared cube, delete its document in the Firebase console, under **Firestore Database > Data**. The link shows where it is: `#shared={account id}/{cube id}`.
+To take down someone's shared cube, delete its document in the Firebase console, under **Firestore Database > Data**. A long link shows where it is: `#shared={account id}/{cube id}`. For a short one, open the document with that code in `links` first. Delete the copy in `shared`, not the one in `links`: the page would make that again.
 
 ## Synergy groups
 

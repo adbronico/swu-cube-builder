@@ -8,7 +8,7 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 - **Import** reads spreadsheets (.xlsx), CSV files, card lists, pasted cells and backups. It finds cards by name and by set code, guesses the settings, and asks about whatever is unclear before it makes a cube.
 - A cube can have a description, and notes in Markdown for things like drafting instructions.
 - **Synergy groups** in the filters show cards that work well together, such as those that get better with Mandalorians, and how many of them your cube has. Editors of the site make the groups for everyone, on a page of their own.
-- **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment. **Preview** shows you the page that others see.
+- **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment, packed into about 200 characters. **Preview** shows you the page that others see.
 - **Export** gives a card list, an Excel file (XLSX), a CSV, a CSV for importing into a cube on [KyberCube](https://kybercube.com), or a JSON backup.
 - Leaders have a target that can be switched off. They are drafted before the packs, and either come on top of the cube's total or count in it. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
 
@@ -67,7 +67,7 @@ The database's access rules are not published along with the page. After changin
 | `docs/` | How accounts, shared cubes and synergy groups are set up and stored (`accounts.md`), suggested features and requests (`roadmap.md`), and in `plans/` how each of those could work. The plans for [shared cubes](docs/plans/shared-cube-view.md) and [synergy groups](docs/plans/card-packages.md) are built, and explain why they are the way they are |
 | `conf/` | The settings for the build (`vite.config.ts`) and for code checks (`oxlint.json`), and those for accounts: who may read and change what in the database (`firestore.rules`), and the Firebase config (`.env.local`, which is not in the repo) |
 
-To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to both functions in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.
+To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to `Rest`, `cubeToHash` and `readLink` in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.
 
 To show text cards instead of pictures, set `SHOW_IMAGES` to `false` in `src/components/cards/image-source.ts`.
 

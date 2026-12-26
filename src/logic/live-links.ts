@@ -6,6 +6,13 @@ import type { CloudPoint } from './cloud.ts';
 import { clean, newId, same } from './merge.ts';
 
 const PREFIX = '#shared=';
+const SHORT_PREFIX = '#s=';
+
+/** Whose cube a link leads to. */
+export interface LiveTarget {
+  uid: string;
+  cubeId: string;
+}
 
 /** The copy that others see. */
 export interface SharedDoc {
@@ -23,10 +30,37 @@ export interface SharedChanges {
 
 export const liveHash = (uid: string, cubeId: string) =>
   `${PREFIX}${uid}/${encodeURIComponent(cubeId)}`;
-export const isLiveHash = (hash: string) => hash.startsWith(PREFIX);
+export const shortHash = (code: string) => SHORT_PREFIX + code;
+export const isLiveHash = (hash: string) =>
+  hash.startsWith(PREFIX) || hash.startsWith(SHORT_PREFIX);
 
-/** Whose cube a link leads to, or null if the link is damaged. Anyone can write a link, so its parts are checked. */
-export function fromLiveHash(hash: string): { uid: string; cubeId: string } | null {
+const CODE_LENGTH = 8;
+const CODE_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+/** As much of the hash as a number can hold exactly. It is enough for the whole code. */
+const CODE_BYTES = 6;
+
+/**
+ * The code in a cube's short link. It is worked out from the cube's place, so that sharing the cube again gives the same
+ * link. Never change how: people have shared these links, and deleting an account finds its links this way.
+ */
+export async function codeFor({ uid, cubeId }: LiveTarget): Promise<string> {
+  const place = new TextEncoder().encode(`${uid}/${cubeId}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', place));
+  let left = digest.slice(0, CODE_BYTES).reduce((number, byte) => number * 256 + byte, 0);
+  let result = '';
+  while (result.length < CODE_LENGTH) {
+    result += CODE_CHARACTERS[left % CODE_CHARACTERS.length];
+    left = Math.floor(left / CODE_CHARACTERS.length);
+  }
+  return result;
+}
+
+/** The code in a short link, or null if it is not one or is damaged. */
+export const fromShortHash = (hash: string): string | null =>
+  /^#s=([A-Za-z0-9]{8})$/.exec(hash)?.[1] ?? null;
+
+/** Whose cube a long link leads to, or null if the link is damaged. Anyone can write a link, so its parts are checked. */
+export function fromLiveHash(hash: string): LiveTarget | null {
   const [, uid, encoded] = /^#shared=([\w-]{1,128})\/([^/]+)$/.exec(hash) ?? [];
   try {
     const cubeId = decodeURIComponent(encoded ?? '');

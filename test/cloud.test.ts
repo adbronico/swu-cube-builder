@@ -75,6 +75,12 @@ class FakeAccount implements CloudDrive {
   stopSharing = async (id: string) => {
     this.shared.delete(id);
   };
+  /** Whose cube each short link leads to. */
+  codes = new Map<string, string>();
+  claimCode = async (code: string, cubeId: string) => {
+    this.codes.set(code, this.codes.get(code) ?? cubeId);
+    return this.codes.get(code) === cubeId;
+  };
   /** What a visitor with the link sees. */
   sharedCube = (id: string) => JSON.parse(this.shared.get(id)!.data);
 
@@ -391,6 +397,36 @@ test('a share link shows each save, but nothing before it, and stops when the ow
   store.editCube({ cards: ['a'] });
   await cloud.saveToCloud();
   assert.equal(account.shared.size, 0);
+});
+
+test('a cube keeps its short link, also after it was not shared for a while', async () => {
+  store.newCube('Shared');
+  store.editCube({ cards: ['a'] });
+  await signIn();
+  const { id } = store.openedCube();
+  const hash = await shareLive(id, false);
+  assert.match(hash, /^#s=[A-Za-z0-9]{8}$/);
+  assert.equal(account.codes.get(hash.slice(3)), id);
+  assert.equal((await readLiveLink(id))?.hash, hash);
+
+  await stopSharing(id);
+  assert.equal(await readLiveLink(id), null);
+  assert.equal(await shareLive(id, false), hash);
+});
+
+test('a cube can still be shared, with the long link, if there can be no short one', async () => {
+  store.newCube('Shared');
+  store.editCube({ cards: ['a'] });
+  await signIn();
+  const { id } = store.openedCube();
+  account.claimCode = async () => false; // the code leads to someone else's cube
+  assert.equal(await shareLive(id, false), `#shared=ann/${id}`);
+
+  const { warn } = console;
+  console.warn = () => {}; // it is expected here
+  account.claimCode = () => Promise.reject(new Error('refused'));
+  assert.equal((await readLiveLink(id))?.hash, `#shared=ann/${id}`);
+  console.warn = warn;
 });
 
 test('notes that are shared follow each save too', async () => {

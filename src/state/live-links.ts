@@ -1,8 +1,17 @@
 // Turning a live link on and off. Saving the cube updates what it shows: see cloud.ts.
-import { fromSharedData, liveHash, toSharedDoc, type SharedDoc } from '../logic/live-links.ts';
+import {
+  codeFor,
+  fromLiveHash,
+  fromSharedData,
+  fromShortHash,
+  liveHash,
+  shortHash,
+  toSharedDoc,
+  type SharedDoc,
+} from '../logic/live-links.ts';
 import type { Cube } from '../types.ts';
 import { checkCloud, currentDrive, getPoint } from './cloud.ts';
-import { readPublicDoc } from './public-docs.ts';
+import { readPublicDoc, readShortLink } from './public-docs.ts';
 
 function account() {
   const drive = currentDrive();
@@ -13,10 +22,31 @@ function account() {
   return { drive, point };
 }
 
+/**
+ * The part of the address that leads to one of this person's cubes. The short link is made if there is none yet. If that
+ * fails, the long one works too.
+ */
+async function hashOf(cubeId: string): Promise<string> {
+  const { drive, point } = account();
+  const target = { uid: point.uid, cubeId };
+  try {
+    const code = await codeFor(target);
+    if (await drive.claimCode(code, cubeId)) {
+      return shortHash(code);
+    }
+  } catch (error) {
+    console.warn('Making a short link failed:', error);
+  }
+  return liveHash(target.uid, cubeId);
+}
+
 /** How a cube is shared, or null if it is not. */
-export async function readLiveLink(cubeId: string): Promise<{ withNotes: boolean } | null> {
+export async function readLiveLink(
+  cubeId: string,
+): Promise<{ hash: string; withNotes: boolean } | null> {
   const docs = await account().drive.readShared();
-  return docs.find(({ id }) => id === cubeId) ?? null;
+  const copy = docs.find(({ id }) => id === cubeId);
+  return copy ? { hash: await hashOf(cubeId), withNotes: copy.withNotes } : null;
 }
 
 /** The copy to share of a cube, as it was last saved to the account. */
@@ -30,10 +60,11 @@ async function copyOf(cubeId: string, withNotes: boolean): Promise<SharedDoc> {
   return toSharedDoc(cube, point.revs[cubeId], withNotes);
 }
 
-/** Lets everyone with the link see the cube as it was last saved to the account. */
-export async function shareLive(cubeId: string, withNotes: boolean): Promise<void> {
+/** Lets everyone with the link see the cube as it was last saved to the account. Gives the link's part of the address. */
+export async function shareLive(cubeId: string, withNotes: boolean): Promise<string> {
   const copy = await copyOf(cubeId, withNotes);
   await account().drive.share(copy);
+  return hashOf(cubeId);
 }
 
 /** Adds the notes to a shared cube, or takes them out. Gives false if it is not shared anymore, and leaves it so. */
@@ -47,16 +78,19 @@ export async function shareNotes(cubeId: string, withNotes: boolean): Promise<bo
   return isShared;
 }
 
+/** The short link stays reserved, and says that the cube is not shared. Sharing the cube again makes it work again. */
 export const stopSharing = (cubeId: string) => account().drive.stopSharing(cubeId);
 
-/** The part of the address that leads to one of this person's cubes. */
-export const liveHashOf = (cubeId: string) => liveHash(account().point.uid, cubeId);
-
-/** Reads someone's shared cube, or gives null if it is not shared. */
-export async function readSharedCube(
-  uid: string,
-  cubeId: string,
-): Promise<{ cube: Cube; missed: number } | null> {
+/** Reads the cube that a long or short link leads to, or gives null if it is not shared. */
+export async function readSharedCube(hash: string): Promise<{ cube: Cube; missed: number } | null> {
+  const code = fromShortHash(hash);
+  const found = code ? await readShortLink(code) : null;
+  // What a short link leads to was written by someone else, so it is checked in the same way as a long link.
+  const target = fromLiveHash(found ? liveHash(found.uid, found.cubeId) : hash);
+  if (!target) {
+    return null;
+  }
+  const { uid, cubeId } = target;
   const document = await readPublicDoc(`users/${uid}/shared/${encodeURIComponent(cubeId)}`);
   return document && fromSharedData(document.data);
 }

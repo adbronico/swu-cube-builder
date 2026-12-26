@@ -6,7 +6,7 @@ import { cards } from '../src/logic/cards.ts';
 import { addCards, deckOf } from '../src/logic/cube.ts';
 import { finder } from '../src/logic/filters.ts';
 import { freshCube } from '../src/logic/merge.ts';
-import { fromLiveHash, fromSharedData, liveHash } from '../src/logic/live-links.ts';
+import { codeFor, fromLiveHash, fromSharedData, liveHash } from '../src/logic/live-links.ts';
 import { cubeToHash } from '../src/logic/share.ts';
 import type { Cube } from '../src/types.ts';
 import { fakeStorage, idsWhere } from './helpers.ts';
@@ -113,6 +113,23 @@ test('a link to an account shows what is there now, or says why it cannot', asyn
   showBuilder();
   await settled();
   assert.equal(viewStore.get(), null);
+});
+
+test("a cube's short link never changes", async () => {
+  // Written out, because people have shared these links. If this fails, change the code back.
+  assert.equal(await codeFor({ uid: 'ann', cubeId: 'one' }), 'h41eJOKI');
+});
+
+test('a damaged short link leads to your own cubes, and a good one is looked up', async () => {
+  for (const bad of ['', 'abc', 'abcdefghi', 'abc/efgh', 'abcdefg%']) {
+    open(`#s=${bad}`);
+    assert.equal(viewStore.get(), null, bad);
+  }
+  answer = async () => ({ cube: freshCube('Short', ['vanquish']), missed: 0 });
+  open('#s=abcdEF12');
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(shown().cube.name, 'Short');
+  assert.equal(shown().hash, '#s=abcdEF12'); // sharing it from here gives the short link again
 });
 
 test('a link to an account cannot be made to lead anywhere else', () => {

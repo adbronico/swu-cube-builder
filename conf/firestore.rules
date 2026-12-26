@@ -23,6 +23,16 @@ service cloud.firestore {
           && isNotOlder() && request.resource.data.withNotes is bool && cubeId.size() <= 100;
       }
     }
+    // Short links. Each one only tells whose cube it leads to, and the rules above decide who can see that. Whoever has the
+    // short code can look it up, but nobody can list them, and people can only make ones that lead to their own cubes.
+    match /links/{code} {
+      allow get: if true;
+      allow create: if hasOnly(['uid', 'cubeId']) && isUser(request.resource.data.uid)
+        && request.resource.data.cubeId is string && request.resource.data.cubeId.size() <= 100
+        && code.matches('^[A-Za-z0-9]{8}$');
+      // It may be missing already: the page does not know which cubes have one when it deletes an account.
+      allow delete: if request.auth != null && (resource == null || resource.data.uid == request.auth.uid);
+    }
     // The synergy groups, which everyone can use and only editors can change.
     match /site/synergy {
       allow get: if true;

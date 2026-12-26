@@ -1,13 +1,7 @@
 import { useEffect, useState } from 'react';
 import { saveToCloud } from '../../../state/cloud.ts';
 import { closeDialog } from '../../../state/dialog.ts';
-import {
-  liveHashOf,
-  readLiveLink,
-  shareLive,
-  shareNotes,
-  stopSharing,
-} from '../../../state/live-links.ts';
+import { readLiveLink, shareLive, shareNotes, stopSharing } from '../../../state/live-links.ts';
 import { saveStatus } from '../../../state/save-status.ts';
 import { shareLink } from '../../../state/sharing.ts';
 import { toast } from '../../../state/toast.ts';
@@ -19,16 +13,17 @@ import { useTask } from '../account/useTask.ts';
 /** A link that shows the cube as it was last saved to the account, until its owner stops sharing it. */
 export function LiveLink({ cube }: { cube: Cube }) {
   const { id, name, notes } = cube;
-  /** Null until the account has told. */
-  const [isShared, setIsShared] = useState<boolean | null>(null);
+  /** The part of the address that leads to the cube. Null if it is not shared, and undefined until the account has told. */
+  const [hash, setHash] = useState<string | null>();
   const [withNotes, setWithNotes] = useState(false);
   const { isBusy, problem, setProblem, run } = useTask();
+  const isKnown = hash !== undefined;
 
   // The account knows whether the cube is shared, because another device may have done that.
   useEffect(() => {
     void run(async () => {
       const link = await readLiveLink(id);
-      setIsShared(link !== null);
+      setHash(link?.hash ?? null);
       setWithNotes(link?.withNotes ?? false);
     });
   }, [run, id]);
@@ -39,20 +34,19 @@ export function LiveLink({ cube }: { cube: Cube }) {
         setProblem(saveStatus.get());
         return;
       }
-      await shareLive(id, withNotes);
-      setIsShared(true);
+      setHash(await shareLive(id, withNotes));
     });
   const includeNotes = (include: boolean) =>
     run(async () => {
-      if (isShared) {
-        setIsShared(await shareNotes(id, include)); // another device may have stopped sharing it
+      if (hash && !(await shareNotes(id, include))) {
+        setHash(null); // another device stopped sharing it
       }
       setWithNotes(include);
     });
   // Closed first, because the message that the link was copied would be behind the window.
-  const share = () => {
+  const share = (link: string) => {
     closeDialog();
-    void shareLink(name, liveHashOf(id));
+    void shareLink(name, link);
   };
   const stop = () =>
     run(async () => {
@@ -63,7 +57,7 @@ export function LiveLink({ cube }: { cube: Cube }) {
 
   return (
     <>
-      {isShared ? (
+      {hash ? (
         <p>
           This cube is shared. Whoever has the link sees the version you last saved to your account,
           and can add a copy of it. Press Save after changes to update it.
@@ -75,11 +69,7 @@ export function LiveLink({ cube }: { cube: Cube }) {
         </p>
       )}
       {(notes || withNotes) && (
-        <Checkbox
-          checked={withNotes}
-          disabled={isBusy || isShared === null}
-          onChange={includeNotes}
-        >
+        <Checkbox checked={withNotes} disabled={isBusy || !isKnown} onChange={includeNotes}>
           Include my notes
         </Checkbox>
       )}
@@ -88,15 +78,15 @@ export function LiveLink({ cube }: { cube: Cube }) {
       </div>
       <DialogActions>
         <button onClick={closeDialog}>Close</button>
-        {isShared ? (
+        {hash ? (
           <>
             <button disabled={isBusy} onClick={stop}>
               Stop sharing
             </button>
-            <button onClick={share}>Share link</button>
+            <button onClick={() => share(hash)}>Share link</button>
           </>
         ) : (
-          <button disabled={isBusy || isShared === null} onClick={start}>
+          <button disabled={isBusy || !isKnown} onClick={start}>
             Save and share
           </button>
         )}

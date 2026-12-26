@@ -41,6 +41,8 @@ export interface CloudDrive {
   updateShared: (changesFor: (copies: SharedDoc[]) => SharedChanges) => Promise<void>;
   share: (copy: SharedDoc) => Promise<void>;
   stopSharing: (cubeId: string) => Promise<void>;
+  /** Makes a short link's code lead to a cube, if it does not yet. Gives false if it leads somewhere else. */
+  claimCode: (code: string, cubeId: string) => Promise<boolean>;
 }
 
 // ---------- where this browser and the account last agreed ----------
