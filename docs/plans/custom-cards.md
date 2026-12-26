@@ -1,6 +1,7 @@
 # Plan: custom cards
 
-Status: researched on 25 December 2026. Nothing is built. Limits and prices were looked up on that day.
+Status: researched on 25 December 2026, and updated on 26 December for shared cubes and synergy groups. Nothing is
+built. Limits and prices were looked up on that day.
 
 Each part starts in plain words. The **Technical details** under it are for whoever builds it, and can be skipped.
 
@@ -48,8 +49,9 @@ could not count it or filter it. The form is needed either way.
 - The form is a new `src/components/dialogs/CustomCardDialog.tsx`. It loads when first opened, inside an
   `ErrorBoundary`. The preview is the existing `TextCard`, which already draws official cards whose picture does not
   load.
-- `CardDetails.tsx` gets buttons to edit, delete and copy to another cube. It must also cope with a card that another
-  device deleted while it was open.
+- `CardDetails.tsx` gets buttons to edit, delete and copy to another cube. `CardFacts.tsx`, which shows what is printed
+  on a card, stays without them, because the page for a shared cube uses it too. It must also cope with a card that
+  another device deleted while it was open.
 - A new card goes into the cube at once, because the list only shows undecided cards at first and the card could seem
   lost.
 - Changes go through `editCube` and `editCubeById`, so Undo and saving need no extra code.
@@ -98,14 +100,17 @@ would quietly change your older cubes too.
 - Two devices' changes are combined card by card with the existing `mergeKeys`. If both change the same card, one whole
   version wins.
 - `cards` and `byId` stay fixed, for official cards. Two new functions also look in a cube: `cardIn(cube, id)` and
-  `cardsIn(cube)`. Every place that uses `cardsOf` or `byId` for a cube's cards must use these.
+  `cardsIn(cube)`. Every place that uses `cardsOf` or `byId` for a cube's cards must use these. Synergy groups keep
+  using the official cards only, because everyone shares them and a custom card belongs to one cube.
 - When cubes are combined (`addDeck`), an identical card is reused, and a different one with the same id gets a new id.
 - Removal is stored on the card, because the shared `removal` list drops ids that are not official.
 
 ## Part 3: sharing and exporting
 
-- **Share links** include your custom cards. About 40 to 50 fit in one link. Beyond that, the page suggests a backup
-  file, as it does today for very large cubes.
+- **Share links that follow your cube**, which you get when you are signed in, include all custom cards that are in the
+  cube. Nothing goes in the link itself, so it stays short.
+- **Share links without an account** hold the cards themselves. About 40 to 50 fit in one link. Beyond that, the page
+  suggests a backup file, as it does today for very large cubes.
 - **Backup files** include them completely.
 - **The spreadsheet** has a row for each.
 - **The plain card list** has only their names, so it cannot bring them back. The export window should say so.
@@ -114,8 +119,8 @@ Someone who opens your link sees your text cards exactly as you do.
 
 ### Technical details
 
-- Links get a new letter `x`, with the custom cards that are in the cube. `c` and `m` name them as numbers in a set
-  called `CUSTOM`. The existing letters and packing do not change.
+- Links that hold the cube get a new letter `x`, with the custom cards that are in the cube. `c` and `m` name them as
+  numbers in a set called `CUSTOM`. The existing letters and packing do not change.
 - An older page ignores `x` and says how many cards it is missing. Only a link with nothing but custom cards fails
   there.
 - A typical card adds 350 to 400 characters. The page's own limit is 20,000, but Discord's is 2,000, so already four or
@@ -123,8 +128,11 @@ Someone who opens your link sees your text cards exactly as you do.
 - Reading a backup must read `custom` before it looks up the ids.
 - In the spreadsheet, text that starts with `=`, `+`, `-` or `@` must be made harmless, because a spreadsheet program
   could run it as a formula.
-- The [shared cube view](shared-cube-view.md) must find cards with `cardIn(cube, id)`. If that page is built first,
-  build it so.
+- The page for a [shared cube](shared-cube-view.md) finds cards with `cardsOf` and `byId` today. `groupsOf` in
+  `logic/card-groups.ts` and `fromSharedData` in `logic/live-links.ts` must look in the cube too. So must
+  `SharedCardDetails.tsx`, which only gets a card's id now and needs the cube with it.
+- `forOthers` in `logic/live-links.ts` copies every field it does not know, so it must leave out custom cards that are
+  not in the cube. They are the author's own business, like ruled-out cards.
 
 ## Part 4: the main risk, old pages
 
@@ -140,6 +148,7 @@ when hardly anyone still has an older page open, add the form.
 - New pages always write the field, even when it is empty. If a document has no such field, an old page wrote it, and
   `receive` in `cloud.ts` keeps the cards this browser knew. That only helps on a device that still has them.
 - An old tab can also overwrite a new tab's storage in the same browser. Only waiting helps there.
+- If an old page saves a cube that is shared, the copy that others see loses its custom cards too.
 
 ## Part 5: pictures, later
 
@@ -147,7 +156,7 @@ If you want pictures, the page can shrink them and keep them in your account. **
 the text card.
 
 That is on purpose. Once strangers can see uploaded pictures, you are publishing them: film stills, other people's art,
-or worse. You would need a way to report pictures and remove them, and you would be the one doing it.
+or worse. Shared cubes have a link to report a problem, but you would be the one looking at pictures and removing them.
 
 There is room for roughly 20,000 pictures from all users together before the free plan is full.
 
@@ -241,19 +250,21 @@ These were not in the original idea. "Now" means it costs little if it is built 
 
 ### Technical details
 
-| File                                              | Change                                                                                              |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `src/logic/custom-cards.ts` (new)                 | Checking a card, its id and limits, turning it into a `Card`, and adding, changing and deleting one |
-| `src/logic/cards.ts`                              | `describe` is shared, and the `CUSTOM` set sorts last                                               |
-| `src/logic/merge.ts`, `cloud.ts`                  | The new field, and the guard against older pages                                                    |
-| `src/logic/cube.ts`, `filters.ts`, `card-list.ts` | Use the cube's own cards too                                                                        |
-| `src/logic/share.ts`, `lists.ts`                  | Links, imports and exports                                                                          |
-| `src/components/cube/`, `filters/`                | The buttons, and the counts that call `cardsOf`                                                     |
+| File                                                                       | Change                                                                                              |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `src/logic/custom-cards.ts` (new)                                          | Checking a card, its id and limits, turning it into a `Card`, and adding, changing and deleting one |
+| `src/logic/cards.ts`                                                       | `describe` is shared, and the `CUSTOM` set sorts last                                               |
+| `src/logic/merge.ts`, `cloud.ts`                                           | The new field, and the guard against older pages                                                    |
+| `src/logic/cube.ts`, `filters.ts`, `card-list.ts`                          | Use the cube's own cards too                                                                        |
+| `src/logic/share.ts`, `lists.ts`                                           | Links, imports and exports                                                                          |
+| `src/logic/card-groups.ts`, `live-links.ts`, `src/components/shared-cube/` | The page for a shared cube, and the copies behind links that follow a cube                          |
+| `src/components/cube/`, `filters/`                                         | The buttons, and the counts that call `cardsOf`                                                     |
 
 Tests worth having:
 
 - An old cube, link and backup still open, and a cube without custom cards gives the same link as before.
-- A custom card survives a share link, a backup, and a trip through an account.
+- A custom card survives both kinds of share link, a backup, and a trip through an account.
+- A shared copy does not contain custom cards that are not in the cube.
 - Two devices that each add or change a card keep both changes.
 - A cube saved by an older page does not delete the custom cards this browser knows.
 - Undo takes back making, changing and deleting a card, and only that.

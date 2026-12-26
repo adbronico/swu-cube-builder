@@ -170,7 +170,7 @@ These were not in the original idea. "Now" means it costs little if it is built 
 | **Find a card**               | A search box, to answer "is this card in it?" in a big cube                                                                                         | Small                                              | Now        |
 | **Include my notes**          | Your drafting instructions could go along. Off unless you tick a box, since notes were never shared before                                          | Small                                              | Next       |
 | **Charts**                    | The aspect table and cost curve, for people who judge a cube by its numbers                                                                         | Small to medium                                    | Next       |
-| **Open sample packs from it** | With the [random packs](random-packs.md) idea, a visitor could deal packs from your cube before agreeing to draft it                                | Small, once both exist                             | Next       |
+| **Open sample packs from it** | With the [random packs](random-packs.md) idea, a visitor could deal packs from your cube before agreeing to draft it                                | Small, once packs exist                            | Next       |
 | **Compare with my cube**      | Marks the cards that the visitor's own cube has too                                                                                                 | Medium                                             | Later      |
 | **Print or save as PDF**      | A picture list for the table                                                                                                                        | Medium. 500 pictures need a layout of their own    | Later      |
 
@@ -226,5 +226,6 @@ Answered on 26 December 2026:
   its owner. The rules are simpler that way, and every device finds it. The link therefore contains the author's account
   id: a meaningless code that gives no access and does not show who they are, but it is the same in all of their links.
 - **Preview** has an address of its own (`#preview`), so it also works for a cube that is too large for a link.
-- Charts and App Check are not built. Nor is a way to remove someone's cube from within the page. "Report a problem with
-  this cube" leads to the issues on GitHub, and a copy can be deleted in the Firebase console.
+- Charts, App Check, comparing with your own cube, and printing are not built. Nor is a way to remove someone's cube
+  from within the page. "Report a problem with this cube" leads to the issues on GitHub, and a copy can be deleted in
+  the Firebase console.

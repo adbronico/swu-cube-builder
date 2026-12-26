@@ -18,7 +18,8 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
   `editCube` and the other functions in `store.ts`. That is what makes Undo and saving work. A
   dialog uses `editCubeById`, because another device can delete its cube while it is open.
 - `src/hooks/`: behavior that components need besides drawing.
-- `src/components/`: one folder per column of the page, plus `dialogs/` and `shared/`.
+- `src/components/`: one folder per column of the page, one for each page that is shown instead of the
+  builder (`shared-cube/`, `synergy/`), plus `dialogs/` and `shared/`.
 - Settings files go in `conf/`. Keep the top level of the repo as empty as possible.
 
 ## Names
@@ -42,7 +43,8 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
   than one thing.
 - Name a condition before the JSX instead of nesting it there.
 - Look in `src/components/shared/` before writing markup: `Section`, `ButtonGroup`, `ButtonRow`, `Toggle`, `Checkbox`,
-  `NumberField`, `Dot`, `Markdown`. Dialogs start with `DialogTitle` and end in `DialogActions`. Move something to `shared/` once two folders use it.
+  `NumberField`, `SearchBox`, `AspectToggle`, `Dot`, `Markdown`. Dialogs start with
+  `DialogTitle` and end in `DialogActions`. Move something to `shared/` once two folders use it.
 - No component library. Styles are plain CSS in `src/style.css`, which has a PC and a phone layout. Change only the
   layout that was asked about.
 - Put an `ErrorBoundary` around a part that loads later or shows what someone else wrote. A failure there would
@@ -92,7 +94,8 @@ People have saved cubes and shared links. Old ones must keep working.
   lists the places to add it.
 - **Card ids** in `data/`: cubes store them. The files are written by `npm run update-cards`, never by hand.
 - **Access rules** (`conf/firestore.rules`): people only reach their own documents, except copies that an owner shares by
-  link (`shared/`), and an old copy never overwrites a newer one. Never loosen them. Editing the file does not publish it.
+  link (`shared/`) and the synergy groups (`site/synergy`), which everyone reads and only `editors` write. An old copy
+  never overwrites a newer one. Never loosen them. Editing the file does not publish it.
 - **Keys**: none in the repo, not even the Firebase config. It lives in `conf/.env.local` and a GitHub secret.
 - **Security policy** (`conf/vite.config.ts`): every address the page contacts must be listed there. Add only what is
   needed. Notes stay free of raw HTML and pictures.

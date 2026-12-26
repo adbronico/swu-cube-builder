@@ -2,7 +2,7 @@
 
 People can sign in with Google to have their cubes on every device. It is optional: without an account, cubes stay in the browser. The home version does not use accounts. It syncs through the home server.
 
-GitHub Pages serves the page, and the page talks to Firebase directly: Authentication for signing in, and Firestore for the cubes.
+GitHub Pages serves the page, and the page talks to Firebase directly: Authentication for signing in, and Firestore for the cubes. The same database holds the copies of cubes that people share, and the synergy groups. Those can be read without an account.
 
 ## What is stored
 
@@ -28,7 +28,7 @@ A deleted cube stays as an empty document, so that a device that was offline doe
 
 `npm run test-rules` tries to get around them. It needs Java (tested with 25). GitHub runs it on every push.
 
-**Changing the file does not change the live rules.** Publish them in the Firebase console, under **Firestore Database > Rules**.
+**Changing the file does not change the live rules.** Publish them in the Firebase console, under **Firestore Database > Rules**. Do that before the page that needs them goes live.
 
 ## The Firebase config
 
@@ -43,7 +43,7 @@ Without it, the page is built without accounts. The config is not a password: th
 
 The free Spark plan has no payment card. When a daily limit is reached, saving to accounts stops until the next day, and cubes are still kept in the browser. Saves run out first, at 20,000 a day, so the page only saves to an account when someone presses Save. Until then, changes are kept in the browser. Opening the page or returning to it only reads what is new.
 
-Each visit reads the synergy groups once, and each visit to a shared cube is one more read. Both are out of the same 50,000 a day that accounts use.
+Each visit reads the synergy groups once, and each visit to a shared cube is one more read. Both are out of the same 50,000 a day that accounts use. For someone who is signed in, looking up whether they are an editor is another one.
 
 ## Share links that follow the cube
 
@@ -54,6 +54,8 @@ If the copy cannot be updated, the cube itself is still saved, and the next save
 To take down someone's shared cube, delete its document in the Firebase console, under **Firestore Database > Data**. The link shows where it is: `#shared={account id}/{cube id}`.
 
 ## Synergy groups
+
+All groups are in one document. Editors change them on a page of their own, and nobody else sees that until they press **Save for everyone**. If two editors work at the same time, the second one to save is told to reload. The browser keeps a copy of the groups, so they also show without a connection.
 
 To make someone an editor, yourself included:
 

@@ -1,6 +1,7 @@
 # Plan: favorite cards
 
-Status: researched on 25 December 2026. Nothing is built.
+Status: researched on 25 December 2026, and updated on 26 December for shared cubes and synergy groups. Nothing is
+built.
 
 Each part starts in plain words. The **Technical details** under it are for whoever builds it, and can be skipped.
 
@@ -30,7 +31,8 @@ The card's details also get a **Favorite** checkbox.
 ### Technical details
 
 - New `src/components/cards/FavoriteButton.tsx`, used in `Tile.tsx`. The checkbox goes in `CardDetails.tsx`, above
-  "Counts as removal", for all card types.
+  "Counts as removal", for all card types. Not in `CardFacts.tsx`: the page for a shared cube uses that too, and nothing
+  is changed there.
 - The place under the info button is the free one. The top left has the mark for in cube or ruled out, and the bottom
   has the copy controls, which are larger on a phone.
 - 26 pixels on a PC and about 36 on touch screens, since a near miss would add the card to the cube.
@@ -53,7 +55,8 @@ On a PC, **Add all** then puts all of them in your cube at once.
 
 - A new pick group in `src/logic/filters.ts` and `src/components/filters/pick-groups.ts`, right below "Show". On the
   phone it is in the Filters tab.
-- `useCardList.ts` and `useCubeCards.ts` pass the favorites on to the filters.
+- `useCardList.ts` and `useCubeCards.ts` pass the favorites on to the filters. `useCardList.ts` already does so for the
+  synergy groups, and favorites can follow that example.
 - **Add all** and **Clear filters** need no change.
 - Taking a star off while the filter is on leaves the card in place until the list is made again. No card should move
   under your finger.
@@ -109,15 +112,15 @@ they star cards in a new tab and then go on in a very old one. That can only hap
 
 These were not in the original idea. "Now" means it costs little if it is built together with the star.
 
-| Idea                              | Why                                                                                                                                          | Extra work                                                                      | Suggestion                    |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------- |
-| **"Never show me this"**          | The opposite of a star: a card you do not want in any cube. Today you rule it out again in every new cube                                    | Medium. But it changes how stars are stored, so **decide this before building** | Decide now, build next        |
-| **"Also in" for a card**          | A card's details list which of your cubes have it. Useful when you own one copy and have several cubes                                       | Very small. It needs nothing new to be saved                                    | Now                           |
-| **Make a cube from my favorites** | Gives you a starting point. It also lets you export or share your favorites, because cubes can already do that                               | Small                                                                           | Now                           |
-| **Tell people to reload**         | A page left open for days could say "A new version is ready. Reload". That makes the danger in part 4 rarer, for this and every later change | Small                                                                           | First, before everything else |
-| **Favorites first**               | A sort order, for those who want to see everything with their favorites on top                                                               | Very small                                                                      | Next                          |
-| **Named lists**                   | "Pauper ideas", "Cards I own"                                                                                                                | Medium, and stored differently                                                  | Only if you want it           |
-| **Notes on a card**               | "Great with Hera"                                                                                                                            | Medium                                                                          | Later                         |
+| Idea                              | Why                                                                                                                                          | Extra work                                                                          | Suggestion                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ----------------------------- |
+| **"Never show me this"**          | The opposite of a star: a card you do not want in any cube. Today you rule it out again in every new cube                                    | Medium. But it changes how stars are stored, so **decide this before building**     | Decide now, build next        |
+| **"Also in" for a card**          | A card's details list which of your cubes have it. Useful when you own one copy and have several cubes                                       | Very small. It needs nothing new to be saved                                        | Now                           |
+| **Make a cube from my favorites** | Gives you a starting point. It also lets you export or share your favorites, because cubes can already do that                               | Small                                                                               | Now                           |
+| **Tell people to reload**         | A page left open for days could say "A new version is ready. Reload". That makes the danger in part 4 rarer, for this and every later change | Small                                                                               | First, before everything else |
+| **Favorites first**               | A sort order, for those who want to see everything with their favorites on top                                                               | Very small                                                                          | Next                          |
+| **Named lists**                   | "Pauper ideas", "Cards I own". They would be like [synergy groups](card-packages.md), but your own                                           | Medium, and stored differently. The page for editing groups can be a starting point | Only if you want it           |
+| **Notes on a card**               | "Great with Hera"                                                                                                                            | Medium                                                                              | Later                         |
 
 ### Technical details
 
@@ -126,13 +129,16 @@ These were not in the original idea. "Now" means it costs little if it is built 
   wins, as with other settings. The list needs a way to show these cards again.
 - **Also in:** looks through `state.cubes` for the card's id. No new data.
 - **Cube from favorites:** `newCube`, then the favorites as its cards.
+- **Named lists:** the parts in `src/components/synergy/` find and pick cards, but change the groups directly. They
+  would need to be told what to change. Unlike the groups, the lists would be stored with each person's own cubes.
 - **Reload notice:** when someone returns to the page, it fetches its own `index.html` without the cache and compares
   the name of the main script. The security policy already allows that. Pages that are open now do not have the notice,
   so it should go live well before the favorites. [Custom cards](custom-cards.md) need it even more.
 
 ## What must keep working
 
-- **Share links and exports.** Your favorites are private and are never in them.
+- **Share links and exports.** Your favorites are private and are never in them. They are not part of a cube, so the
+  copy behind a link that follows a cube does not get them either.
 - **Saved cubes and removal choices.** Their format and both storage keys stay the same.
 - **Access rules.** No change, so nothing to publish by hand.
 - **Saving.** Nothing goes to the account until you press Save, or when you sign in for the first time or sign out, as
@@ -162,7 +168,7 @@ Tests worth having:
 - Saving a cube leaves the favorites alone, and the other way around.
 - Undo takes back a star and leaves nothing unsaved. Resetting a cube keeps the stars.
 - The filter works together with "Show", and Add all skips a ruled-out favorite.
-- A share link does not contain favorites.
+- Neither kind of share link contains favorites.
 - In `test/rules`: a person can save their favorites, and nobody else can read them.
 
 The stand-in account in `test/cloud.test.ts` treats every document but the settings as a cube, so it must learn to skip

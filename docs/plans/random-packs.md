@@ -1,6 +1,7 @@
 # Plan: random packs
 
-Status: researched on 25 December 2026. Nothing is built.
+Status: researched on 25 December 2026, and updated on 26 December for shared cubes and synergy groups. Nothing is
+built.
 
 Each part starts in plain words. The **Technical details** under it are for whoever builds it, and can be skipped.
 
@@ -100,9 +101,11 @@ It does not show all packs at once. That would be 180 to 360 pictures, which is 
   pictures) and `PackCounts`.
 - `state/dialog.ts` and `Dialogs.tsx` get one more kind of window, `packs`. The button goes in `Targets.tsx`, and is off
   while the cube has no pack cards.
-- `PackCards` uses `CardImage`, not `Tile`, because clicking a `Tile` changes the cube.
+- `PackCards` uses `CardImage`. Clicking a `Tile` changes the cube, and clicking a `SharedTile` opens the card in
+  another window.
 - The enlarged card is shown inside the same window. Only one window can be open, so opening the card's details would
-  lose the packs.
+  lose the packs. `CardFacts.tsx` shows a card without any buttons of its own, so it can be used here with a **Back**
+  button.
 - Two copies of a card can be in one pack, so the list key is the place in the pack, not the card's id.
 - Cost groups are 2 or less, 3 to 4, and 5 or more. Rare bases are left out of those.
 - A rare base is a sideways card and must fit an upright space.
@@ -141,7 +144,7 @@ list stays right.
 ### Technical details
 
 - `packsText(deal)` writes the list. `ExportDialog` already has a way to copy that also works without https. Move that
-  code to a place both can use.
+  code to a place both can use. The one in `state/sharing.ts` is for links.
 - The dealing function takes its random numbers from outside, so a repeatable code could still be added without
   rewriting it.
 
@@ -154,7 +157,7 @@ These were not in the original idea. "Now" means it costs little if it is built 
 | **How even is my cube?**         | One pack can be bad luck. The page could deal your cube 1,000 times and tell you "37% of packs miss an aspect" or "1 in 5 packs has nothing cheap". That is real advice for tuning a cube | Small. The dealing and counting exist already                       | Now                   |
 | **Choose the number of players** | Six people show up for your 8-player cube. Change the number in the window, without touching the cube's targets                                                                           | Small                                                               | Now                   |
 | **One player's whole pool**      | See everything a player opens together, by cost. It also shows what a sealed game with the cube would look like                                                                           | Small                                                               | Now                   |
-| **Packs from a shared cube**     | A visitor to a [shared cube](shared-cube-view.md) can try its packs                                                                                                                       | Small, once both exist                                              | Next                  |
+| **Packs from a shared cube**     | A visitor to a [shared cube](shared-cube-view.md) can try its packs before agreeing to draft it                                                                                           | Small. The page for shared cubes exists now                         | Next                  |
 | **Checklist for real packs**     | The text list with a box to tick for each card                                                                                                                                            | Very small                                                          | Next                  |
 | **Keep a card aside**            | Mark a card in a pack as "too strong" or "does not fit", and rule it out afterwards                                                                                                       | Medium. It changes the cube, which this window otherwise never does | Later                 |
 | **Practice draft**               | Pick a card, pass the pack, and play against simple computer players                                                                                                                      | Large, several times this plan                                      | Its own roadmap entry |
@@ -165,6 +168,9 @@ These were not in the original idea. "Now" means it costs little if it is built 
   work, but it should run when a button is pressed, not on every change.
 - **Number of players:** `dealCube` gets the player count as an input, starting at `playersFor(goals)`. Pack size stays
   what the cube's targets say. The number is kept in the window only.
+- **Packs from a shared cube:** `dealCube` takes any cube, so `PacksDialog` should be given its cube and not read the
+  open one from the store. Then a button in `SharedCubeBar.tsx` is all that is missing. The window must close when the
+  visitor leaves that page, as `show` in `state/view.ts` does for card details.
 - **Whole pool:** joins one player's packs and sorts them. At most 45 pictures.
 - **Practice draft:** needs passing, computer players that choose, a view of your picks, and a way to go on after
   closing the page. `dealCube` would be its first step.
@@ -195,7 +201,7 @@ Tests worth having:
 - An empty cube, or a target of 0, gives no packs and no error.
 - Dealing leaves the cube exactly as it was, and the same random numbers give the same packs.
 
-`README.md` and `docs/roadmap.md` each need one line.
+`README.md` needs one line, and the entry in `docs/roadmap.md` goes away.
 
 ## Questions for you
 
