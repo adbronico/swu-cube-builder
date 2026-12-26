@@ -1,192 +1,187 @@
 # Plan: favorite cards
 
-Status: researched, not built.
+Status: researched on 25 December 2026. Nothing is built.
 
-## What it does
+Each part starts in plain words. The **Technical details** under it are for whoever builds it, and can be skipped.
 
-You put a star on any card you like. The star belongs to you, not to one cube, so it is there in every cube you open. A **Favorites** filter then shows only starred cards, and "Add all" can put them in a cube in one click.
+## In short
 
-Without an account, stars stay in the browser. With one, they go along to your other devices when you press Save.
+**The idea:** put a star on cards you like, and find them again whenever you build a cube.
 
-## Recommendation
+**The recommendation:** a star button on every card, and an **Only favorites** filter. Stars belong to you, not to one
+cube, so they are there in every cube you open.
 
-- Keep favorites next to the removal choices in the saved data, as one list per person.
-- In an account, give them **a document of their own**, stored beside the cubes. The access rules do not change.
-- Remember a removed star as "off" instead of deleting it from the list. A list that lost its stars by accident can then never pass for one where you removed them.
-- Mark cards with a star button on the card and a checkbox in the card's details. Find them with a filter.
+|                          |                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| Size                     | Medium. The buttons are easy, and keeping stars safe across devices is most of the work |
+| Running cost             | None                                                                                    |
+| Works without an account | Yes, in that browser. With an account, stars go to your other devices                   |
 
-Size: **medium**. The buttons and the filter are small. The care goes into saving and merging. Running cost: none.
+## Part 1: starring a card
 
-## How removal choices work today
+Each card gets a small star under its info button. Press it to star the card, and again to take the star off. It does
+not add the card to your cube or rule it out.
 
-They are the closest example. `removal` in `CubeData` holds `{ "card id": true or false }`.
+- **On a PC,** the empty star appears when you point at a card. A star you have set always shows.
+- **On a phone,** the star always shows, faint until you press it, because there is no pointing.
 
-| Part | What happens today | Same for favorites? |
-|---|---|---|
-| Browser | Stored at once, under the key `swu-cube-builder` | Yes |
-| Two devices | Merged card by card, against the last agreed copy | Yes, with one extra rule |
-| Account | One settings document per person, replaced as a whole | No, see below |
-| Undo | Takes the last change back | Yes |
-| "Reset unsaved changes" | Leaves them alone, as it only resets the open cube | Yes |
+The card's details also get a **Favorite** checkbox.
 
-**Why not the same account document?** A tab opened before the update does not know about favorites. If someone corrects a removal choice there and saves, it replaces the whole settings document, and the favorites in it are gone. A document of its own is never written by an old tab.
+### Technical details
 
-## Data
+- New `src/components/cards/FavoriteButton.tsx`, used in `Tile.tsx`. The checkbox goes in `CardDetails.tsx`, above
+  "Counts as removal", for all card types.
+- The place under the info button is the free one. The top left has the mark for in cube or ruled out, and the bottom
+  has the copy controls, which are larger on a phone.
+- 26 pixels on a PC and about 36 on touch screens, since a near miss would add the card to the cube.
+  [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) asks for at least 24.
+- A real button with the name "Favorite The Armorer" and `aria-pressed`. The name stays the same when it is on, as the
+  [W3C advises](https://www.w3.org/WAI/ARIA/apg/patterns/button/). It adds one Tab stop for each card.
+- The position comes from reading the styles, so it needs a try on a real phone.
 
-In the browser, `CubeData` gets one more field:
+## Part 2: finding your favorites
 
-```json
-{
-  "cubes": [],
-  "removal": { "some-card#some-subtitle": true },
-  "favorites": {
-    "the-armorer#steel-shapes-us": true,
-    "fennec-shand#ready-for-war": false
-  }
-}
-```
+A new **Only favorites** button in the filters shows just the cards with a star. It works together with everything else,
+so you can ask for favorite Command cards that cost 3.
 
-`true` is a star. `false` is a star that was removed. A card that is not listed was never starred.
+The list starts with undecided cards, as always. So you first see the favorites you have not decided on in this cube. If
+you ruled a card out here, it stays out, and keeps its star for your other cubes.
 
-In the account, the document `users/{account id}/cubes/favorites` holds the same list:
+On a PC, **Add all** then puts all of them in your cube at once.
 
-```json
-{ "rev": 3, "deleted": false, "updated": "(time of saving)", "data": "{\"favorites\":{\"the-armorer#steel-shapes-us\":true}}" }
-```
+### Technical details
 
-It sits in the `cubes` folder on purpose, although it is not a cube:
+- A new pick group in `src/logic/filters.ts` and `src/components/filters/pick-groups.ts`, right below "Show". On the
+  phone it is in the Filters tab.
+- `useCardList.ts` and `useCubeCards.ts` pass the favorites on to the filters.
+- **Add all** and **Clear filters** need no change.
+- Taking a star off while the filter is on leaves the card in place until the list is made again. No card should move
+  under your finger.
 
-- The current access rules already allow it, with the same checks on owner, save number and size.
-- The page already asks that folder for "everything new", so no extra question is needed.
-- An old tab reads it, sees that it has no card list, and skips it. I checked this with today's `receive` and `changesTo`: no cube appears, and nothing is saved over it.
-- "Delete account" already deletes everything in that folder.
+## Part 3: saving, Undo and Reset
 
-New cubes get long random ids, so none will be called `favorites`. A comment in the code must explain this choice.
+- A star is kept in your browser at once.
+- With an account, it reaches your other devices when you press **Save choices**, the same as your cubes. Until then,
+  the page tells you something is not saved.
+- **Undo** takes a star back.
+- **Reset unsaved changes** leaves stars alone, because it is about the open cube.
 
-## When devices disagree
+One thing to know: Save choices also hides the cards you ruled out in the open cube. That happens even if you only
+wanted to save a star.
 
-Each device compares its list with the last copy both agreed on.
+### Technical details
 
-- One device adds a star, another removes a different one: both changes are kept.
-- One device removes a star that the other did not touch: it is removed on both.
-- The same card, changed on both: since a star is only on or off, both made the same change. There is no conflict.
-- No agreed copy, as when signing in for the first time: the lists are added together, and a star wins over "off".
-- **The extra rule:** a card missing from one list means "this copy does not know", never "removed". The other copy's answer is used. `mergeKeys`, used for removal, treats missing as removed, so favorites need a small function of their own.
+- `CubeData` in `src/types.ts` gets a field `favorites`, next to `removal`: `{ "the-armorer#steel-shapes-us": true }`.
+  `setFavorite` in `store.ts` works like `setRemoval`.
+- Without an account, a star does not light up the Save button.
+- `undo` must write "off" for a star that was not there before. See part 4 for why. Only cards with a star on are
+  compared when the page works out whether something is unsaved.
+- Signing out saves first, then takes the stars out of the browser along with the cubes.
 
-### Older saved data and old tabs
+## Part 4: more than one device
 
-- Saved data without the field opens with no stars.
-- An old tab in the same browser drops the field when it stores a change. Someone signed in gets the stars they saved back at the next check. **Someone without an account would lose the stars in that browser.** It takes an old tab that is used after starring cards in a new one, so it can only happen shortly after the update.
-- A separate storage key would prevent that. But an old tab that signs out would then leave the stars behind, and they could end up in the next person's account. Losing a few stars once is the smaller harm.
-- One trap: an old tab can note "I have seen version 3 of `favorites`" without keeping its contents. The new page would then never read it again. So when the stored agreement (`swu-cube-builder-account`) has no `favorites` field, the page must forget that number and read the account from the start. This happens once per browser for each person signed in, and costs one read per cube, deleted ones included.
-- At home (`npm start`), an old tab can send the server a copy without favorites. The extra rule restores them from any updated device.
+If you star one card on your phone and another on your PC, you get both. If you take a star off on one device, it goes
+away on the other.
 
-## Limits and cost
+The one danger is a page that was left open since before this feature. It knows nothing about stars, and could drop them
+when it saves. The plan avoids that for people with an account. Someone **without** an account could lose their stars if
+they star cards in a new tab and then go on in a very old one. That can only happen shortly after the update.
 
-- The rules allow 300,000 characters per document. There are 2,547 cards today. Starring **every one** takes about 75,000 characters, and 200 stars take about 6,000. No cap is needed.
-- Firestore allows 1 MiB per document ([Firestore limits](https://firebase.google.com/docs/firestore/quotas)), so the rules' own limit is reached first.
-- The free plan has 50,000 reads and 20,000 writes a day ([Firestore pricing](https://cloud.google.com/firestore/pricing)). A save that includes changed favorites uses one more write and one more read, however many stars changed. Each other device then reads that document when it is new. Opening the page without news costs nothing extra, apart from the existing one-minute look-back.
+### Technical details
 
-## Saving, reset and undo
+- In an account, favorites get a document of their own, `users/{account id}/cubes/favorites`. The settings document will
+  not do: a page from before the update would replace it, and the stars in it.
+- It is in the `cubes` folder on purpose. The access rules allow it already, the page already asks that folder for news,
+  and deleting an account already empties it. Today's `receive` and `changesTo` were run on such a document, and skip it
+  safely.
+- A star that was taken off is stored as `false`, not deleted. A card that is missing from a list then means "this copy
+  does not know", never "removed". `mergeKeys`, used for removal, treats missing as removed, so favorites need a small
+  `mergeFavorites`.
+- Signing in for the first time adds both lists together, and a star wins over "off".
+- An old page can note that it has seen the document without keeping what is in it. So if the stored sync point has no
+  `favorites`, `getPoint` must make the page read the account again from the start. That happens once per browser.
+- `clean` keeps ids it does not know, so that a page from before a new set does not drop stars.
+- **Limits:** the access rules allow 300,000 characters per document. A star on every one of the 2,547 cards takes about
+  75,000. A save with changed favorites uses one more read and one more write of the
+  [free daily limits](https://cloud.google.com/firestore/pricing).
 
-- **Save choices**: starring stores in the browser at once. When signed in, it also counts as an unsaved change, so the Save button lights up, as with removal choices. Otherwise people would think the stars had reached their other devices.
-- Pressing Save also hides the cards ruled out in the open cube. That is how it works today for every change. Someone who only wants to save a star may not expect it.
-- **Without an account**, a star needs no Save and does not light up the button.
-- **Reset unsaved changes** puts the open cube back, and its tooltip says "this cube". Favorites are not part of the cube, so they stay.
-- **Undo** takes a star back, like any other change. If it did not, Undo after a mistaken star would take back a card choice from before it. `undo` must fill in "off" for a star that was not there before, because of the extra rule.
-- After such an undo, the page should not claim that something is unsaved. So compare only the cards with a star on.
-- **Signing out** saves first, then takes the stars out of the browser along with the cubes.
+## Worth adding while we are at it
 
-## Marking a card
+These were not in the original idea. "Now" means it costs little if it is built together with the star.
 
-**On the card.** The top left has the mark for in cube or ruled out, the top right the info button, and the bottom middle the copy controls. The free place is **directly under the info button**. The bottom right looks free too, but on a phone it is too close to the copy controls, which have larger buttons there.
+| Idea                              | Why                                                                                                                                          | Extra work                                                                      | Suggestion                    |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------- |
+| **"Never show me this"**          | The opposite of a star: a card you do not want in any cube. Today you rule it out again in every new cube                                    | Medium. But it changes how stars are stored, so **decide this before building** | Decide now, build next        |
+| **"Also in" for a card**          | A card's details list which of your cubes have it. Useful when you own one copy and have several cubes                                       | Very small. It needs nothing new to be saved                                    | Now                           |
+| **Make a cube from my favorites** | Gives you a starting point. It also lets you export or share your favorites, because cubes can already do that                               | Small                                                                           | Now                           |
+| **Tell people to reload**         | A page left open for days could say "A new version is ready. Reload". That makes the danger in part 4 rarer, for this and every later change | Small                                                                           | First, before everything else |
+| **Favorites first**               | A sort order, for those who want to see everything with their favorites on top                                                               | Very small                                                                      | Next                          |
+| **Named lists**                   | "Pauper ideas", "Cards I own"                                                                                                                | Medium, and stored differently                                                  | Only if you want it           |
+| **Notes on a card**               | "Great with Hera"                                                                                                                            | Medium                                                                          | Later                         |
 
-- PC: an empty star appears when you point at the card, like the info button. A filled star always shows.
-- Phone: the star always shows, faint when empty, because there is no pointing.
-- It is a separate button, so clicking it does not add the card or rule it out. A filled star stays bright on a ruled-out card.
-- Size: 26 pixels like the info button, with a gap. That is above the 24 pixels that [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) asks for. On touch screens, make it about 36 pixels, as a near miss adds the card to the cube.
+### Technical details
 
-**Screen readers and keyboard.** The button is named "Favorite The Armorer" and has `aria-pressed`. The name stays the same when it is on, as the [W3C's button pattern](https://www.w3.org/WAI/ARIA/apg/patterns/button/) advises. It is a real button, so Tab reaches it, Enter and Space press it, and it becomes visible when focused. The cost is one more Tab stop per card. A shortcut key is not needed at first.
+- **Never show me this:** store a word instead of true or false, such as `"favorite"`, `"never"` or `"none"`, in a field
+  and document called `marks`. The same card changed on two devices can then really differ, and this device's change
+  wins, as with other settings. The list needs a way to show these cards again.
+- **Also in:** looks through `state.cubes` for the card's id. No new data.
+- **Cube from favorites:** `newCube`, then the favorites as its cards.
+- **Reload notice:** when someone returns to the page, it fetches its own `index.html` without the cache and compares
+  the name of the main script. The security policy already allows that. Pages that are open now do not have the notice,
+  so it should go live well before the favorites. [Custom cards](custom-cards.md) need it even more.
 
-**In the details.** A "Favorite" checkbox above "Counts as removal", for all card types, leaders and bases included.
+## What must keep working
 
-## Finding favorites
+- **Share links and exports.** Your favorites are private and are never in them.
+- **Saved cubes and removal choices.** Their format and both storage keys stay the same.
+- **Access rules.** No change, so nothing to publish by hand.
+- **Saving.** Nothing goes to the account until you press Save, or when you sign in for the first time or sign out, as
+  now.
 
-Add a filter group **Favorites** with one button, "Only favorites", right below "Show". On the phone it is in the Filters tab. The toolbar above the cards is already full there.
+## Build order
 
-- It works **together with** "Show", and does not replace it. "Show" starts at "Undecided", so the filter first gives the favorites that still need a decision in this cube. Pick "In cube" or "Ruled out" for the others.
-- **Ruled out wins inside a cube.** You can like a card and still not want it in this cube. The star stays.
-- **Add all** needs no change. It adds what the list shows, and skips ruled-out cards. Choose the card type "All" to add favorites of every type at once. Undo takes it back.
-- The cube's own aspects and alignment still limit the list. If nothing is left, the page already says how many cards are held back, and offers to show them.
-- Removing a star while the filter is on leaves the card in place until the list is made again. This is how picking works, so that no card moves under your finger.
-- "Clear filters" turns it off.
+1. **The reload notice** (small). On its own, and early.
+2. **Saving stars, with the checkbox in the details** (medium). Browser, merging, home server, account and Undo
+   together. Without the account part, signing out would erase stars.
+3. **The filter** (small). Publish it close to step 2, because stars are only useful with it.
+4. **The star on each card** (small).
+5. **"Also in" and a cube from favorites** (small).
 
-## Alternatives, and why not
+### Technical details
 
-| Idea | Why not |
-|---|---|
-| Favorites in each cube | You would have to star cards again for every cube |
-| In the settings document | An old tab can wipe them, as explained above |
-| A new `users/{id}/settings/favorites` document | Tidier, but needs new access rules, published by hand before the page, and an extra read on each visit |
-| One document per favorite | Each star would use up a write |
-| Saving a star to the account at once | Uses up the daily limit that Save protects |
-| A special cube called "Favorites" | Needs no code, and works today. But it shows no star in other cubes, and cannot be used as a filter |
-| A plain list of ids | Cannot tell "removed" from "lost" |
-| Sort by favorites | The filter does the same job more clearly. It can come later |
-| Right-click or long press | Hard to discover. Right-click already opens the details |
+Other files to change: `src/logic/favorites.ts` (new: `isFavorite`, `withFavorite` and the list of starred cards),
+`src/logic/merge.ts`, `src/logic/cloud.ts` (`newPoint`, `receive`, `changesTo`, `saved`), `src/state/store.ts` (`load`,
+`sharedData`, `showCubes`, `undo`, `resetCubes`), `WhatIsStored.tsx`, `docs/accounts.md` and `README.md`.
 
-## Files to change
+Tests worth having:
 
-| File | Change |
-|---|---|
-| `src/types.ts` | `favorites` in `CubeData` |
-| `src/logic/merge.ts` | Check it in `clean`; add `mergeFavorites`. Keep ids that this card list does not know, so that a tab from before a new set does not drop stars |
-| `src/logic/favorites.ts` (new) | `isFavorite`, `withFavorite`, and the list of cards with a star on |
-| `src/logic/cloud.ts` | The `favorites` document in `newPoint`, `receive`, `changesTo` and `saved` |
-| `src/state/cloud.ts` | `getPoint` reads the account again if its copy is from before favorites |
-| `src/state/store.ts` | `setFavorite`, like `setRemoval`; carry the field in `load`, `sharedData`, `showCubes`, `undo` and `resetCubes` |
-| `src/logic/filters.ts`, `src/components/filters/pick-groups.ts` | The new filter group |
-| `src/hooks/useCardList.ts`, `src/components/cube/useCubeCards.ts` | Pass the favorites on to the filters |
-| `src/components/cards/FavoriteButton.tsx` (new), `Tile.tsx`, `CardGrid.tsx`, `src/style.css` | The star on a card |
-| `src/components/dialogs/CardDetails.tsx` | The checkbox |
-| `src/components/dialogs/account/WhatIsStored.tsx`, `docs/accounts.md`, `README.md` | Say that favorites are stored |
-
-## What must not break
-
-- **Share links:** no change. Favorites are private and are never put in a link or a cube export.
-- **Saved cubes:** cubes, their ids and both storage keys stay as they are. The new field is optional when reading.
-- **Access rules:** no change and nothing to publish. The new document follows the existing rules for cubes.
-- **Removal choices:** their document and format stay the same, so old tabs keep working.
-- **Card ids:** favorites store them as cubes do.
-- **Saving:** nothing goes to the account until Save is pressed (or on signing in the first time or signing out, as now).
-
-## Steps
-
-Each can be published alone.
-
-1. **Save favorites, with the checkbox in the details.** Browser, merging, home server, account and Undo together. Do not publish it without the account part: signing out would erase stars that were never saved.
-2. **The filter.** From here on the feature is useful, so steps 1 and 2 are best published close together.
-3. **The star on the card**, for PC and phone. Try it on a real phone, in a cube that is not singleton, and with leaders.
-4. Later, if people ask for it: a sort order, or a shortcut key.
-
-## Tests worth having
-
-- Stars added on two devices are both kept, and a star removed on one is removed on the other.
+- Stars added on two devices are both kept, and a star taken off on one is off on the other.
 - A copy without favorites never removes anyone's stars.
 - Signing in adds the stars in this browser to those in the account.
-- A browser where an old tab had already seen the favorites document still gets its contents, and saving a new star there keeps the others.
-- Saving a cube or a removal choice leaves the favorites document alone, and the other way around.
-- Undo takes back a star, keeps stars made elsewhere since, and leaves nothing unsaved.
-- Resetting a cube keeps the stars. Signing out removes them from the browser.
-- The filter works together with "Show", and "Add all" skips a ruled-out favorite.
+- A browser where an old page had already seen the favorites document still gets its contents.
+- Saving a cube leaves the favorites alone, and the other way around.
+- Undo takes back a star and leaves nothing unsaved. Resetting a cube keeps the stars.
+- The filter works together with "Show", and Add all skips a ruled-out favorite.
 - A share link does not contain favorites.
-- In `test/rules`: a person can save their favorites document, and nobody else can read it.
+- In `test/rules`: a person can save their favorites, and nobody else can read them.
 
-The stand-in account in `test/cloud.test.ts` treats every document but the settings as a cube. It must learn to skip `favorites`.
+The stand-in account in `test/cloud.test.ts` treats every document but the settings as a cube, so it must learn to skip
+this one.
 
-## Open questions for the owner
+## Why not another way
 
-1. Should the empty star always show on phone cards? The plan says yes. The other choice is to show only filled stars, and star cards from the details, which is calmer but takes more taps.
-2. Is it fine that saving a star also hides the open cube's ruled-out cards, as Save does now?
-3. Should "Only favorites" leave "Show" at "Undecided", or also show favorites that are already in the cube? The plan leaves it alone.
-4. Is one list enough? Several named lists, such as "Pauper cube ideas", would need a different data shape, so it is better to know now.
+| Idea                                    | Why not                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| Favorites in each cube                  | You would have to star cards again for every cube                                     |
+| A special cube called "Favorites"       | Works today without any code, but shows no star in other cubes and cannot be a filter |
+| Saving each star to the account at once | Uses up the daily limit that the Save button protects                                 |
+| A separate folder in the account        | Tidier, but needs new access rules and one more read on each visit                    |
+
+## Questions for you
+
+1. Do you want "Never show me this"? _It is best to know before building, because it changes how stars are stored._
+2. Is one list of favorites enough, or do you want several named lists? _The same reason._
+3. Should the faint empty star always show on phone cards? _I suggest yes. Without it, you would star cards from their
+   details._
+4. Is it fine that saving a star also hides the open cube's ruled-out cards?
+5. Should "Only favorites" also show the ones already in your cube? _I suggest no, since "Show" already covers that._

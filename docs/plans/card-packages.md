@@ -1,101 +1,75 @@
 # Plan: common card packages
 
-Status: researched on 2026-12-25, not built. The idea is in [the roadmap](../roadmap.md).
+Status: researched on 25 December 2026. Nothing is built.
 
-## What it does for the person using the page
+Each part starts in plain words. The **Technical details** under it are for whoever builds it, and can be skipped.
 
-The filters get a new group of buttons, such as **Rebel**, **Mandalorian** and **Republic**. Pressing one shows the cards
-that belong to that package. All other filters still work with it, such as cost, aspect and set.
+## In short
 
-A second button, **Key cards only**, narrows this to the cards that make the package work: "Other friendly Rebel units
-get +1/+1", or "Create a Mandalorian token".
+**The idea:** ready-made buttons such as **Rebel**, **Mandalorian** and **Republic** that show the cards which work well
+together. You decide what is in them, and everyone can use them.
 
-On a PC, the existing **Add all** button then adds what is shown. Undo takes it back. Everyone sees the packages, but
-only the site's owner can change them.
+**The recommendation:** a new group of filter buttons, set up in one small file that only you edit. There is no owner
+screen to build and no database to protect.
 
-## Recommendation
+|                             |                                                       |
+| --------------------------- | ----------------------------------------------------- |
+| Size                        | Small                                                 |
+| Running cost                | None                                                  |
+| Who can change the packages | Only people who can change the code on GitHub, so you |
 
-1. A package is **a rule plus a short hand-picked list**. The rule is a trait and some words to look for in the card
-   text. The list adds cards the rule misses, and leaves out cards it gets wrong.
-2. Packages live in **a file in the repo**, `src/packages.ts`. There is no owner screen and no database.
-3. A package is **a filter**. "Add all" needs no new button, because the existing one already follows the filters.
+## Part 1: what it looks like
 
-Size: **small**. Running cost: **none**.
+The filters get a new group with one button for each package. Press **Mandalorian**, and the list shows only Mandalorian
+cards. All other filters still work with it, such as cost, aspect and set.
 
-## What the card data says
+A second button, **Key cards only**, narrows the list to the cards that make the group worth playing: the ones that say
+things like "Other friendly Rebel units get +1/+1".
 
-Counted in `data/` on 2026-12-25, over all 2,547 cards. All sets in it are out.
+- **On a PC,** the buttons go in the left column. The **Add all** button you already have then adds everything the list
+  shows, and Undo takes it back.
+- **On a phone,** the buttons go in the Filters tab. There is no Add all button on the phone today, and this plan does
+  not add one.
 
-| | Rebel | Mandalorian | Republic |
-|---|---|---|---|
-| Cards with the trait | 247 | 92 | 213 |
-| Cards whose text names it | 17 | 30 | 13 |
-| Of those, cards without the trait | 0 | 7 | 0 |
-| All cards, with the rules proposed below | 247 | 99 | 221 |
-| Key cards, with the rules proposed below | 17 | 30 | 34 |
+### Technical details
 
-**Traits alone find nearly every member, and most of the synergy.** The seven Mandalorian cards they miss are:
+- `PickButtons` already draws any group of filter buttons, with keyboard support and names for screen readers. The new
+  group only needs an entry in `src/components/filters/pick-groups.ts`.
+- `src/logic/filters.ts` gets a new pick group `package` and one more line in `matcher`. **Clear filters** already
+  resets every group.
+- With two packages on, a card in either of them is shown, the same as with two sets.
+- The group goes just above **Trait**, because it answers the same kind of question.
+- The cube's own alignment and aspects still limit the list. A Heroism cube gets 85 of the 99 Mandalorian cards. If the
+  list is empty, the page already says how many cards were held back.
+- **Add all** only covers the open card type. Choosing **All** first adds leaders too. Cards that were ruled out stay
+  out.
 
-- Five that create Mandalorian tokens: Buy Time, Foundling Rescue, Stronger Together, Warrior's Legacy, and Greef Karga
-  (Introductions are in Order).
-- Two upgrades for a Mandalorian: Mandalorian Armor and The Mandalorian's Rifle.
+## Part 2: how a card gets into a package
 
-**Republic looks complete, but is not.** The Clone Trooper token has the traits Republic, Clone and Trooper
-([card listing](https://www.tcgstacked.com/starwars/card/TS26-T02)), and the text of cards that make it says "Clone
-Trooper", not "Republic". Looking for the word "clone" too finds ten more cards without the Republic trait. Eight belong:
+Listing hundreds of cards by hand would be tedious, and out of date with every new set. So a package is a simple rule,
+plus a short list of exceptions:
 
-- Omega (Part of the Squad), Nala Se (Clone Engineer), Remove the Chip, Manufactured Soldiers, The Clone Wars, Clone
-  Cohort, Creative Thinking and Drop In.
+1. Cards with a certain **trait**, such as Mandalorian.
+2. Cards whose **text** has a certain word. This finds cards that create Mandalorian tokens without being Mandalorian
+   themselves.
+3. Cards you **always** want in.
+4. Cards you **never** want in, even if the rule finds them.
 
-Two do not. The unit called "Clone" only copies another unit. Execute Order 66 kills Jedi, and gives tokens to the
-player who lost them. This is why a rule needs a list of exceptions.
+Cards from new sets join by themselves.
 
-**The real problem is too many cards, not too few.** A Rebel filter shows 247 cards, and 230 of them never mention
-Rebels. The **Trait** menu already gives that same list today. So a Rebel button on its own adds only convenience. "Key
-cards only" is what makes packages worth having.
+I tried this on all 2,547 cards:
 
-**No rule finds everything.** Seven cards without the Rebel trait create X-Wing tokens. That token is a Vehicle and a
-Fighter, not a Rebel (as listed in Forceteki's card data), so a rule rightly skips them. The owner may still want some of them by taste. Cards that care
-about upgrades suit Mandalorians too, but 150 cards mention upgrades, so those should also be picked by hand.
+|                      | Rebel | Mandalorian | Republic |
+| -------------------- | ----- | ----------- | -------- |
+| Cards with the trait | 247   | 92          | 213      |
+| Cards in the package | 247   | 99          | 221      |
+| Key cards            | 17    | 30          | 34       |
 
-## Alternatives, and why not
+**What this shows:** the trait finds nearly everything, and the Trait menu already does that today. The hard part is
+that 247 Rebel cards is too many to look through. **Key cards only** brings that down to 17, which is what makes
+packages worth having.
 
-| Alternative | Why not |
-|---|---|
-| Only a trait | The Trait menu already does this. It misses the token makers |
-| Only a list of card ids | 247 ids for Rebels alone, and every new set makes it out of date. It is right only for a small package with no shared trait or word |
-| Reuse the cube's theme words as they are | One word only, no exceptions, and tied to a pair of aspects in one cube |
-| Owner-only screen, saved in Firestore | Possible, but a lot of work for a list that changes a few times a year. See below |
-| A JSON file in `data/` | `npm run update-cards` deletes every JSON file there that is not a set. `data/json.d.ts` also says that every JSON file is a card set |
-| A file in `conf/` | The development server does not hand out that folder, because `.env.local` is in it. That should stay so |
-
-### File or owner screen
-
-| | File in the repo | Owner screen with Firestore |
-|---|---|---|
-| Work | Small | Medium to large: a form, saving, loading, checking what arrives, new access rules and their tests |
-| Changing a package | Edit the file and push to `main`. Live after the tests pass | Edit on the page. Live at once |
-| Safety | Only people who can push to the repo can change it. Nothing new to attack | Needs a new rule: everyone reads, only the owner writes |
-| Mistakes | The tests stop a wrong card id or trait before it is published. Git keeps every old version | Needs its own checks and its own way back |
-| For visitors | Part of the page. Also works at home and without accounts | An extra read per visit. The Firebase code would also have to load for people who never sign in |
-| Cost | None | None at this size, but it shares the free daily limits with people's cubes |
-
-The file can be changed from a phone or any browser: GitHub has a pencil button on each file
-([Editing files](https://docs.github.com/en/repositories/working-with-files/managing-files/editing-files)). The tests and
-publishing run on GitHub's standard machines, which are free for public repositories
-([GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
-
-If an owner screen is ever wanted, the access rule would compare the signed-in account with the owner's, or check an
-"admin" mark on the account ([Basic Security Rules](https://firebase.google.com/docs/rules/basics)). Hiding the screen
-is not protection. Only the rule is. The free plan allows 50,000 reads and 20,000 writes a day
-([Firestore pricing](https://cloud.google.com/firestore/pricing)). The data shape below could move there unchanged, so
-starting with a file closes no doors.
-
-## How it would work
-
-### The list: `src/packages.ts` (new)
-
-This is the only file the owner edits. It is TypeScript, so a misspelled field is caught at once.
+### Technical details
 
 ```ts
 export const PACKAGES: CardPackage[] = [
@@ -112,114 +86,133 @@ export const PACKAGES: CardPackage[] = [
 ];
 ```
 
-| Field | Meaning |
-|---|---|
-| `id` | A short name for the code. Never shown |
-| `name` | What the button says |
-| `traits` | A card with one of these belongs |
-| `words` | A card whose text has one of these belongs, and is a key card |
+| Field    | Meaning                                                                 |
+| -------- | ----------------------------------------------------------------------- |
+| `id`     | A short name for the code. Never shown                                  |
+| `name`   | What the button says                                                    |
+| `traits` | A card with one of these belongs                                        |
+| `words`  | A card whose text has one of these belongs, and is a key card           |
 | `always` | Optional card ids that belong and are key cards, whatever the rule says |
-| `never` | Optional card ids that do not belong, whatever the rule says. This wins over everything else |
+| `never`  | Optional card ids that do not belong. This wins over everything else    |
 
-Card ids are the ones in `data/`, such as `greef-karga#introductions-are-in-order`. A package that is only a list has
-empty `traits` and `words`.
+- A new `src/logic/packages.ts` answers `isInPackage(card, id)` and `isKeyCard(card, id)`.
+- `patternFor`, which finds whole words and plurals, moves from `filters.ts` to `text.ts`, so that packages and theme
+  words search in the same way.
+- Seven Mandalorian cards lack the trait. Five create tokens: Buy Time, Foundling Rescue, Stronger Together, Warrior's
+  Legacy and Greef Karga (Introductions are in Order). Two are upgrades: Mandalorian Armor and The Mandalorian's Rifle.
+- Clone Trooper tokens are Republic, but the cards that make them only say "Clone Trooper"
+  ([token card](https://www.tcgstacked.com/starwars/card/TS26-T02)). That is why Republic also looks for "clone". It
+  finds eight more cards that belong and two that do not, which are in `never`.
+- Seven cards without the Rebel trait create X-Wing tokens. Those tokens are not Rebels, so the rule skips them. Add
+  them to `always` if you want them.
 
-### Files to change
+## Part 3: where you edit them
 
-| File | Change |
-|---|---|
-| `src/types.ts` | The `CardPackage` shape |
-| `src/packages.ts` | New: the list above |
-| `src/logic/packages.ts` | New: `isInPackage(card, id)` and `isKeyCard(card, id)` |
-| `src/logic/text.ts` | `patternFor` moves here from `filters.ts`, so that packages and themes find whole words in the same way |
-| `src/logic/filters.ts` | A new pick group, `package`, and one more line in `matcher`. Later a second group for "Key cards only" |
-| `src/components/filters/pick-groups.ts` | The new buttons, made from the list |
-| `test/packages.test.ts` | New |
-| `README.md` | One line on where packages are, and how to add one |
+You would edit one file on GitHub, which you can also do from your phone with the pencil button. The site updates a
+minute or two later. If you misspell a card or a trait, the tests stop the change before it goes live and tell you what
+is wrong.
 
-No new component is needed. `PickButtons` already draws any group of buttons, with names for screen readers and keyboard
-use. **Clear filters** already resets every group. No new styles are expected either.
+An owner-only screen on the site is possible too. It needs a form, a database, and rules that let only you save. That is
+several times the work for a list that changes a few times a year. If you want it later, the same setup can move there.
 
-With two packages on, a card in either of them is shown, the same as with two sets.
+### Technical details
 
-### On a PC
+- The list goes in a new file, `src/packages.ts`. It cannot be a JSON file in `data/`, because `npm run update-cards`
+  deletes files there that are not card sets. It cannot be in `conf/`, because the development server does not hand out
+  that folder.
+- GitHub's help on
+  [editing files](https://docs.github.com/en/repositories/working-with-files/managing-files/editing-files). Tests and
+  publishing are
+  [free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+- An owner screen would need a new access rule that compares the signed-in account with yours
+  ([security rules](https://firebase.google.com/docs/rules/basics)). Hiding the screen is not protection. Every visitor
+  would also load the list from the database, which counts towards the
+  [free daily limits](https://cloud.google.com/firestore/pricing).
 
-The group goes in the left column, just above **Trait**, because it answers the same kind of question. "Key cards only"
-is on its own row below the package buttons.
+## Part 4: packages and your cube's theme words
 
-**Add all** adds the cards that are shown, so only the open card type: with "Ground units" open, only those. Choosing
-**All** first adds leaders too. Its number tells how many cards it covers. Cards that were ruled out stay out.
+The cube pane already lets you type a theme word for each pair of aspects. The two stay separate:
 
-The cube's alignment and aspects still limit the list. A Heroism cube gets 85 of the 99 Mandalorian cards. If the list is
-empty, the page already says how many cards were held back and offers to show them.
+- A **theme word** is yours. It belongs to one cube and counts cards.
+- A **package** is the same for everyone. It finds cards, and is not saved in a cube.
 
-### On the phone
+They work together: open a theme's count, press a package, and you see the cards that are in both.
 
-The same buttons appear in the **Filters** tab, where they wrap like the set buttons. The person then goes to the
-**Cards** tab and picks cards one by one.
+### Technical details
 
-The phone layout hides **Add all** on purpose today. This plan leaves that alone. The row above the cards is already
-full, so packages should not go there.
+- Packages must not change what a theme counts. That would change the numbers in people's saved cubes.
 
-### Next to a cube's theme words
+## Part 5: when new cards come out
 
-They stay separate, because they do different jobs. A theme word is set by the person, counts cards for one pair of
-aspects, and is saved in the cube. A package is set by the site's owner, finds cards, and is not saved in a cube.
+Cards from a new set join by themselves. Look through the key cards once after each set, in case the rule caught
+something odd or missed a new kind of card.
 
-They work together: open a theme's count, then press a package, and the list shows cards that are in both. A theme word
-"Mandalorian" already finds the token makers, because themes look at the card text too. Changing what a theme counts
-would change the numbers in people's saved cubes, so packages must not touch it.
+### Technical details
 
-## When the cards change
+- A set that is not out yet stays hidden, as now.
+- If a card id in `always` or `never` disappears, the page skips it, and a test fails and names it. The version that is
+  live keeps working.
+- `update-cards` already warns about lost ids.
 
-**A new set comes out.** Its cards join by themselves if they have the trait or the word. The owner should then look
-through the key cards once, for new exceptions. A set that is not out yet stays hidden, as it does now.
+## Worth adding while we are at it
 
-**A new trait or token appears.** Nothing breaks, but the rule may miss it, as "republic" alone missed the Clone Trooper
-makers. The owner adds a word.
+These were not in the original idea. "Now" means it costs little if it is built together with the buttons.
 
-**A card id disappears or is renamed.** This only matters for ids in `always` and `never`. On the page, an unknown id is
-skipped. The new test fails and names the id, so the site is not published until the list is corrected. The version that
-is already live keeps working. `update-cards` also warns about lost ids already.
+| Idea                             | Why                                                                                                                              | Extra work                                                                          | Suggestion |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------- |
+| **How many you already have**    | "Mandalorian 12 / 99" on the button tells you at a glance whether the group is strong enough in your cube                        | Small                                                                               | Now        |
+| **Packages in a card's details** | "Part of: Mandalorian" explains why a card is in the list, and lets you discover packages                                        | Very small                                                                          | Now        |
+| **More packages from the start** | Separatist (138 cards), Jedi (133), Bounty Hunter (102), Sith (58), Resistance (51) and First Order (40) work with the same rule | Very small each, plus a look for exceptions                                         | Now        |
+| **A short description**          | One sentence on how the group plays, shown when you point at the button                                                          | Very small. You write the text                                                      | Now        |
+| **Use as a theme**               | One press sets a package's word as the theme for a pair of aspects                                                               | Small to medium                                                                     | Next       |
+| **Report for new sets**          | When you update the cards, a list of which new cards joined which package                                                        | Small                                                                               | Next       |
+| **Add all on the phone**         | Packages make adding many cards at once more useful there                                                                        | Small, but it changes the phone layout                                              | Your call  |
+| **Let users make their own**     | People would want this eventually                                                                                                | Medium. It is close to [favorites](favorite-cards.md), and you asked for owner-only | Not now    |
 
-## What must not break
+### Technical details
 
-- **Share links, saved cubes and accounts**: not touched. Cubes store cards, not packages, and filters are not saved.
-- **Access rules, security policy and keys**: not touched. The page contacts no new address.
-- **Card files**: not edited by hand. The list only refers to their ids.
-- **Theme counts**: the same as before `patternFor` moves.
+- **How many you have:** counts cards of the package that are in the open cube, once each, with `cardsOf(cube.cards)`.
+  The second number is everything in the package that is out, whatever the cube's aspects. The numbers sit in the
+  button's `label`, so `PICK_GROUPS` can no longer be a fixed list for this group.
+- **In a card's details:** a line in `CardFacts` in `CardDetails.tsx`.
+- **Description:** one more field, `about`, shown through the existing `tip`. A phone has no pointing, so it would need
+  a line of text under the buttons there.
+- **Use as a theme:** `cube.themes` holds one word for each pair and side. A package with several words does not fit
+  that, so it could only use the first.
 
-## Steps, each of which can be shipped alone
+## What must keep working
 
-1. **The filter.** The list with the three packages, the rule, the buttons and the tests. On its own this is useful for
-   Mandalorian and Republic, and a shortcut for Rebel.
-2. **Key cards only.** One more button. It does nothing while no package is on, so it should be greyed out or hidden
-   then.
-3. **More packages.** Only edits to the list. The same trait-and-word rule was counted for these: Separatist 138 cards,
-   Jedi 133, Bounty Hunter 102, Sith 58, Resistance 51, First Order 40. Each needs a look for exceptions first.
-4. **Optional: a report for new sets.** `update-cards` prints which new cards joined which package, so the owner knows
-   what to look at.
+- Share links, saved cubes and accounts. Packages are not stored in any of them.
+- Access rules and the security policy. The page contacts no new address.
+- The numbers next to people's theme words.
 
-## Tests worth having
+## Build order
 
-- Every card id and trait in the list exists in the card files. Check all card files, not just the sets that are out.
-- "The Mandalorian package has cards that create Mandalorian tokens", using one or two named cards.
-- "A card the owner left out is not shown, even if its text matches."
-- "Key cards only shows cards that name the package, and no others."
-- "A package works together with the other filters, and Clear filters turns it off."
+Each step can go live alone.
 
-Do not test how many cards a package has. That changes with every set.
+1. **The buttons** (small). The list, the rule, the filter, and the packages in a card's details.
+2. **Key cards only, and counts** (small). The button does nothing without a package, so it is greyed out until one is
+   on.
+3. **More packages** (very small each).
+4. **Report for new sets** (small).
 
-## Size and running cost
+### Technical details
 
-**Small**: roughly 60 lines of code and as many of tests, over steps 1 and 2. The running cost is **zero**, with no new
-service. The owner looks over the list after each new set.
+Tests worth having:
 
-## Open questions for the owner
+- Every card id and trait in the list exists in the card files, including sets that are not out.
+- The Mandalorian package has cards that create Mandalorian tokens, using one or two named cards.
+- A card you left out is not shown, even if its text matches.
+- Key cards only shows cards that name the package, and no others.
+- A package works together with the other filters, and Clear filters turns it off.
 
-1. What should the group be called? "Packages" is close to "packs", which here means draft packs. **Synergy** is
-   shorter and says what it does. This plan suggests it.
-2. Which packages should be there at the start? Only the three examples, or some from step 3 too?
-3. Should "Key cards only" be off at first? This plan suggests off, so that a package first shows everything.
-4. Is it fine that **Add all** is only on the PC? Adding it to the phone would be a separate change.
-5. Should cards that hurt a group, such as Execute Order 66 against Jedi, ever be in its package? This plan says no.
+Do not test how many cards a package has. That changes with every set. `README.md` needs one line on how to add a
+package.
+
+## Questions for you
+
+1. What should the group be called? "Packages" sounds a lot like draft "packs". _I suggest "Synergy"._
+2. Which packages should be there on day one?
+3. Should "Key cards only" be off at first? _I suggest yes, so that a package first shows everything._
+4. Should cards that hurt a group, such as Execute Order 66 against Jedi, be in its package? _I suggest no._
+5. Do you want Add all on the phone?

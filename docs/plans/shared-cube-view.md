@@ -1,201 +1,220 @@
 # Plan: viewing a shared cube
 
-Status: researched on 25 December 2026, nothing built.
+Status: researched on 25 December 2026. Nothing is built.
 
-## What it does
+Each part starts in plain words. The **Technical details** under it are for whoever builds it, and can be skipped.
 
-Someone opens your share link and sees your cube: its name, description, counts, and every card as a picture. Nothing is added to their own cubes. They can press **Add a copy** if they want one, or **My cubes** to go to their own.
+## In short
 
-Today the same link only opens a small window that offers to add a copy.
+**The idea:** when you send someone your cube, they see it right away, as pictures. Nothing is added to their own cubes
+unless they ask for it.
 
-## Recommendation
+**The recommendation:** keep the share links you have today, and make them open a page to look at instead of a small
+question window.
 
-**Use the share links that exist, and show the cube when one is opened.** No server, no account, no running cost and no change to the access rules. Every link that people have already shared gets the new view too.
+|                              |                       |
+| ---------------------------- | --------------------- |
+| Size                         | Medium                |
+| Running cost                 | None                  |
+| Works for links already sent | Yes                   |
+| Needs an account             | No, for either person |
 
-A **published cube** with a short link can come later, as an extra. It is the only way to have a link that follows later changes, or that can be taken back.
+## Part 1: what the visitor sees
 
-### The two ways compared
+Today, opening a share link asks one question: do you want to add a copy of this cube? You cannot look at it first.
 
-| | The link holds the cube (first) | Published cube in Firestore (maybe later) |
-|---|---|---|
-| Later changes | Not shown. It is a frozen copy | Shown after the author publishes again |
-| Who can share | Everyone | Only people who are signed in |
-| Taking it back | Not possible. Whoever has the link has the cube | Delete it, and the link stops working. Copies people made stay |
-| Link length | About 800 to 3,200 characters | Under 100 |
-| Privacy | The cube is not sent to any server by opening the link | Stored on Google's servers. Anyone with the link can read it |
-| Abuse | Little: nothing is stored on this site | Strangers can use up the free limits. People can publish rude text |
-| Access rules | No change | New rules for a new, public place |
-| Effort | Medium | Large |
-| Cost | None | None within the free plan, but it shares the daily limits with accounts |
+With this plan, the link opens a page of its own:
 
-Opening a link does not send the cube anywhere, because browsers [do not send the part after `#`](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment). The chat app that carries the link does see all of it.
+1. A bar at the top with **My cubes**, **Add a copy** and **Copy link**.
+2. The cube's name and description, and a line such as "540 cards, 1 of each".
+3. Every card as a picture, sorted the way the cube pane sorts them: leaders, bases, ground units, space units, events
+   and upgrades, each split by cost, with counts.
 
-### Other ideas, and why not
+If the cube has more than one of a card, its picture has a small mark such as "×3". Pressing a card shows it large with
+its text. It has no buttons to change anything, because it is not the visitor's cube.
 
-- **Add the shared cube to the viewer's cubes, marked as "not mine".** It would be saved, synced and undone with the rest, and every one of those would need an exception. That is where bugs would come from.
-- **A larger version of today's window.** Quick, but a window over someone's own cubes is a poor place for 500 pictures.
-- **A separate page (`view.html`).** Old links point to the main page, so that page must handle them anyway.
+On a PC, the page uses the full width. On a phone, it shows three cards in a row, with links at the top to jump to each
+group.
 
-## What the link leaves out today
+Pictures load as you scroll to them. A 540-card cube is roughly 20 MB of pictures, which is too much to load at once on
+a phone.
 
-| Part of the cube | In the link? |
-|---|---|
-| Name, description, targets, alignment, aspects, themes, rare base and leader settings | Yes |
-| Copies of each card | Yes, unless the cube is singleton |
-| Notes | No |
-| Ruled-out cards | No, on purpose. They are the author's own business |
-| Corrections to which cards count as removal | No. They belong to a person, not to a cube |
-| Cards newer than the viewer's version of the page | They are counted as "not in this card list" |
+### Technical details
 
-I measured the part after `#` with random cubes and a short name:
+- New components in `src/components/shared-cube/`: `SharedCubeView` (the page), `SharedCubeBar` (the three buttons),
+  `SharedCardGroup` (one group with its costs) and `SharedTile` (one card with its count).
+- `Tile`, `CardGrid` and `Copies` exist to edit a cube, so the view does not reuse them.
+- The groups and `byCost` move from `CubeCards.tsx` to a new `src/logic/card-groups.ts`, so that both places sort the
+  same way.
+- `CardDetails.tsx` is split. The pictures and facts become `src/components/cards/CardFacts.tsx`, which takes a card. A
+  new `SharedCardDetails.tsx` shows them with only a **Close** button.
+- `CardImage` gets an option for
+  [`loading="lazy"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img). Three pictures that were
+  checked were 31 to 40 KB each.
+- An `ErrorBoundary` goes around the view, because someone else wrote its contents. Its message offers a way back to the
+  builder.
+- Names and descriptions are shown as plain text. The pictures come from the publisher's site, which the security policy
+  already allows.
 
-| Cube | Singleton | 1 to 4 copies of each |
-|---|---|---|
-| 90 cards | 761 characters | 2,322 |
-| 540 cards | 844 | 2,990 |
-| All 2,547 cards | 857 | 3,168 |
+## Part 2: keeping it apart from the visitor's own cubes
 
-A full description of 500 plain letters adds about 700. The page refuses more than 20,000. An ordinary cube is far below that. Only an extreme one goes over: a cube of all cards with counts from 1 to 30 has 22,040. It gets the message to use Export, as it does now.
+Looking must be safe. The visitor's own cubes, their Undo button and their account must not notice that another cube was
+opened.
 
-**The limit people will meet is in Discord:** a message has at most [2,000 characters without Nitro](https://support.discord.com/hc/en-us/articles/33694251638295-Discord-Account-Caps-Server-Caps-and-More). A singleton cube fits. A cube with many different copy counts may not.
+So the shared cube is never put in with their cubes. The page reads it from the link, shows it, and forgets it when they
+leave. Only **Add a copy** saves anything.
 
-**Notes** can have 30,000 characters. In today's format, 1,000 characters of notes would add about 1,400 to the link, and 3,000 about 4,100. So they only fit in some links. They were also never shared before, so they must not slip in without the author knowing. Step 4 makes them a choice.
+### Technical details
 
-## What the viewer sees
+- `state/store.ts` keeps holding only the visitor's own cubes. The shared cube is worked out from the address and passed
+  to the view as an input, so saving, syncing and Undo cannot reach it.
+- `App.tsx` chooses between the view and the builder. What it draws now moves to a new `Builder.tsx`. The dialogs and
+  the corner message stay in `App`, for both.
+- `useUndoKey` moves to the builder. Otherwise Ctrl+Z would undo a change in a cube that is not on screen. The corner
+  message with an Undo button must be cleared too (`clearUndoToast`).
+- **Add a copy** must give every copy a new id with `newId()`. If someone adds the same cube twice, two cubes with one
+  id would break merging.
+- If someone pastes a link while writing notes, that window must stay open. Today it is replaced and the text is lost.
+- Going to the view and back starts the builder fresh, so filters in use are cleared. Cubes are not affected.
+- `useCubeCards.ts`, which the tables and charts use, can stay as it is until the view shows charts.
 
-From top to bottom, on both layouts:
+## Part 3: the link itself
 
-1. A bar with **My cubes**, **Add a copy** and **Copy link**.
-2. The name, the description, and a line such as "540 cards · 1 of each". If cards are unknown: "3 more are not in this card list."
-3. The notes, folded shut, if the link has any (step 4).
-4. The cards as pictures, in the groups the cube pane already uses: leaders, common bases, rare bases, ground units, space units, events, upgrades. Each group has its count. Inside it, the cards are split by cost, each with its count.
+A share link holds the whole cube. Nothing is stored on a server. That makes it free and private, and it will work as
+long as the site does.
 
-A card with several copies has a badge such as "×3". Pressing a card opens its details without the editing buttons: no "Add to cube", "Rule out" or "Counts as removal". Those would change the viewer's own cube.
+It also means the link is a snapshot. If you change your cube, you send a new link. And once sent, a link cannot be
+taken back.
 
-- **PC:** the full width of the window, with as many cards in a row as fit. Leaders and bases get wider tiles.
-- **Phone:** three upright cards in a row, or two leaders or bases. Links to each group at the top save a lot of scrolling. The bar stays at the top. The three tabs are not shown, because there is nothing to filter or edit.
+| In the link                           | Not in the link                            |
+| ------------------------------------- | ------------------------------------------ |
+| Name and description                  | Notes                                      |
+| All cards, and how many of each       | Cards you ruled out                        |
+| Targets, aspects, themes and settings | Your corrections to what counts as removal |
 
-**Pictures must load only when they come near the screen.** Three that I checked were 31 to 40 KB, so 540 of them are roughly 20 MB. The browser does this by itself with [`loading="lazy"`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img). They come from the publisher's site, which the security policy already allows.
+Reloading the page shows the same cube, and the Back button works as expected.
 
-## The address, reloading and the Back button
+**One limit to know about:** Discord allows 2,000 characters in a message without Nitro. A singleton cube fits easily. A
+cube with many different card counts may not.
 
-Now the page removes the `#` part at once. The view should **leave it in the address** instead. Then:
+### Technical details
 
-- **Reloading** shows the same cube.
-- **Passing it on** works by copying the address, or with **Copy link**. That gives the link as it was opened, so cards this page does not know are not lost.
-- **My cubes** and **Add a copy** go to the address without the `#` part, as a new step in the browser's history. **Back** then returns to the shared cube, and a reload of the builder does not open it again.
-- **Pasting a link** into a tab that is already open shows the view, as `hashchange` does now. Back leaves it again.
+- Today the page removes the part after `#` as soon as it opens a link. It should stay in the address. That is what
+  makes reloading and passing the address on work.
+- **My cubes** and **Add a copy** go to the address without that part, as a new step in the browser's history. Back then
+  returns to the shared cube.
+- **Copy link** gives the link as it was opened, so cards that this version of the page does not know are not lost.
+- `cubeFromHash` in `logic/share.ts` does not change. The meaning of the letters and the way cards are packed must stay
+  as they are.
+- A damaged link shows today's message and opens the builder.
+- `src/state/sharing.ts` gets a small store for the shared cube, or none. The `sharedCube` dialog and
+  `SharedCubeDialog.tsx` go away. The texts in `LinkDialog.tsx`, `sharing.ts` and `README.md` that say "whoever opens it
+  gets their own copy" change.
 
-A damaged link gives today's message, opens the builder, and is removed from the address.
+Length of the part after `#`, measured with random cubes and a short name:
 
-## How it works
+| Cube            | One of each    | 1 to 4 of each |
+| --------------- | -------------- | -------------- |
+| 90 cards        | 761 characters | 2,322          |
+| 540 cards       | 844            | 2,990          |
+| All 2,547 cards | 857            | 3,168          |
 
-### Keeping it apart from the viewer's cubes
+The page refuses links over 20,000 characters. Discord's limit is on
+[its help page](https://support.discord.com/hc/en-us/articles/33694251638295-Discord-Account-Caps-Server-Caps-and-More).
 
-The store in `state/store.ts` only ever holds the viewer's own cubes. **The shared cube never goes into it.** It is worked out from the address and passed to the view as an input. So saving, syncing, Undo and the account cannot see it. Only **Add a copy** calls `addCube`.
+## Part 4: how the link looks in a chat
 
-Three things need care:
+Chat apps often show a small preview under a link. Yours could show the site's name, a sentence and a picture. It would
+be the same for every cube: a preview with the cube's own name is not possible with these links.
 
-- **Undo by key.** `useUndoKey` runs in `App`. It must move to the builder, or Ctrl+Z would undo something in the viewer's own cube while they cannot see it. A corner message with an Undo button must be cleared too (`clearUndoToast`).
-- **Adding twice.** Someone can add a copy, go back, and add it again. Both would have the same id, which breaks merging. So **Add a copy** must give each copy a new id (`newId()`).
-- **An open window.** If someone pastes a link while writing notes, that window should stay open over the view. Today it is replaced, and the text is lost.
+### Technical details
 
-Syncing of the viewer's own cubes goes on in the background, as on any visit. It does not involve the shared cube.
+- The part after `#` is never sent to a server, so a chat app cannot know which cube it is. GitHub Pages is
+  [static hosting](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) and could
+  not answer differently for each cube anyway.
+- Add [Open Graph](https://ogp.me/) tags to `src/index.html`, with the picture's full address. The picture must be a
+  drawing of our own, with no card art or logos.
 
-### Which code reads the open cube from the store
+## Part 5: a later step, published cubes
 
-| Code | What to do |
-|---|---|
-| `CubeCards.tsx` | Move its groups and `byCost` to `logic/`, so both use the same ones. The rest stays |
-| `CardDetails.tsx` | Move the pictures and facts to a part that takes a card. The editing buttons stay behind |
-| `Tile.tsx`, `CardGrid.tsx`, `Copies.tsx` | Leave them. They exist to edit. The view gets a small tile of its own |
-| `useCubeCards.ts`, used by the tables and charts | Leave it. Only step 5 needs it to take a cube |
-| `CardImage.tsx`, `Markdown.tsx`, `logic/cube.ts` | They already take what they need |
+A different kind of link could always show your latest version, and could be switched off. For that, the cube has to be
+stored on a server where strangers can read it.
 
-### Files
+It is a large job, and it has a real downside: strangers' visits would use the same free daily limit as people's
+accounts. Someone with a script could use it up, and nobody could load or save to their account until the next day. **I
+would not start here.**
 
-| File | Change |
-|---|---|
-| `src/logic/card-groups.ts` | New. Splits a cube into groups and costs, with counts |
-| `src/state/sharing.ts` | A small store for the shared cube in the address, or none. Opening, leaving and adding it |
-| `src/components/App.tsx` | Shows the view or the builder. The windows and the corner message stay here, for both |
-| `src/components/Builder.tsx` | New. What `App` draws now: the three columns, tabs and Undo key |
-| `src/components/shared-cube/SharedCubeView.tsx` | New. The whole view |
-| `src/components/shared-cube/SharedCubeBar.tsx` | New. The three buttons |
-| `src/components/shared-cube/SharedCardGroup.tsx` | New. One group, with its costs |
-| `src/components/shared-cube/SharedTile.tsx` | New. One card with its badge |
-| `src/components/cards/CardFacts.tsx` | New. The part of the details that both use |
-| `src/components/dialogs/SharedCardDetails.tsx` | New. A card's details with only **Close** |
-| `src/components/cards/CardImage.tsx` | An option to load late |
-| `src/state/dialog.ts`, `Dialogs.tsx` | A new kind for those details. `sharedCube` goes away |
-| `src/components/dialogs/SharedCubeDialog.tsx` | Removed. The view takes its place |
-| `LinkDialog.tsx`, `sharing.ts`, `README.md` | "Whoever opens it gets their own copy" is no longer true |
-| `src/style.css` | Styles for the view, on PC and phone |
+### Technical details
 
-An `ErrorBoundary` goes around the view, since someone else wrote its contents. Its message offers a way to the builder.
+- **Data:** `shared/{random id}` holds the cube without its ruled-out cards. A private document `sharedOwners/{same id}`
+  holds the author's account id, so that strangers never see it.
+- **Access rules:** only additions. The rules for `users/` stay word for word the same. Anyone may read one shared cube
+  by its id, and [nobody may list them](https://firebase.google.com/docs/firestore/security/rules-structure). Only the
+  owner may create, change or delete one, and ownership can never be taken over.
+- **Taking it back:** a **Stop sharing** button deletes both documents. Deleting an account must do so for all of them.
+- **Limits:** [50,000 reads and 20,000 writes a day](https://firebase.google.com/docs/firestore/pricing) on the free
+  plan. One visit is one read. There is no bill, because the free plan has no payment card.
+- **Protection:** [App Check](https://firebase.google.com/docs/app-check) makes abuse harder, but does not stop all of
+  it.
+- **Rude text** would be public under this site's address, so there must be a way to report and remove it.
 
-Going to the view and back makes the builder start fresh, so the filters in use are cleared. The cubes are not affected.
+## Worth adding while we are at it
 
-## Link previews in chat apps
+These were not in the original idea. "Now" means it costs little if it is built together with the page.
 
-**The same preview for every cube is possible. One per cube is not, with these links.**
+| Idea                          | Why                                                                                                                                                 | Extra work                                         | Suggestion |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ---------- |
+| **Preview my cube**           | A button that opens your own cube in this page. You see what others will see, and get a picture view of your whole cube, which does not exist today | Very small. It is the same page with your own link | Now        |
+| **Share button on phones**    | Opens the phone's own share menu, so the link goes straight to a chat                                                                               | Very small                                         | Now        |
+| **Sort by cost or by aspect** | Players often want to see a cube by color                                                                                                           | Small                                              | Now        |
+| **Find a card**               | A search box, to answer "is this card in it?" in a big cube                                                                                         | Small                                              | Now        |
+| **Include my notes**          | Your drafting instructions could go along. Off unless you tick a box, since notes were never shared before                                          | Small                                              | Next       |
+| **Charts**                    | The aspect table and cost curve, for people who judge a cube by its numbers                                                                         | Small to medium                                    | Next       |
+| **Open sample packs from it** | With the [random packs](random-packs.md) idea, a visitor could deal packs from your cube before agreeing to draft it                                | Small, once both exist                             | Next       |
+| **Compare with my cube**      | Marks the cards that the visitor's own cube has too                                                                                                 | Medium                                             | Later      |
+| **Print or save as PDF**      | A picture list for the table                                                                                                                        | Medium. 500 pictures need a layout of their own    | Later      |
 
-A chat app fetches the address and reads tags in the page's HTML. The `#` part is not sent, so it cannot know which cube it is. GitHub Pages is [static hosting](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), so it cannot make a page for each cube either.
+### Technical details
 
-- **Do this:** add the [Open Graph](https://ogp.me/) tags to `src/index.html`, with a title, a sentence and a picture. The picture must be our own drawing, stored here, with no card art or logo. Its address must be written out in full.
-- **For later, only with published cubes:** a small program on another service could answer with the cube's name. Cloudflare Workers allows [100,000 requests a day for free](https://developers.cloudflare.com/workers/platform/limits/). It is one more service and account to look after. I would not do it for this alone.
+- **Preview:** goes to `cubeToHash(cube)` in the address. A cube too large for a link needs the cube passed in directly.
+- **Share button:** [`navigator.share`](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share), and copying
+  the link where a browser does not have it.
+- **Notes:** a new letter `o` in the link. An older page ignores it. 1,000 characters of notes add about 1,400 to a
+  link, so the window must say when it gets too long for Discord. `Markdown.tsx` already drops raw HTML and pictures.
+- **Charts:** `useCubeCards` must then take a cube as input.
+- **Sample packs:** `dealCube` takes any cube, so the packs window only needs the shared cube instead of the open one.
 
-## What must not break
+## What must keep working
 
-- **Old links.** `cubeFromHash` stays as it is. The letters keep their meaning, and the way cards are packed does not change.
-- **Notes in a link (step 4)** get a new letter, `o`. An older copy of the page ignores it and still opens the cube.
-- **Everything in a link is untrusted.** It keeps going through `clean`. Names and descriptions are shown as plain text. Notes only go through `Markdown.tsx`, which drops raw HTML and pictures.
-- **Saved data, card ids, access rules and the security policy** do not change in steps 1 to 5.
+- Every link that was ever shared. The existing test for old links stays as it is.
+- Saved cubes, card ids, access rules and the security policy. None of them change, except in part 5.
 
-## Steps
+## Build order
 
-Each can be published alone.
+Each step can go live alone.
 
-1. **Tidy up.** Move the groups to `logic/`, split `CardFacts` out and move `App`'s contents to `Builder`. Nothing changes on screen. *Small.*
-2. **The view.** Everything above except notes and previews. *Medium.*
-3. **One preview for the site.** The tags and a picture. *Small.*
-4. **Notes, if the author wants.** A share window with a checkbox, "Include the notes", off at first. It says so if the link gets longer than a Discord message, and refuses above 20,000. *Small.*
-5. **Charts in the view.** The aspect table and cost curve. `useCubeCards` then takes a cube. *Small to medium.*
-6. **Published cubes.** Only if people ask for links that update. See below. *Large.*
+1. **Tidy up** (small). Move shared code to where both pages can use it. Nothing changes on screen.
+2. **The page** (medium). Parts 1 to 3, with preview, phone sharing, sorting and search.
+3. **Chat preview** (small). Part 4.
+4. **Notes and charts** (small to medium).
+5. **Published cubes** (large). Only if people ask for links that update.
 
-## If published cubes come later
+### Technical details
 
-- **Data:** `shared/{random id}` holds the cube as JSON, `rev` and `updated`, like a saved cube today but without the ruled-out cards. A second, private document `sharedOwners/{same id}` holds the author's account id. That keeps the account id out of what strangers can read. The link would be `#shared=` and the id.
-- **Rules:** these are additions. The rules for `users/` stay word for word the same.
-  - Anyone may `get` one shared cube by its id. Nobody may `list` them. Firestore [treats these separately](https://firebase.google.com/docs/firestore/security/rules-structure).
-  - Only a signed-in owner may create, change or delete one, with the same checks on fields, size and `rev`.
-  - An owner document can never be taken over, or someone could claim another person's cube.
-  - `test/rules/rules.test.ts` needs a test for each of these. The rules are published by hand in the Firebase console.
-- **Un-sharing:** a **Stop sharing** button deletes both documents. Deleting an account must do that for all of them, so `deleteAccount` has to change. `docs/accounts.md` and the "What is stored" text must say that shared cubes are public.
-- **Free limits:** [50,000 reads and 20,000 writes a day, 1 GiB stored and 10 GiB sent a month](https://firebase.google.com/docs/firestore/pricing). One view is one read. A cube of 540 cards is about 14 KB, so the reads run out long before the traffic does.
-- **The main risk:** strangers' views and people's accounts share those reads. One person with a script could use them all up. Then nobody could load or save to their account until the limit resets, which is [once a day](https://firebase.google.com/docs/firestore/pricing). There is no bill, because the free plan has no payment card. Cubes in the browser stay safe.
-- **Making that harder:** [App Check](https://firebase.google.com/docs/app-check) refuses most programs that are not this page, but does not promise to stop them all. On the web it uses reCAPTCHA Enterprise, free for 10,000 checks a month. It would add Google's script for every viewer, and new addresses in the security policy.
-- **Rude text:** it would be public under this site's address. The owner would have to remove it in the console when told.
-- **A light page:** viewers should not have to load Firebase (about 67 KB compressed). One plain request to [Firestore's web address](https://firebase.google.com/docs/firestore/use-rest-api) should do, and the security policy allows it already. This needs a try first.
+Tests worth having:
 
-## Tests worth having
-
-- Looking at a shared cube changes nothing: the viewer's cubes, Undo and what is stored stay exactly the same.
+- Looking at a shared cube changes nothing in the visitor's cubes, Undo or storage.
 - Adding a copy twice gives two cubes with different ids.
-- Every card of a cube is in exactly one group, and the counts of the groups add up to the whole cube, copies included.
-- Links that people already shared keep working. This test exists. Leave it as it is.
-- Step 4: notes only travel if asked for, and a link without them still opens.
+- Every card is in exactly one group, and the counts add up to the whole cube.
+- Notes only travel if asked for, and a link without them still opens.
 
-To check by hand, on PC and phone: reload, Back, a pasted link, a damaged link, and a cube of 540 cards on a slow phone.
+To try by hand on PC and phone: reload, Back, a pasted link, a damaged link, and a 540-card cube on a slow phone.
 
-## Size and cost
+## Questions for you
 
-Steps 1 to 3 together are **medium**. They cost **nothing to run**. The pictures come from the publisher's site, as they do now. GitHub Pages has a [soft limit of 100 GB a month](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). A first visit takes about 0.3 MB from it, so that is roughly 300,000 first visits.
-
-## Open questions for the owner
-
-1. Is a frozen copy good enough to start with? The author has to send a new link after changes. *I suggest yes.*
-2. Should old links open the view too, instead of the window that offers a copy? *I suggest yes.*
-3. May authors choose to put their notes in a link? *I suggest yes, off at first.*
-4. Should the viewer see the author's targets and theme words? They are in the link already. *I suggest not at first.*
-5. Do you have, or want to draw, a picture for the preview? Without one, the tags still give a title and a sentence.
+1. Is a snapshot good enough to start with, so that you send a new link after changes? _I suggest yes._
+2. Should visitors see your targets and theme words? They are already in the link. _I suggest not at first._
+3. May people choose to include their notes? _I suggest yes, switched off at first._
+4. Do you have a picture for the chat preview, or want to draw one? _Without one, it still shows a title and a
+   sentence._
+5. Which of the "Now" ideas would you leave out, if any?
