@@ -36,6 +36,12 @@ test('a link carries the whole cube, except the notes', () => {
   assert.deepEqual(comparable(received), comparable(cube));
 });
 
+test('the notes only go along if the person chooses so', () => {
+  const cube: Cube = { ...freshCube('Notes', ['vanquish']), notes: '# How to draft' };
+  assert.equal(sent(cube).notes, '');
+  assert.equal(cubeFromHash(cubeToHash(cube, true))!.cube.notes, '# How to draft');
+});
+
 test('links that people already shared keep working', () => {
   // Written out, because a test that writes and reads its own links would not notice a letter changing its meaning.
   const { cube, missed } = cubeFromHash(

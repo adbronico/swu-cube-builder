@@ -29,6 +29,7 @@ import {
   type DocumentSnapshot,
 } from 'firebase/firestore/lite';
 import { SETTINGS, type CloudChange, type CloudDoc } from '../logic/cloud.ts';
+import type { SharedChanges, SharedDoc } from '../logic/live-links.ts';
 import type { CloudDrive } from './cloud.ts';
 
 /** A save can appear a little later than its time says, so each read looks back further than it has to. */
@@ -73,8 +74,11 @@ export const confirmUser = () => reauthenticateWithPopup(auth.currentUser!, goog
 export async function deleteAccount(): Promise<void> {
   // The documents go first: without the account, the access rules would not allow it anymore.
   const user = auth.currentUser!;
-  const { docs } = await getDocs(cubesOf(user.uid));
-  const refs = [...docs.map((document) => document.ref), settingsOf(user.uid)];
+  const stored = await Promise.all([getDocs(sharedOf(user.uid)), getDocs(cubesOf(user.uid))]);
+  const refs = [
+    ...stored.flatMap(({ docs }) => docs.map((document) => document.ref)),
+    settingsOf(user.uid),
+  ];
   for (let start = 0; start < refs.length; start += MAX_BATCH) {
     const batch = writeBatch(db);
     for (const ref of refs.slice(start, start + MAX_BATCH)) {
@@ -89,6 +93,8 @@ export async function deleteAccount(): Promise<void> {
 // ---------- the documents ----------
 const settingsOf = (uid: string) => doc(db, 'users', uid);
 const cubesOf = (uid: string) => collection(db, 'users', uid, 'cubes');
+/** Copies of cubes that everyone with the link can read. */
+const sharedOf = (uid: string) => collection(db, 'users', uid, 'shared');
 
 function toDoc(id: string, snapshot: DocumentSnapshot): CloudDoc {
   const { rev, data, deleted, updated } = snapshot.data()!;
@@ -109,6 +115,8 @@ export function driveFor(uid: string): CloudDrive {
   return {
     read: (since) => inTime(readSince(uid, since)),
     write: (changes) => inTime(writeAll(uid, changes)),
+    readShared: () => inTime(readShared(uid)),
+    writeShared: (changes) => inTime(writeShared(uid, changes)),
   };
 }
 
@@ -142,4 +150,24 @@ function writeAll(uid: string, changes: CloudChange[]): Promise<boolean> {
     }
     return true;
   });
+}
+
+async function readShared(uid: string): Promise<SharedDoc[]> {
+  const { docs } = await getDocs(sharedOf(uid));
+  return docs.map((snapshot) => {
+    const { rev, data, withNotes } = snapshot.data();
+    return { id: snapshot.id, rev, data, withNotes: withNotes === true };
+  });
+}
+
+/** The access rules refuse a copy that is older than the one that is there. */
+async function writeShared(uid: string, { write, remove }: SharedChanges): Promise<void> {
+  const batch = writeBatch(db);
+  for (const { id, ...fields } of write) {
+    batch.set(doc(sharedOf(uid), id), { ...fields, updated: serverTimestamp() });
+  }
+  for (const id of remove) {
+    batch.delete(doc(sharedOf(uid), id));
+  }
+  await batch.commit();
 }

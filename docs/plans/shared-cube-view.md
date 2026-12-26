@@ -1,6 +1,6 @@
 # Plan: viewing a shared cube
 
-Status: researched on 25 December 2026. Nothing is built.
+Status: built on 26 December 2026, except charts and a preview picture. See "Decisions" at the end for what changed.
 
 Each part starts in plain words. The **Technical details** under it are for whoever builds it, and can be skipped.
 
@@ -210,11 +210,21 @@ Tests worth having:
 
 To try by hand on PC and phone: reload, Back, a pasted link, a damaged link, and a 540-card cube on a slow phone.
 
-## Questions for you
+## Decisions
 
-1. Is a snapshot good enough to start with, so that you send a new link after changes? _I suggest yes._
-2. Should visitors see your targets and theme words? They are already in the link. _I suggest not at first._
-3. May people choose to include their notes? _I suggest yes, switched off at first._
-4. Do you have a picture for the chat preview, or want to draw one? _Without one, it still shows a title and a
-   sentence._
-5. Which of the "Now" ideas would you leave out, if any?
+Answered on 26 December 2026:
+
+1. **Links show the latest version.** So part 5 was built too, for people who are signed in. A snapshot stays the way to
+   share without an account, and old links keep working.
+2. **Visitors do not see targets or theme words** on the page. They are part of the cube, so a copy has them.
+3. **Notes can go along**, if the author ticks a box.
+4. **The preview picture** is still open. Until there is one, chat apps show a title and a sentence.
+
+## What was built differently
+
+- A shared copy is stored at `users/{account id}/shared/{cube id}`, not under a random id with a separate document for
+  its owner. The rules are simpler that way, and every device finds it. The link therefore contains the author's account
+  id: a meaningless code that gives no access and does not show who they are, but it is the same in all of their links.
+- **Preview** has an address of its own (`#preview`), so it also works for a cube that is too large for a link.
+- Charts and App Check are not built. Nor is a way to remove someone's cube from within the page. "Report a problem with
+  this cube" leads to the issues on GitHub, and a copy can be deleted in the Firebase console.

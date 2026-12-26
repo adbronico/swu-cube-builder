@@ -1,0 +1,82 @@
+// Live links: they lead to a copy of a cube in its owner's account, which follows each save. Ordinary share links hold the
+// cube themselves, see share.ts. In an account, a shared copy has the same id as the cube it was made from.
+import type { Cube } from '../types.ts';
+import { byId } from './cards.ts';
+import type { CloudPoint } from './cloud.ts';
+import { clean, newId, same } from './merge.ts';
+
+const PREFIX = '#shared=';
+
+/** The copy that others see. */
+export interface SharedDoc {
+  id: string;
+  /** The save of the cube that this was made from, so that an old copy never replaces a newer one. */
+  rev: number;
+  withNotes: boolean;
+  data: string;
+}
+export interface SharedChanges {
+  write: SharedDoc[];
+  /** The ids of the copies to take away. */
+  remove: string[];
+}
+
+export const liveHash = (uid: string, cubeId: string) =>
+  `${PREFIX}${uid}/${encodeURIComponent(cubeId)}`;
+export const isLiveHash = (hash: string) => hash.startsWith(PREFIX);
+
+/** Whose cube a link leads to, or null if the link is damaged. Anyone can write a link, so its parts are checked. */
+export function fromLiveHash(hash: string): { uid: string; cubeId: string } | null {
+  const [, uid, encoded] = /^#shared=([\w-]{1,128})\/([^/]+)$/.exec(hash) ?? [];
+  try {
+    const cubeId = decodeURIComponent(encoded ?? '');
+    return uid && /^[^/]*[^/.][^/]*$/.test(cubeId) ? { uid, cubeId } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Leaves out what is the author's own business: ruled-out cards, and the notes unless they are shared too. */
+function forOthers({ id: _id, out: _out, notes, ...cube }: Cube, withNotes: boolean) {
+  return { ...cube, notes: withNotes ? notes : '' };
+}
+
+export const toSharedDoc = (cube: Cube, rev: number, withNotes: boolean): SharedDoc => ({
+  id: cube.id,
+  rev,
+  withNotes,
+  data: JSON.stringify(forOthers(cube, withNotes)),
+});
+
+function parse(data: string): unknown {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
+}
+
+/** The cube in a shared copy and how many of its cards are unknown, or null if it is damaged. */
+export function fromSharedData(data: string): { cube: Cube; missed: number } | null {
+  const [cube] = clean({ cubes: [{ ...Object(parse(data)), id: newId() }] }).cubes;
+  return cube ? { cube, missed: cube.cards.filter((id) => !byId.has(id)).length } : null;
+}
+
+/** What must change for the shared copies to match the cubes in the account. */
+export function sharedChanges({ base, revs }: CloudPoint, docs: SharedDoc[]): SharedChanges {
+  const cubes = new Map(base.cubes.map((cube) => [cube.id, cube]));
+  const changes: SharedChanges = { write: [], remove: [] };
+  for (const doc of docs) {
+    const cube = cubes.get(doc.id);
+    const rev = revs[doc.id] ?? 0;
+    if (rev < doc.rev) {
+      continue; // another device saved the cube since, and has updated this
+    }
+    if (!cube) {
+      changes.remove.push(doc.id);
+    } else if (!same(parse(doc.data), forOthers(cube, doc.withNotes))) {
+      changes.write.push(toSharedDoc(cube, rev, doc.withNotes));
+    }
+  }
+  return changes;
+}

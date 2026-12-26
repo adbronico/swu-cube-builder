@@ -288,13 +288,19 @@ export function choiceReader(cube: Cube): (card: Card) => Choice {
   };
 }
 
+/** A test for cards that have every one of these words in their name, text or traits. */
+export function finder(text: string): (card: Card) => boolean {
+  const words = fold(text).split(/\s+/);
+  return (card) => words.every((word) => card.search.includes(word));
+}
+
 /**
  * A test for the filters a person set. The card type, the "Show" buttons and the cube's own limits are checked apart
  * from this, to tell how many cards those hold back.
  */
 export function matcher(filters: Filters, source: Source): (card: Card) => boolean {
   const { picks, slot, text, trait, keyword } = filters;
-  const words = fold(text).split(/\s+/);
+  const hasWords = finder(text);
   const passes = (pick: ReadonlySet<string>, value: string) => !pick.size || pick.has(value);
 
   return (card) =>
@@ -305,5 +311,5 @@ export function matcher(filters: Filters, source: Source): (card: Card) => boole
     (!keyword || card.keywords.includes(keyword)) &&
     aspectsMatch(card, filters) &&
     (!slot || inSlot(card, slot, source)) &&
-    words.every((word) => card.search.includes(word));
+    hasWords(card);
 }

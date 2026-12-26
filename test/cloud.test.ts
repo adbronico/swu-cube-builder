@@ -12,6 +12,7 @@ import {
 } from '../src/logic/cloud.ts';
 import { cycleCard, saveChoices } from '../src/logic/cube.ts';
 import { freshCube } from '../src/logic/merge.ts';
+import type { SharedChanges, SharedDoc } from '../src/logic/live-links.ts';
 import type { CloudDrive } from '../src/state/cloud.ts';
 import type { Cube } from '../src/types.ts';
 import { fakeStorage } from './helpers.ts';
@@ -19,6 +20,8 @@ import { fakeStorage } from './helpers.ts';
 fakeStorage();
 const store = await import('../src/state/store.ts');
 const cloud = await import('../src/state/cloud.ts');
+const { readLiveLink, shareLive, stopSharing } = await import('../src/state/live-links.ts');
+const { saveStatus } = await import('../src/state/save-status.ts');
 
 const sortedNames = (cubes: Pick<Cube, 'name'>[]) => cubes.map((cube) => cube.name).sort();
 
@@ -51,6 +54,24 @@ class FakeAccount implements CloudDrive {
     }
     return true;
   };
+
+  shared = new Map<string, SharedDoc>();
+  refusesShared = false;
+  readShared = async () => [...this.shared.values()];
+  writeShared = async ({ write, remove }: SharedChanges) => {
+    if (this.refusesShared) {
+      throw new Error('refused');
+    }
+    for (const doc of write) {
+      assert.ok(doc.rev >= (this.shared.get(doc.id)?.rev ?? 1));
+      this.shared.set(doc.id, doc);
+    }
+    for (const id of remove) {
+      this.shared.delete(id);
+    }
+  };
+  /** What a visitor with the link sees. */
+  sharedCube = (id: string) => JSON.parse(this.shared.get(id)!.data);
 
   cubes = (): Cube[] =>
     [...this.docs.values()]
@@ -343,4 +364,76 @@ test('a cube saved before a setting existed does not count as changed after an u
   const older = { ...point, base: { ...point.base, cubes } };
   localStorage.setItem(cloud.POINT_KEY, JSON.stringify(older));
   assert.deepEqual(changesTo(cloud.getPoint()!, store.sharedData()), []);
+});
+
+test('a share link shows each save, but nothing before it, and stops when the owner says so', async () => {
+  store.newCube('Shared');
+  store.editCube({ cards: ['vanquish'], notes: 'Private', out: { 'open-fire': false } });
+  await signIn();
+  const { id } = store.openedCube();
+  assert.equal(await readLiveLink(id), null);
+  await shareLive(id, false);
+  assert.deepEqual(account.sharedCube(id).cards, ['vanquish']);
+  assert.doesNotMatch(account.shared.get(id)!.data, /Private|open-fire/);
+
+  store.editCube({ cards: ['vanquish', 'a'] });
+  assert.deepEqual(account.sharedCube(id).cards, ['vanquish']);
+  await cloud.saveToCloud();
+  assert.deepEqual(account.sharedCube(id).cards, ['vanquish', 'a']);
+  assert.doesNotMatch(account.shared.get(id)!.data, /Private/);
+
+  await stopSharing(id);
+  store.editCube({ cards: ['a'] });
+  await cloud.saveToCloud();
+  assert.equal(account.shared.size, 0);
+});
+
+test('notes that are shared follow each save too', async () => {
+  store.newCube('Shared');
+  store.editCube({ cards: ['a'], notes: 'First' });
+  await signIn();
+  const { id } = store.openedCube();
+  await shareLive(id, true);
+  store.editCube({ notes: 'Second' });
+  await cloud.saveToCloud();
+  assert.equal(account.sharedCube(id).notes, 'Second');
+  assert.deepEqual(await readLiveLink(id).then((link) => link?.withNotes), true);
+});
+
+test('deleting a cube, here or on another device, ends its share link', async () => {
+  for (const name of ['One', 'Two']) {
+    store.newCube(name);
+    store.editCube({ cards: ['a'] });
+  }
+  await signIn();
+  const [one, two] = ['One', 'Two'].map((name) =>
+    store.sharedData().cubes.find((cube) => cube.name === name)!,
+  );
+  await shareLive(one.id, false);
+  await shareLive(two.id, false);
+  store.deleteCube(); // Two
+  await cloud.saveToCloud();
+  assert.deepEqual([...account.shared.keys()], [one.id]);
+
+  await new Device(account).edit((cubes) => cubes.filter((cube) => cube.id !== one.id));
+  store.newCube('Another');
+  await cloud.saveToCloud();
+  assert.equal(account.shared.size, 0);
+});
+
+test('a share link that cannot be updated does not keep the cubes from being saved, and is updated later', async () => {
+  store.newCube('Shared');
+  store.editCube({ cards: ['a'] });
+  await signIn();
+  const { id } = store.openedCube();
+  await shareLive(id, false);
+  account.refusesShared = true;
+  store.editCube({ cards: ['a', 'b'] });
+  assert.ok(await cloud.saveToCloud());
+  assert.match(saveStatus.get(), /share links may still show/);
+  assert.deepEqual(account.sharedCube(id).cards, ['a']);
+
+  account.refusesShared = false;
+  await cloud.saveToCloud();
+  assert.deepEqual(account.sharedCube(id).cards, ['a', 'b']);
 });

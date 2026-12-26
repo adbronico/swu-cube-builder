@@ -16,8 +16,8 @@ export function useSave() {
   const hasChanges = ruledOut > 0 || (cloud === 'none' ? canReset : cloud === 'unsaved');
 
   const save = async () => {
-    const isSaved = await saveToCloud();
-    toast(isSaved ? 'Saved to your account' : saveStatus.get());
+    await saveToCloud();
+    toast(saveStatus.get());
   };
 
   /** Hides the cards that were ruled out too. */

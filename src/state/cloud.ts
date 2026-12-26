@@ -10,6 +10,7 @@ import {
   type CloudDoc,
   type CloudPoint,
 } from '../logic/cloud.ts';
+import { sharedChanges, type SharedChanges, type SharedDoc } from '../logic/live-links.ts';
 import { clean, merge, same } from '../logic/merge.ts';
 import type { Cube } from '../types.ts';
 import { createStore } from './create-store.ts';
@@ -34,6 +35,9 @@ export interface CloudDrive {
   read: (since: number) => Promise<CloudDoc[]>;
   /** Saves all of it or nothing. Gives false if another device saved one of these in between. */
   write: (changes: CloudChange[]) => Promise<boolean>;
+  /** The copies of cubes that others can see. */
+  readShared: () => Promise<SharedDoc[]>;
+  writeShared: (changes: SharedChanges) => Promise<void>;
 }
 
 // ---------- where this browser and the account last agreed ----------
@@ -61,6 +65,7 @@ export const forgetPoint = () => localStorage.removeItem(POINT_KEY);
 // ---------- syncing ----------
 /** The signed-in person's drive, or null. */
 let drive: CloudDrive | null = null;
+export const currentDrive = () => drive;
 
 /**
  * Takes what is new in the account and, if asked, saves what is new here. Gives up quietly if the person signs out
@@ -102,6 +107,25 @@ async function exchange(from: CloudDrive, save: boolean): Promise<void> {
   }
 
   throw new Error('Other devices kept saving first');
+}
+
+/** Brings the shared copies up to date with the cubes in the account. Gives false if that fails: the cubes are saved then. */
+async function updateShared(from: CloudDrive): Promise<boolean> {
+  try {
+    const docs = await from.readShared();
+    const point = getPoint();
+    if (drive !== from || !point) {
+      return true;
+    }
+    const changes = sharedChanges(point, docs);
+    if (changes.write.length || changes.remove.length) {
+      await from.writeShared(changes);
+    }
+    return true;
+  } catch (error) {
+    console.warn('Updating shared cubes failed:', error);
+    return false;
+  }
 }
 
 /** None if nobody is signed in. */
@@ -173,6 +197,7 @@ async function run(): Promise<boolean> {
   if (!from) {
     return false;
   }
+  let isSharedCurrent = true;
   try {
     do {
       const save = saveWanted;
@@ -183,12 +208,20 @@ async function run(): Promise<boolean> {
         saveStatus.set('Saving to your account…');
       }
       await exchange(from, save);
+      if (save && drive === from) {
+        isSharedCurrent = await updateShared(from);
+      }
     } while (again && drive === from);
 
     if (drive !== from) {
       return false;
     }
     show();
+    if (!isSharedCurrent) {
+      saveStatus.set(
+        'Saved to your account, but your share links may still show an older version. They are updated with your next save.',
+      );
+    }
     return cloudStore.get() === 'saved';
   } catch (error) {
     if (drive !== from) {

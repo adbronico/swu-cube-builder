@@ -10,6 +10,7 @@ GitHub Pages serves the page, and the page talks to Firebase directly: Authentic
 |---|---|
 | `users/{account id}/cubes/{cube id}` | One cube as JSON text (`data`), whether it was deleted (`deleted`), its save number (`rev`) and when it was saved (`updated`) |
 | `users/{account id}` | Corrections to which cards count as removal, with the same `data`, `rev` and `updated` |
+| `users/{account id}/shared/{cube id}` | A copy of a cube that its owner shares by link: the cube as JSON text without its ruled-out cards (`data`), whether the notes are in it (`withNotes`), the save it was made from (`rev`) and when it was written (`updated`) |
 
 A deleted cube stays as an empty document, so that a device that was offline does not bring it back. Google's sign-in system keeps the person's name, email address and picture link.
 
@@ -18,6 +19,7 @@ A deleted cube stays as an empty document, so that a device that was offline doe
 `conf/firestore.rules`. Google's servers check every read and write against it, so it holds even for someone who does not use this page at all:
 
 - People can only reach documents under their own account id. Nobody can list accounts.
+- The one exception is a copy that its owner shares. Whoever has the link can read that copy, without signing in. Only the owner can list, change or delete it.
 - Only the expected fields, types and sizes are accepted.
 - Each save must have the next `rev`, so an old copy cannot overwrite a newer one.
 
@@ -38,7 +40,17 @@ Without it, the page is built without accounts. The config is not a password: th
 
 The free Spark plan has no payment card. When a daily limit is reached, saving to accounts stops until the next day, and cubes are still kept in the browser. Saves run out first, at 20,000 a day, so the page only saves to an account when someone presses Save. Until then, changes are kept in the browser. Opening the page or returning to it only reads what is new.
 
+Each visit to a shared cube is one read, out of the same 50,000 a day that accounts use.
+
+## Share links that follow the cube
+
+Someone who is signed in can share a cube with **Share link**. The page then keeps a copy of it for others, and updates it with each save. **Stop sharing**, deleting the cube or deleting the account takes the copy away. Sharing the cube again gives the same link.
+
+If the copy cannot be updated, the cube itself is still saved, and the next save tries again.
+
+To take down someone's shared cube, delete its document in the Firebase console, under **Firestore Database > Data**. The link shows where it is: `#shared={account id}/{cube id}`.
+
 ## Ideas for later
 
 - **App Check**, which makes it harder for other programs to use up the free limits.
-- **Public cube pages or shared editing.** Each cube already has its own document, so this mostly needs new rules.
+- **Shared editing.** Each cube already has its own document, so this mostly needs new rules.

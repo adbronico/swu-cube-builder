@@ -85,14 +85,14 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
 
 People have saved cubes and shared links. Old ones must keep working.
 
-- **Share links** (`logic/share.ts`): never change what a letter means, or how cards are packed. New letters are fine,
+- **Share links** (`logic/share.ts`, and `logic/live-links.ts` for links to an account): never change what a letter means, or how cards are packed. New letters are fine,
   if a link without them still opens.
 - **Saved data**: the storage keys `swu-cube-builder` and `swu-cube-builder-account`, the fields in `src/types.ts`, the
   starter cube's id and the account documents. A new cube setting needs a standard value for older cubes. The README
   lists the places to add it.
 - **Card ids** in `data/`: cubes store them. The files are written by `npm run update-cards`, never by hand.
-- **Access rules** (`conf/firestore.rules`): people only reach their own documents, and an old copy never overwrites a
-  newer one. Never loosen them. Editing the file does not publish it.
+- **Access rules** (`conf/firestore.rules`): people only reach their own documents, except copies that an owner shares by
+  link (`shared/`), and an old copy never overwrites a newer one. Never loosen them. Editing the file does not publish it.
 - **Keys**: none in the repo, not even the Firebase config. It lives in `conf/.env.local` and a GitHub secret.
 - **Security policy** (`conf/vite.config.ts`): every address the page contacts must be listed there. Add only what is
   needed. Notes stay free of raw HTML and pictures.

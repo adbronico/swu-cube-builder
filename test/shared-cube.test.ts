@@ -1,0 +1,170 @@
+// Looking at someone else's cube, which must leave the visitor's own cubes alone.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { groupsOf } from '../src/logic/card-groups.ts';
+import { cards } from '../src/logic/cards.ts';
+import { addCards, deckOf } from '../src/logic/cube.ts';
+import { finder } from '../src/logic/filters.ts';
+import { freshCube } from '../src/logic/merge.ts';
+import { fromLiveHash, fromSharedData, liveHash } from '../src/logic/live-links.ts';
+import { cubeToHash } from '../src/logic/share.ts';
+import type { Cube } from '../src/types.ts';
+import { fakeStorage, idsWhere } from './helpers.ts';
+
+fakeStorage();
+/** Enough of a browser's address bar. */
+const address = { pathname: '/', search: '', hash: '' };
+const goTo = (_state: unknown, _title: string, url: string) => {
+  address.hash = url.split('#')[1] ?? '';
+};
+let onHashChange = () => {};
+Object.assign(globalThis, {
+  location: address,
+  history: { pushState: goTo, replaceState: goTo },
+  window: {
+    addEventListener: (_name: string, listener: () => void) => {
+      onHashChange = listener;
+    },
+  },
+});
+
+const store = await import('../src/state/store.ts');
+const { dialogStore, openDialog } = await import('../src/state/dialog.ts');
+const { toastStore } = await import('../src/state/toast.ts');
+const { addSharedCube, followAddress, leaveSharedCube, sharedViewStore } =
+  await import('../src/state/shared-cube.ts');
+
+/** What the account at the other end answers. */
+let answer: () => Promise<{ cube: Cube; missed: number } | null> = async () => null;
+followAddress(() => answer());
+/** The cube on screen, if there is one. */
+function shown() {
+  const view = sharedViewStore.get();
+  assert.ok(view?.status === 'ready');
+  return view;
+}
+/** Opens an address, as when someone pastes a link or presses Back. */
+function open(hash: string): void {
+  address.hash = hash;
+  onHashChange();
+}
+const link = cubeToHash(freshCube('Theirs', ['vanquish']));
+
+test('looking at a shared cube changes nothing of your own, and undo stays as it was', () => {
+  store.newCube('Mine');
+  store.editCube((cube) => addCards(cube, ['vanquish']));
+  const before = structuredClone(store.sharedData());
+  const stored = localStorage.getItem('swu-cube-builder');
+
+  open(link);
+  assert.equal(shown().cube.name, 'Theirs');
+  assert.equal(toastStore.get(), null); // no Undo button for a cube that is not on screen
+  leaveSharedCube();
+
+  assert.equal(sharedViewStore.get(), null);
+  assert.equal(address.hash, '');
+  assert.deepEqual(store.sharedData(), before);
+  assert.equal(localStorage.getItem('swu-cube-builder'), stored);
+  store.undo();
+  assert.deepEqual(store.openedCube().cards, []);
+});
+
+test('the link stays in the address, so that reloading shows the same cube', () => {
+  open(link);
+  assert.equal(address.hash, link);
+});
+
+test('adding a copy twice gives two separate cubes', () => {
+  for (let time = 0; time < 2; time++) {
+    open(link);
+    addSharedCube(shown());
+  }
+  const added = store.sharedData().cubes.filter((cube) => cube.name === 'Theirs');
+  assert.equal(added.length, 2);
+  assert.notEqual(added[0].id, added[1].id);
+  assert.equal(store.openedCube().id, added[1].id);
+});
+
+test('a damaged link leads to your own cubes, with a message', () => {
+  open('#cube=abc');
+  assert.equal(sharedViewStore.get(), null);
+  assert.equal(address.hash, '');
+  assert.match(toastStore.get()!.message, /damaged/);
+});
+
+test('a link to an account shows what is there now, or says why it cannot', async () => {
+  const live = liveHash('ann', 'one');
+  const settled = () => new Promise((resolve) => setImmediate(resolve));
+  const theirs = freshCube('Live', ['vanquish']);
+  answer = async () => ({ cube: theirs, missed: 0 });
+  open(live);
+  assert.equal(sharedViewStore.get()?.status, 'loading');
+  await settled();
+  assert.equal(shown().cube.name, 'Live');
+
+  answer = async () => null;
+  open(live);
+  await settled();
+  assert.equal(sharedViewStore.get()?.status, 'failed');
+
+  // An answer that comes after the visitor went on must not pull them back.
+  answer = async () => ({ cube: theirs, missed: 0 });
+  open(live);
+  leaveSharedCube();
+  await settled();
+  assert.equal(sharedViewStore.get(), null);
+});
+
+test('a link to an account cannot be made to lead anywhere else', () => {
+  assert.deepEqual(fromLiveHash(liveHash('ann', 'a b%')), { uid: 'ann', cubeId: 'a b%' });
+  for (const bad of [
+    '',
+    'ann',
+    'ann/',
+    '/one',
+    'ann/..',
+    'ann/%2e%2e',
+    'ann/a%2Fb',
+    'a.b/one',
+    'ann/%',
+  ]) {
+    assert.equal(fromLiveHash(`#shared=${bad}`), null, bad);
+  }
+  for (const bad of ['', 'null', '5', '{', '{"cards":5}']) {
+    assert.equal(fromSharedData(bad), null, bad);
+  }
+});
+
+test('opening a link closes the window of a card, but not one that someone may be typing in', () => {
+  openDialog({ kind: 'details', id: 'vanquish' });
+  open(link);
+  assert.equal(dialogStore.get(), null);
+  openDialog({ kind: 'notes' });
+  open('');
+  assert.equal(dialogStore.get()?.kind, 'notes');
+});
+
+test('every card is in one group, and the counts add up to the whole cube', () => {
+  const everything = freshCube(
+    'All',
+    cards.map((card) => card.id),
+  );
+  const cube: Cube = { ...everything, singleton: false, copies: { vanquish: 3 } };
+  for (const splitBy of ['cost', 'aspect'] as const) {
+    const groups = groupsOf(cube, splitBy);
+    const parts = groups.flatMap((group) => group.parts);
+    const total = (list: { count: number }[]) => list.reduce((sum, { count }) => sum + count, 0);
+    assert.equal(parts.flatMap((part) => part.cards).length, cards.length);
+    assert.equal(total(groups), deckOf(cube).length);
+    assert.equal(total(parts), deckOf(cube).length);
+  }
+});
+
+test('a search in a shared cube only finds its own cards', () => {
+  const cube = freshCube('Units', [...idsWhere((card) => card.type === 'unit', 5), 'vanquish']);
+  const found = groupsOf(cube, 'cost', finder('vanquish')).flatMap(({ parts }) => parts);
+  assert.deepEqual(
+    found.flatMap((part) => part.cards.map((card) => card.id)),
+    ['vanquish'],
+  );
+});

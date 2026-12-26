@@ -8,7 +8,8 @@ import { LinkDialog } from './LinkDialog.tsx';
 import { Modal } from './Modal.tsx';
 import { NameDialog } from './NameDialog.tsx';
 import { NotesDialog } from './NotesDialog.tsx';
-import { SharedCubeDialog } from './SharedCubeDialog.tsx';
+import { SharedCardDetails } from './SharedCardDetails.tsx';
+import { ShareDialog } from './share/ShareDialog.tsx';
 
 /** Whichever window is open, if any. */
 export function Dialogs() {
@@ -26,6 +27,8 @@ function Contents({ dialog }: { dialog: DialogState }) {
   switch (dialog.kind) {
     case 'details':
       return <CardDetails id={dialog.id} />;
+    case 'sharedDetails':
+      return <SharedCardDetails id={dialog.id} />;
     case 'name':
       return <NameDialog {...dialog} />;
     case 'notes':
@@ -36,9 +39,9 @@ function Contents({ dialog }: { dialog: DialogState }) {
       return <ExportDialog />;
     case 'import':
       return <ImportDialog />;
+    case 'share':
+      return <ShareDialog id={dialog.id} />;
     case 'link':
       return <LinkDialog link={dialog.link} />;
-    case 'sharedCube':
-      return <SharedCubeDialog {...dialog} />;
   }
 }

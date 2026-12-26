@@ -80,15 +80,16 @@ function unpackCopies(packed: Record<string, Packed>): Record<string, number> {
 }
 
 /**
- * The part of a link that holds the cube. Left out: ruled-out cards, which are the author's own business, and the notes,
- * which are too long. Links that people have already shared must keep working, so never change what a letter means.
+ * The part of a link that holds the cube. Left out: ruled-out cards, which are the author's own business, and the notes
+ * unless asked for, because they are long and may be private. Links that people have already shared must keep working, so never change what a letter means.
  */
-export function cubeToHash(cube: Cube): string {
+export function cubeToHash(cube: Cube, withNotes = false): string {
   // Whatever is undefined is left out of the JSON, which keeps the link short.
   const data = {
     v: 1,
     n: cube.name,
     d: cube.description || undefined,
+    o: (withNotes && cube.notes) || undefined,
     g: cube.goals,
     a: cube.alignment,
     p: cube.aspects.length < MAIN.length ? cube.aspects : undefined,
@@ -122,6 +123,7 @@ export function cubeFromHash(hash: string): { cube: Cube; missed: number } | nul
       id: newId(),
       name: data.n,
       description: data.d,
+      notes: data.o,
       cards,
       singleton: !data.m,
       copies: unpackCopies(data.m ?? {}),
