@@ -69,7 +69,18 @@ export interface Card extends CardData {
 
 export interface Goals {
   leader: number;
+  /** The main deck, or the whole cube if its leaders count in the total. `deckGoals` tells them apart. */
   main: number;
+}
+
+/** How a cube is drafted. Leaders are never in the packs: they are drafted before. */
+export interface Draft {
+  /** Packs for each player. */
+  packs: number;
+  /** Cards in a pack. */
+  size: number;
+  /** Whether the main target includes the leaders. */
+  leadersInTotal: boolean;
 }
 
 export interface Cube {
@@ -86,6 +97,7 @@ export interface Cube {
   /** How many of a card there are, if more than one. Kept, but not counted, while the cube is singleton. */
   copies: Record<string, number>;
   goals: Goals;
+  draft: Draft;
   aspects: MainAspect[];
   /** Left out until one is picked. */
   alignment?: Side | 'both';

@@ -1,4 +1,5 @@
 import { use } from 'react';
+import { deckGoals } from '../../logic/cube.ts';
 import { inSlot, onAspect } from '../../logic/filters.ts';
 import { PAIRS, mixGoals, onAspectGoal } from '../../logic/targets.ts';
 import { Section } from '../shared/Section.tsx';
@@ -28,7 +29,7 @@ function MixRow({ kind, name }: MixRowProps) {
   const { cube, pack, source } = useCubeCards();
   const slots = use(SlotContext);
   const count = pack.filter((card) => inSlot(card, kind, source)).length;
-  const [low, high] = mixGoals(cube.goals, kind);
+  const [low, high] = mixGoals(deckGoals(cube), kind);
 
   return (
     <Toggle className="mix" on={slots.slot === kind} onClick={() => slots.toggle(kind)}>
@@ -52,7 +53,7 @@ function rangeLook(count: number, low: number, high?: number): string {
 /** The average number of on-aspect cards, over every pair of aspects and side the cube allows. */
 function Playable() {
   const { cube, pack, sides } = useCubeCards();
-  const { goals } = cube;
+  const goals = deckGoals(cube);
   const aspects: string[] = cube.aspects;
 
   const allPairs = PAIRS.map((pair) => pair.split('|'));

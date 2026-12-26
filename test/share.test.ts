@@ -24,6 +24,7 @@ test('a link carries the whole cube, except the notes', () => {
     alignment: 'both',
     rareBases: true,
     uncapLeaders: true,
+    draft: { packs: 4, size: 11, leadersInTotal: true },
     themes: { 'aggression|cunning|heroism': 'pilot' },
   };
   const received = sent({ ...cube, notes: 'Only mine' });
@@ -70,6 +71,7 @@ test('links that people already shared keep working', () => {
       id: '',
       description: 'About it',
       goals: { leader: 8, main: 90 },
+      draft: { packs: 5, size: 9, leadersInTotal: false },
       alignment: 'villainy',
       aspects: ['command'],
       rareBases: true,

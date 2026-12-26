@@ -294,10 +294,16 @@ main {
   display: grid;
   place-items: center;
 }
-/* Three rows of five, sized to the window with some room left around them. */
+/* Three rows of five, or two in a low window, sized to the window with some room left around them. */
 #grid {
   --ratio: var(--upright);
-  --w: min(calc((94cqw - 56px) / 5), calc((95cqh - 32px) / 3 * var(--ratio)));
+  --rows: 3;
+  --room-x: 94cqw;
+  --room-y: 95cqh;
+  --w: min(
+    calc((var(--room-x) - 56px) / 5),
+    calc((var(--room-y) - 32px) / var(--rows) * var(--ratio))
+  );
   display: grid;
   grid-template-columns: repeat(5, var(--w));
   grid-auto-rows: calc(var(--w) / var(--ratio));
@@ -621,6 +627,32 @@ main {
 .goal input {
   width: 62px;
   padding: 2px 6px;
+}
+/* A number with its name in front. */
+.field {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-top: 6px;
+}
+.field input {
+  width: 62px;
+  padding: 2px 6px;
+}
+.new-cube {
+  max-width: 420px;
+}
+.new-cube #name {
+  width: 100%;
+}
+.check + .chips,
+.new-cube .chips,
+.new-cube .hint {
+  margin-top: 10px;
+}
+.fixed-goal {
+  padding: 2px 7px;
 }
 .track {
   height: 6px;
@@ -1185,6 +1217,26 @@ dialog .description {
   }
   #preview {
     right: 300px;
+  }
+}
+
+/* ---------- low windows, as on most laptops. hooks/useShortWindow.ts uses the same height. ---------- */
+@media (max-height: 850px) {
+  #grid {
+    --rows: 2;
+  }
+}
+/* Where cards would be small, they get the room of the arrows beside them. The ones next to the page number stay. */
+@media (min-width: 1001px) and (max-width: 1500px), (min-width: 1001px) and (max-height: 850px) {
+  #stage > .turn {
+    display: none;
+  }
+  #stage {
+    padding: 8px 10px 0;
+  }
+  #grid {
+    --room-x: 100cqw;
+    --room-y: 100cqh;
   }
 }
 

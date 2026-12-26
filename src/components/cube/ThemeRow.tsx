@@ -1,5 +1,5 @@
 import { use, useState, type KeyboardEvent } from 'react';
-import { withTheme } from '../../logic/cube.ts';
+import { deckGoals, withTheme } from '../../logic/cube.ts';
 import { inSlot } from '../../logic/filters.ts';
 import { themeGoals } from '../../logic/targets.ts';
 import { cap, listOf } from '../../logic/text.ts';
@@ -18,7 +18,7 @@ export function ThemeRow({ theme }: { theme: string }) {
 
   const slot = `theme:${theme}`;
   const count = main.filter((card) => inSlot(card, slot, source)).length;
-  const [low, high] = themeGoals(cube.goals);
+  const [low, high] = themeGoals(deckGoals(cube));
   const aspects = theme.split('|');
   const name = listOf(aspects.map(cap));
 

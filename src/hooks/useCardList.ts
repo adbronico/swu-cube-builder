@@ -5,8 +5,11 @@ import { useStore } from '../state/create-store.ts';
 import { synergyStore } from '../state/synergy.ts';
 import { cubeOf, useCubes } from '../state/store.ts';
 import { usePhone } from './usePhone.ts';
+import { useShortWindow } from './useShortWindow.ts';
 
-const PAGE_SIZE = { pc: 15, phone: 10 };
+const PAGE_SIZE = 15;
+/** On a phone, and in a low window, which has two rows of five instead of three. */
+const SMALL_PAGE_SIZE = 10;
 
 /** The filtered list of cards, and the page of it that is open. It follows every change to the cube. */
 export function useCardList() {
@@ -14,7 +17,9 @@ export function useCardList() {
   const { removal } = state;
   const synergyGroups = useStore(synergyStore);
   const cube = cubeOf(state);
-  const pageSize = usePhone() ? PAGE_SIZE.phone : PAGE_SIZE.pc;
+  const phone = usePhone();
+  const shortWindow = useShortWindow();
+  const pageSize = phone || shortWindow ? SMALL_PAGE_SIZE : PAGE_SIZE;
 
   // The list depends on what was in it before the cube changed, so it is state and not worked out on each render.
   // Setting state here makes React render again at once, before anything outdated is shown.

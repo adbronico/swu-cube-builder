@@ -1,4 +1,5 @@
 import { MAIN, SIDE } from '../../logic/cards.ts';
+import { deckGoals } from '../../logic/cube.ts';
 import { rowGoals } from '../../logic/targets.ts';
 import { cap } from '../../logic/text.ts';
 import type { Column, Row } from '../../types.ts';
@@ -48,7 +49,7 @@ interface TableRowProps {
 
 function TableRow({ row, name, hasDot = false }: TableRowProps) {
   const { cube, pack, source, sides } = useCubeCards();
-  const goals = rowGoals(cube.goals, row, cube.aspects, sides);
+  const goals = rowGoals(deckGoals(cube), row, cube.aspects, sides);
   const total = pack.filter((card) => card.row === row).length;
 
   return (

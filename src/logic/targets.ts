@@ -1,22 +1,58 @@
 // How many cards of each sort a cube should have. Only arithmetic: nothing here reads or changes a cube.
-import type { Goals, MainAspect, Row, Side } from '../types.ts';
+import type { Draft, Goals, MainAspect, Row, Side } from '../types.ts';
 import { MAIN, SIDE } from './cards.ts';
 
 // Bases have no target: they are a shared pool of any size.
-const PICKS_PER_PLAYER = 45;
 const LEADERS_PER_PLAYER = 4;
-/** How many of those leaders each player is dealt. */
+/** How many leaders each player is dealt, before the packs. */
 export const LEADERS_DEALT = 3;
-export const goalsFor = (players: number): Goals => ({
-  leader: LEADERS_PER_PLAYER * players,
-  main: PICKS_PER_PLAYER * players,
+/** The numbers of players that the page has targets ready for. */
+export const PLAYER_COUNTS = [2, 4, 8];
+
+/** What a new cube starts with. */
+export const STANDARD_DRAFT: Draft = { packs: 3, size: 15, leadersInTotal: false };
+/** The same number of cards for each player, with three leaders among them. */
+const LEADERS_COUNTED: Draft = { packs: 3, size: 14, leadersInTotal: true };
+const SMALL_PACKS: Draft = { packs: 5, size: 9, leadersInTotal: false };
+/** The ready-made choices, the usual one first. All of them come to 45 cards for each player. */
+export const draftChoices = (leadersInTotal: boolean): Draft[] =>
+  leadersInTotal ? [LEADERS_COUNTED] : [STANDARD_DRAFT, SMALL_PACKS];
+
+export const isSameDraft = (a: Draft, b: Draft) =>
+  a.packs === b.packs && a.size === b.size && a.leadersInTotal === b.leadersInTotal;
+
+/** Counts leaders in the total or not. Ready-made packs change to ones that suit that, and a person's own stay. */
+export function withLeadersCounted(draft: Draft, leadersInTotal: boolean): Draft {
+  const isReadyMade = draftChoices(draft.leadersInTotal).some((choice) =>
+    isSameDraft(choice, draft),
+  );
+  return isReadyMade ? draftChoices(leadersInTotal)[0] : { ...draft, leadersInTotal };
+}
+
+/** How many cards of the main target each player drafts. */
+const cardsPerPlayer = ({ packs, size, leadersInTotal }: Draft) =>
+  packs * size + (leadersInTotal ? LEADERS_DEALT : 0);
+
+/** The targets for exactly one draft. Leaders that come on top of the total have some to spare. */
+export const goalsFor = (players: number, draft: Draft): Goals => ({
+  leader: players * (draft.leadersInTotal ? LEADERS_DEALT : LEADERS_PER_PLAYER),
+  main: players * cardsPerPlayer(draft),
 });
 
-/** Whether a cube is for eight players or more. */
-export const isLarge = (goals: Goals) => goals.main >= goalsFor(8).main;
-/** Packs per player, and cards per pack. */
-export const draftFormat = (goals: Goals) =>
-  isLarge(goals) ? { packs: 3, size: 15 } : { packs: 5, size: 9 };
+/** How many players the targets are the standard ones for, or null if a person chose their own. */
+export function standardPlayers(goals: Goals, draft: Draft): number | null {
+  const players = goals.main / cardsPerPlayer(draft);
+  const isStandard =
+    players >= 1 && Number.isInteger(players) && goals.leader === goalsFor(players, draft).leader;
+  return isStandard ? players : null;
+}
+
+const LARGE_CUBE = 360;
+/** Whether a cube is for about eight players or more. */
+export const isLarge = (goals: Goals) => goals.main >= LARGE_CUBE;
+/** The packs of a cube from before people could choose them. Never change this: old cubes and links rely on it. */
+export const draftBeforeChoice = (goals: Goals): Draft =>
+  isLarge(goals) ? STANDARD_DRAFT : SMALL_PACKS;
 
 // The guidelines are written for 4 players and 180 main deck cards, and scale with the main deck target.
 const GUIDE = {

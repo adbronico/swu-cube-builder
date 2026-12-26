@@ -1,12 +1,13 @@
 // Checking saved cubes, and merging two copies of them. Merging is what lets Undo take back one change, and lets
 // several tabs or devices edit the same cubes.
-import type { Cube, CubeData, Goals } from '../types.ts';
+import type { Cube, CubeData, Draft, Goals } from '../types.ts';
 import { MAIN, SIDE, byId } from './cards.ts';
-import { goalsFor, THEMES } from './targets.ts';
+import { STANDARD_DRAFT, THEMES, draftBeforeChoice, goalsFor } from './targets.ts';
 import { without } from './text.ts';
 
-const MAX_GOAL = 9999;
+export const MAX_GOAL = 9999;
 const MAX_NAME = 80;
+const MAX_PACKS = 99;
 const MAX_THEME_WORD = 40;
 export const MAX_COPIES = 99;
 
@@ -24,7 +25,8 @@ export const freshCube = (name: string, cards: string[] = []): Cube => ({
   cards,
   singleton: true,
   copies: {},
-  goals: goalsFor(4),
+  goals: goalsFor(4, STANDARD_DRAFT),
+  draft: STANDARD_DRAFT,
   aspects: [...MAIN],
   rareBases: false,
   uncapLeaders: false,
@@ -61,7 +63,7 @@ function cleanCopies(value: unknown, cards: string[]): Record<string, number> {
 
 function cleanGoals(value: unknown): Goals {
   const listed = isObject(value) ? value : {};
-  const standard = goalsFor(4);
+  const standard = goalsFor(4, STANDARD_DRAFT);
   const goal = (key: keyof Goals) => {
     const count = listed[key];
     if (typeof count !== 'number' || !Number.isFinite(count)) {
@@ -70,6 +72,16 @@ function cleanGoals(value: unknown): Goals {
     return Math.min(MAX_GOAL, Math.max(0, Math.round(count)));
   };
   return { leader: goal('leader'), main: goal('main') };
+}
+
+/** The packs, or null if there are none that make sense. */
+function cleanDraft(value: unknown): Draft | null {
+  const { packs, size, leadersInTotal } = isObject(value) ? value : {};
+  const isCount = (count: unknown): count is number =>
+    typeof count === 'number' && Number.isInteger(count) && count >= 1 && count <= MAX_PACKS;
+  return isCount(packs) && isCount(size)
+    ? { packs, size, leadersInTotal: leadersInTotal === true }
+    : null;
 }
 
 /** The words for the themes there are. */
@@ -91,6 +103,10 @@ function cleanCube(cube: Unchecked): Cube {
   const cards = [...new Set(cube.cards.filter((id) => typeof id === 'string'))];
   const listedAspects = Array.isArray(cube.aspects) ? cube.aspects : [];
   const aspects = MAIN.filter((aspect) => listedAspects.includes(aspect));
+  const goals = cleanGoals(cube.goals);
+  // An unused starter cube takes the new standard, or it would look like one that someone changed.
+  const isEmptyStarter = cube.id === STARTER_ID && !cards.length;
+  const oldDraft = isEmptyStarter ? STANDARD_DRAFT : draftBeforeChoice(goals);
   const alignment = [...SIDE, 'both' as const].find((side) => side === cube.alignment);
   return {
     id: cube.id,
@@ -100,7 +116,8 @@ function cleanCube(cube: Unchecked): Cube {
     cards,
     singleton: cube.singleton !== false,
     copies: cleanCopies(cube.copies, cards),
-    goals: cleanGoals(cube.goals),
+    goals,
+    draft: cleanDraft(cube.draft) ?? oldDraft,
     aspects: aspects.length ? aspects : [...MAIN],
     rareBases: cube.rareBases === true,
     uncapLeaders: cube.uncapLeaders === true,

@@ -3,6 +3,7 @@ import type { Card, Cube } from '../types.ts';
 import { TYPES, byCode, byId, cards, cardsOf, code, sorter } from './cards.ts';
 import { countOf } from './cube.ts';
 import { clean, newId } from './merge.ts';
+import { STANDARD_DRAFT } from './targets.ts';
 import { fold } from './text.ts';
 
 // ---------- writing ----------
@@ -171,6 +172,8 @@ export function readList(text: string): { cube: Cube; missed: Missed[] } {
     cards: [...found.keys()],
     copies: Object.fromEntries(found),
     singleton: json?.singleton ?? hasOneOfEach,
+    // A backup without packs is from before they could be chosen. Any other list starts like a new cube.
+    draft: json?.draft ?? (json?.goals ? undefined : STANDARD_DRAFT),
   };
   const [cube] = clean({ cubes: [unchecked] }).cubes;
   return { cube, missed };

@@ -198,7 +198,8 @@ export function addCube(cube: Cube, message?: string): void {
   catchUp();
   change({ cubes: [...get().cubes, cube], current: get().cubes.length }, message);
 }
-export const newCube = (name: string) => addCube(freshCube(name));
+export const newCube = (name: string, settings: Partial<Cube> = {}) =>
+  addCube({ ...freshCube(name), ...settings });
 export function copyCube(): void {
   catchUp();
   const cube = openedCube();

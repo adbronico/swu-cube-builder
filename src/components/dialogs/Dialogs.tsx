@@ -7,6 +7,7 @@ import { ImportDialog } from './ImportDialog.tsx';
 import { LinkDialog } from './LinkDialog.tsx';
 import { Modal } from './Modal.tsx';
 import { NameDialog } from './NameDialog.tsx';
+import { NewCubeDialog } from './NewCubeDialog.tsx';
 import { NotesDialog } from './NotesDialog.tsx';
 import { SharedCardDetails } from './SharedCardDetails.tsx';
 import { ShareDialog } from './share/ShareDialog.tsx';
@@ -29,6 +30,8 @@ function Contents({ dialog }: { dialog: DialogState }) {
       return <CardDetails id={dialog.id} />;
     case 'sharedDetails':
       return <SharedCardDetails id={dialog.id} />;
+    case 'newCube':
+      return <NewCubeDialog />;
     case 'name':
       return <NameDialog {...dialog} />;
     case 'notes':

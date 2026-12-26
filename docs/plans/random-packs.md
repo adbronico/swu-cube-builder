@@ -25,12 +25,13 @@ You press **Open sample packs** in the cube pane, under "Size and targets". The 
 in packs and deals them out, as you would at a table. If your cube has three copies of a card, all three are in the
 shuffle.
 
-Your cube's own settings decide the numbers:
+Your cube's own settings decide the numbers. These are the ready-made ones, here for 4 players:
 
-| Cube for  | Packs for each player | Cards in a pack | Packs in total |
-| --------- | --------------------- | --------------- | -------------- |
-| 4 players | 5                     | 9               | 20             |
-| 8 players | 3                     | 15              | 24             |
+| Packs for each player | Cards in a pack | Packs in total | Leaders count in the total |
+| --------------------- | --------------- | -------------- | -------------------------- |
+| 3                     | 14              | 12             | Yes                        |
+| 3                     | 15              | 12             | No                         |
+| 5                     | 9               | 20             | No                         |
 
 - **Cube too small?** You get as many full packs as it can fill, and the window says "Your cube fills 14 of 20 packs".
 - **Cube larger than needed?** Some cards stay out, different ones each time, and the window says how many.
@@ -42,8 +43,8 @@ Your cube's own settings decide the numbers:
 - New file `src/logic/packs.ts` with all the dealing and no React. The main function is `dealCube(cube, random)`.
 - Pack cards are `deckOf(cube)` filtered with `isPackCard`, the same as the cube pane counts them. That includes rare
   bases if the cube's setting says so.
-- Packs per player and cards per pack come from `draftFormat` in `logic/targets.ts`. A new `playersFor(goals)` next to
-  it gives the main target divided by 45, rounded down, and at least 1.
+- Packs per player and cards per pack come from `cube.draft`. A new `playersFor(goals, draft)` in `logic/targets.ts`
+  gives the main target divided by the cards each player drafts, rounded down, and at least 1.
 - The shuffle is Fisher-Yates: about five lines, and every order is equally likely.
 - Everyone gets a first pack before anyone gets a second, so if cards run out, the first rounds are complete.
 - The function is handed its source of random numbers. The page passes `Math.random`. A test passes one that repeats, so
@@ -166,7 +167,7 @@ These were not in the original idea. "Now" means it costs little if it is built 
 
 - **How even:** call `dealCube` many times and add up `countsOf` for each pack. A thousand deals of 180 cards is little
   work, but it should run when a button is pressed, not on every change.
-- **Number of players:** `dealCube` gets the player count as an input, starting at `playersFor(goals)`. Pack size stays
+- **Number of players:** `dealCube` gets the player count as an input, starting at `playersFor(goals, draft)`. Pack size stays
   what the cube's targets say. The number is kept in the window only.
 - **Packs from a shared cube:** `dealCube` takes any cube, so `PacksDialog` should be given its cube and not read the
   open one from the store. Then a button in `SharedCubeBar.tsx` is all that is missing. The window must close when the
@@ -196,7 +197,7 @@ Tests worth having:
 
 - No card is dealt more often than the cube has it, and dealt cards plus left-over cards are all of the pack cards.
 - Leaders and common bases are never in a pack. Rare bases are, only if the cube says so.
-- Four players get 5 packs of 9 each, and eight get 3 packs of 15.
+- Every player gets as many packs, of as many cards, as the cube asks for.
 - A cube that is too small gives full packs only, first rounds first, and equal hands of leaders.
 - An empty cube, or a target of 0, gives no packs and no error.
 - Dealing leaves the cube exactly as it was, and the same random numbers give the same packs.

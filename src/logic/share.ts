@@ -95,6 +95,7 @@ export function cubeToHash(cube: Cube, withNotes = false): string {
     p: cube.aspects.length < MAIN.length ? cube.aspects : undefined,
     r: cube.rareBases || undefined,
     u: cube.uncapLeaders || undefined,
+    f: cube.draft,
     t: Object.keys(cube.themes).length ? cube.themes : undefined,
     m: cube.singleton ? undefined : packCopies(cube), // only there if the cube is not singleton
     c: packCards(cube.cards),
@@ -132,6 +133,7 @@ export function cubeFromHash(hash: string): { cube: Cube; missed: number } | nul
       aspects: data.p,
       rareBases: data.r,
       uncapLeaders: data.u,
+      draft: data.f,
       themes: data.t,
     };
     const [cube] = clean({ cubes: [unchecked] }).cubes;

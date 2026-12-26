@@ -1,8 +1,8 @@
 // What a cube says about cards, and the changes a person can make to one. A change gives a new cube, never an edited one.
-import type { Card, Cube, Goals, MainAspect, Side } from '../types.ts';
+import type { Card, Cube, Draft, Goals, MainAspect, Side } from '../types.ts';
 import { MAIN, SIDE, cardsOf } from './cards.ts';
 import { MAX_COPIES } from './merge.ts';
-import { isLarge } from './targets.ts';
+import { goalsFor, isLarge, standardPlayers, withLeadersCounted } from './targets.ts';
 import { without } from './text.ts';
 
 // ---------- reading ----------
@@ -46,6 +46,14 @@ function mainSide(cube: Cube): Side {
 export function sidesOf(cube: Cube): Side[] {
   const picked = cube.alignment ?? (isLarge(cube.goals) ? 'both' : mainSide(cube));
   return picked === 'both' ? SIDE : [picked];
+}
+
+/** Whether leaders take up part of the cube's total. Without a cap on leaders there is no telling how much. */
+export const countsLeaders = (cube: Cube) => cube.draft.leadersInTotal && !cube.uncapLeaders;
+/** The targets with the leaders taken out of the main one, for everything that is about the main deck alone. */
+export function deckGoals(cube: Cube): Goals {
+  const { leader, main } = cube.goals;
+  return countsLeaders(cube) ? { leader, main: Math.max(0, main - leader) } : cube.goals;
 }
 
 // ---------- cards ----------
@@ -116,6 +124,18 @@ export function withGoals(cube: Cube, goals: Goals): Cube {
   }
   const sides = sidesOf(cube);
   return { ...cube, goals, alignment: sides.length === 1 ? sides[0] : mainSide(cube) };
+}
+/** Sets how the cube is drafted. Standard targets change along, and a person's own stay. */
+export function withDraft(cube: Cube, draft: Draft): Cube {
+  const players = standardPlayers(cube.goals, cube.draft);
+  return { ...cube, draft, goals: players ? goalsFor(players, draft) : cube.goals };
+}
+/** Takes the target for leaders away or gives it back. Without one, leaders cannot count in the total. */
+export function withUncappedLeaders(cube: Cube, uncapLeaders: boolean): Cube {
+  const next = { ...cube, uncapLeaders };
+  return uncapLeaders && cube.draft.leadersInTotal
+    ? withDraft(next, withLeadersCounted(cube.draft, false))
+    : next;
 }
 /** The ones that are on after one of them was turned on or off, in their usual order. */
 function toggled<T>(all: T[], on: T[], changed: T): T[] {

@@ -8,7 +8,6 @@ import {
   cubeOf,
   deleteCube,
   editCubeById,
-  newCube,
   openCube,
   undo,
   useCubes,
@@ -23,9 +22,6 @@ export function CubeActions() {
   const cube = cubeOf(state);
   const isEmpty = !cube.cards.length;
 
-  const askForNewCube = () => {
-    openDialog({ kind: 'name', title: 'New cube', value: 'New cube', onSave: newCube });
-  };
   const askForName = () => {
     openDialog({
       kind: 'name',
@@ -57,7 +53,7 @@ export function CubeActions() {
         ))}
       </select>
       <ButtonRow>
-        <button onClick={askForNewCube}>New</button>
+        <button onClick={() => openDialog({ kind: 'newCube' })}>New</button>
         <button onClick={askForName}>Rename</button>
         <button onClick={copyCube}>Copy</button>
         <button onClick={deleteCube}>Delete</button>

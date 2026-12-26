@@ -5,14 +5,18 @@ import {
   addDeck,
   countOf,
   cycleCard,
+  deckGoals,
   deckOf,
   isOut,
   ruleOut,
   toggleAspect,
   toggleSide,
   withCount,
+  withDraft,
+  withUncappedLeaders,
 } from '../src/logic/cube.ts';
 import { freshCube } from '../src/logic/merge.ts';
+import { STANDARD_DRAFT, goalsFor, withLeadersCounted } from '../src/logic/targets.ts';
 import type { Cube } from '../src/types.ts';
 import { idsWhere } from './helpers.ts';
 
@@ -55,4 +59,21 @@ test('the last aspect and the last alignment cannot be turned off', () => {
   assert.equal(toggleAspect(heroic, 'cunning'), null);
   assert.equal(toggleSide(heroic, 'heroism'), null);
   assert.equal(toggleSide(heroic, 'villainy')?.alignment, 'both');
+});
+
+test('other packs change standard targets, but not the ones a person entered', () => {
+  const cube = freshCube('Test');
+  const bigger = withDraft(cube, { ...STANDARD_DRAFT, packs: 4 });
+  assert.deepEqual(bigger.goals, goalsFor(4, bigger.draft));
+  const own = { ...cube, goals: { leader: 20, main: 400 } };
+  assert.deepEqual(withDraft(own, bigger.draft).goals, own.goals);
+});
+
+test('leaders in the total leave fewer main deck cards, until leaders have no cap', () => {
+  const cube = freshCube('Test');
+  const counted = withDraft(cube, withLeadersCounted(cube.draft, true));
+  assert.equal(counted.goals.main, cube.goals.main);
+  assert.equal(deckGoals(counted).main, cube.goals.main - counted.goals.leader);
+  const uncapped = withUncappedLeaders(counted, true);
+  assert.deepEqual(uncapped, { ...cube, uncapLeaders: true });
 });

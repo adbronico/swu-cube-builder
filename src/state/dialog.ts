@@ -5,6 +5,7 @@ export type DialogState =
   | { kind: 'details'; id: string }
   /** A card in someone else's cube. */
   | { kind: 'sharedDetails'; id: string }
+  | { kind: 'newCube' }
   | { kind: 'name'; title: string; value: string; onSave: (name: string) => void }
   | { kind: 'notes' }
   | { kind: 'account' }

@@ -47,6 +47,8 @@ test('a deleted cube stays deleted, unless the other side changed it since', () 
 
 test('the empty cube of a new device is dropped, and there is always a cube', () => {
   assert.deepEqual(idsIn(merge(dataOf(), dataOf(starterCube()), base)), ['one']);
+  const { draft: _draft, ...olderStarter } = starterCube();
+  assert.deepEqual(idsIn(merge(dataOf(), clean({ cubes: [olderStarter] }), base)), ['one']);
   assert.equal(merge(base, base, dataOf()).cubes.length, 1);
 });
 
@@ -68,7 +70,12 @@ test('cubes saved before a setting existed get its standard value, and nonsense 
   const old = { id: 'old', name: 'Old', cards: ['a', 'a', 5], goals: { main: 90 } };
   const { cubes } = clean({ cubes: [old, null, { id: 3 }] });
   const standard = freshCube('Old', ['a']);
-  assert.deepEqual(cubes, [{ ...standard, id: 'old', goals: { ...standard.goals, main: 90 } }]);
+  const draft = { packs: 5, size: 9, leadersInTotal: false };
+  assert.deepEqual(cubes, [
+    { ...standard, id: 'old', goals: { ...standard.goals, main: 90 }, draft },
+  ]);
+  const nonsenseDraft = { packs: 0, size: 'x' } as unknown as Cube['draft'];
+  assert.deepEqual(dataOf(cubeWith({ draft: nonsenseDraft })).cubes[0].draft, draft);
 
   const copies = { a: 1, b: 500, c: 2.5, unknown: 4 };
   assert.deepEqual(dataOf(cubeWith({ copies })).cubes[0].copies, { b: 99 });
