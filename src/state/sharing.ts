@@ -15,16 +15,22 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function downloadText(text: string, name: string, extension: string): void {
+export function downloadFile(
+  content: string | Uint8Array<ArrayBuffer>,
+  name: string,
+  extension: string,
+): void {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text]));
+  link.href = URL.createObjectURL(new Blob([content]));
   link.download = `${name.replace(/[^\w -]/g, '').trim() || 'cube'}.${extension}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 export function download(cube: Cube, format: Format): void {
-  const mark = format === 'csv' ? '\ufeff' : ''; // makes Excel read accents correctly
-  downloadText(mark + FORMATS[format].write(cube), cube.name, format);
+  const { write, extension } = FORMATS[format];
+  const content = write(cube);
+  const mark = '\ufeff'; // makes Excel read accents correctly
+  downloadFile(format === 'csv' ? mark + content : content, cube.name, extension);
 }
 
 /** Phones have a share menu of their own, which leads straight to a chat. On a PC, copying is quicker. */

@@ -6,38 +6,13 @@ import { FORMATS } from '../src/logic/lists.ts';
 import { freshCube } from '../src/logic/merge.ts';
 import { nameFromFile, readList, readWorkbook, withPicked } from '../src/logic/read-list.ts';
 import { readXlsx } from '../src/logic/read-xlsx.ts';
+import { zip } from '../src/logic/zip.ts';
 import type { Card } from '../src/types.ts';
 import { idsWhere } from './helpers.ts';
 
 const LUKE = 'luke-skywalker#faithful-friend';
 const isHero = (card: Card) => card.kind === 'main' && card.col !== 'villainy';
 const namesOf = (ids: string[]) => ids.map((id) => byId.get(id)!.name);
-
-/** A zip archive with these files in it, not compressed. */
-function zip(files: Record<string, string>): Uint8Array<ArrayBuffer> {
-  const parts: Buffer[] = [];
-  const list: Buffer[] = [];
-  let at = 0;
-  for (const [name, text] of Object.entries(files)) {
-    const [path, data] = [Buffer.from(name), Buffer.from(text)];
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(path.length, 26);
-    const entry = Buffer.alloc(46);
-    entry.writeUInt32LE(0x02014b50, 0);
-    entry.writeUInt32LE(data.length, 20);
-    entry.writeUInt16LE(path.length, 28);
-    entry.writeUInt32LE(at, 42);
-    parts.push(local, path, data);
-    list.push(entry, path);
-    at += local.length + path.length + data.length;
-  }
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(Object.keys(files).length, 10);
-  end.writeUInt32LE(at, 16);
-  return new Uint8Array(Buffer.concat([...parts, ...list, end]));
-}
 
 test('a spreadsheet is read, with its shared texts, gaps and special characters', async () => {
   const bytes = zip({
@@ -157,14 +132,24 @@ test('one card listed twice in a large list looks like a mistake, and not like c
   assert.equal(repeated.length, 1);
 });
 
-test("this page's own CSV is read again, with its copies", () => {
-  const ids = idsWhere(isHero, 30);
+test('every export can be imported again, with its cards and copies', async () => {
+  // Including names with quotes, accents and commas, and titles that several cards share.
+  const ids = [...new Set([...idsWhere(() => true, 400), ...idsWhere(isHero, 700)])];
   const copies = { [ids[2]]: 4 };
   const original = { ...freshCube('Own', ids), singleton: false, copies };
-  const { cube, unclear } = readList(FORMATS.csv.write(original));
-  assert.deepEqual(unclear, []);
-  assert.deepEqual(cube.cards.toSorted(), ids.toSorted());
-  assert.deepEqual(cube.copies, copies);
+  const { txt, csv, kybercube, json, xlsx } = FORMATS;
+  const results = {
+    txt: readList(txt.write(original)),
+    csv: readList(csv.write(original)),
+    kybercube: readList(kybercube.write(original)),
+    json: readList(json.write(original)),
+    xlsx: readWorkbook(await readXlsx(xlsx.write(original))),
+  };
+  for (const [format, { cube, unclear }] of Object.entries(results)) {
+    assert.deepEqual(unclear, [], format);
+    assert.deepEqual(cube.cards.toSorted(), ids.toSorted(), format);
+    assert.deepEqual(cube.copies, copies, format);
+  }
 });
 
 test('cards picked for unclear lines are added to those found', () => {

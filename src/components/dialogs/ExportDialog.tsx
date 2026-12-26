@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FORMATS, type Format } from '../../logic/lists.ts';
+import { FORMATS, type ExportFormat, type Format } from '../../logic/lists.ts';
 import { closeDialog } from '../../state/dialog.ts';
 import { copyText, download } from '../../state/sharing.ts';
 import { openedCube } from '../../state/store.ts';
@@ -11,15 +11,17 @@ export function ExportDialog() {
   const [format, setFormat] = useState<Format>('txt');
   const [copyLabel, setCopyLabel] = useState('Copy');
   const textBox = useRef<HTMLTextAreaElement>(null);
-  const text = FORMATS[format].write(cube);
+  const { write, hint }: ExportFormat = FORMATS[format];
+  const content = write(cube);
+  const text = typeof content === 'string' ? content : null;
 
   const changeFormat = (next: Format) => {
     setFormat(next);
     setCopyLabel('Copy');
   };
 
-  const copy = async () => {
-    if (await copyText(text)) {
+  const copy = async (list: string) => {
+    if (await copyText(list)) {
       setCopyLabel('Copied');
       return;
     }
@@ -42,10 +44,11 @@ export function ExportDialog() {
           </option>
         ))}
       </select>
-      <textarea ref={textBox} readOnly aria-label="Exported cube" value={text} />
+      {hint && <p className="dim">{hint}</p>}
+      {text !== null && <textarea ref={textBox} readOnly aria-label="Exported cube" value={text} />}
       <DialogActions>
         <button onClick={closeDialog}>Close</button>
-        <button onClick={copy}>{copyLabel}</button>
+        {text !== null && <button onClick={() => copy(text)}>{copyLabel}</button>}
         <button onClick={() => download(cube, format)}>Download</button>
       </DialogActions>
     </>

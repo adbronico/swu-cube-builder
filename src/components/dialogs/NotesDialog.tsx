@@ -1,7 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
 import { MAX_DESCRIPTION, MAX_NOTES } from '../../logic/merge.ts';
 import { closeDialog } from '../../state/dialog.ts';
-import { downloadText } from '../../state/sharing.ts';
+import { downloadFile } from '../../state/sharing.ts';
 import { editCubeById, openedCube } from '../../state/store.ts';
 import type { Cube } from '../../types.ts';
 import { ButtonGroup } from '../shared/ButtonGroup.tsx';
@@ -111,7 +111,7 @@ export function NotesDialog() {
       </div>
       <DialogActions>
         <button onClick={closeDialog}>Cancel</button>
-        <button disabled={!notes} onClick={() => downloadText(notes, cube.name, 'md')}>
+        <button disabled={!notes} onClick={() => downloadFile(notes, cube.name, 'md')}>
           Download notes
         </button>
         <button onClick={save}>Save</button>

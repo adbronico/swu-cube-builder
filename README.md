@@ -1,6 +1,6 @@
 # SWU Cube Builder
 
-Design a cube for Star Wars: Unlimited in your browser. Filter the full card list, pick cards, track targets by aspect, cost and card type, and export to CSV.
+Design a cube for Star Wars: Unlimited in your browser. Filter the full card list, pick cards, track targets by aspect, cost and card type, and export the cube.
 
 - Cubes are saved in your own browser. Sign in with Google to have them on all your devices. That is optional.
 - Cubes are singleton unless you switch that off, and then a card can have several copies.
@@ -9,6 +9,7 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 - A cube can have a description, and notes in Markdown for things like drafting instructions.
 - **Synergy groups** in the filters show cards that work well together, such as those that get better with Mandalorians, and how many of them your cube has. Editors of the site make the groups for everyone, on a page of their own.
 - **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment. **Preview** shows you the page that others see.
+- **Export** gives a card list, an Excel file (XLSX), a CSV, a CSV for importing into a cube on [KyberCube](https://kybercube.com), or a JSON backup.
 - Leaders have a target that can be switched off. They are drafted before the packs, and either come on top of the cube's total or count in it. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
 
 ## Running it
