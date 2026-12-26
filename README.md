@@ -5,6 +5,7 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 - Cubes are saved in your own browser. Sign in with Google to have them on all your devices. That is optional.
 - Cubes are singleton unless you switch that off, and then a card can have several copies.
 - A new cube asks for the number of players, the packs and the total. There are ready-made choices, such as 3 packs of 15, and all of it can be changed later.
+- **Import** reads spreadsheets (.xlsx), CSV files, card lists, pasted cells and backups. It finds cards by name and by set code, guesses the settings, and asks about whatever is unclear before it makes a cube.
 - A cube can have a description, and notes in Markdown for things like drafting instructions.
 - **Synergy groups** in the filters show cards that work well together, such as those that get better with Mandalorians, and how many of them your cube has. Editors of the site make the groups for everyone, on a page of their own.
 - **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment. **Preview** shows you the page that others see.

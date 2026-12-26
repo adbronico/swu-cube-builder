@@ -651,6 +651,36 @@ main {
 .new-cube .hint {
   margin-top: 10px;
 }
+/* What to do with the lines of an import that did not clearly name a card. */
+.review {
+  max-width: 520px;
+}
+.review h4 {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+.unclear-lines {
+  margin-top: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.unclear {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.unclear.open > span {
+  color: var(--on);
+}
+.review .chips,
+.review .hint {
+  margin-top: 10px;
+}
+.review #name {
+  width: 100%;
+}
 .fixed-goal {
   padding: 2px 7px;
 }
@@ -1130,11 +1160,6 @@ dialog .description {
 #name {
   width: min(320px, 80vw);
 }
-#missed {
-  white-space: pre-line;
-  max-height: 120px;
-  overflow: auto;
-}
 .end {
   display: flex;
   gap: 8px;
@@ -1305,10 +1330,13 @@ dialog .description {
   }
   #quick {
     display: flex;
-    gap: 6px;
+    flex: 1 1 190px;
+    max-width: 264px;
+    gap: 4px;
   }
   #quick button {
-    width: 40px;
+    flex: 1;
+    min-width: 0;
     height: 34px;
     padding: 0;
     display: grid;

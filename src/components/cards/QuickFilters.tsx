@@ -1,6 +1,6 @@
 // The filter buttons above the cards, on the phone layout. The PC layout has them all in the left column.
 import type { MainAspect } from '../../types.ts';
-import { MAIN } from '../../logic/cards.ts';
+import { MAIN, SIDE } from '../../logic/cards.ts';
 import type { CardList } from '../../logic/card-list.ts';
 import { cycleAspect, timesPicked, togglePick } from '../../logic/filters.ts';
 import { COSTS, type SetFilters } from '../filters/pick-groups.ts';
@@ -12,7 +12,7 @@ interface Props {
   setFilters: SetFilters;
 }
 
-/** Only offers the cube's own aspects, and any other that is being filtered by. */
+/** Offers both alignments, the cube's own aspects, and any other aspect that is being filtered by. */
 export function QuickAspects({ list, setFilters }: Props) {
   const { filters, source } = list;
   const isOffered = (aspect: MainAspect) =>
@@ -20,7 +20,7 @@ export function QuickAspects({ list, setFilters }: Props) {
 
   return (
     <div id="quick" role="group" aria-label="Aspect">
-      {MAIN.filter(isOffered).map((aspect) => (
+      {[...MAIN.filter(isOffered), ...SIDE].map((aspect) => (
         <AspectToggle
           key={aspect}
           aspect={aspect}

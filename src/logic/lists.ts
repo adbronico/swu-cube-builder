@@ -1,12 +1,8 @@
-// Reading and writing card lists: names, set codes, CSV, and JSON backups.
+// Writing card lists: names, CSV, and JSON backups. Reading them is in read-list.ts.
 import type { Card, Cube } from '../types.ts';
-import { TYPES, byCode, byId, cards, cardsOf, code, sorter } from './cards.ts';
+import { TYPES, cardsOf, code, sorter } from './cards.ts';
 import { countOf } from './cube.ts';
-import { clean, newId } from './merge.ts';
-import { STANDARD_DRAFT } from './targets.ts';
-import { fold } from './text.ts';
 
-// ---------- writing ----------
 type Cell = string | number | null;
 
 function csvCell(value: Cell): string {
@@ -68,113 +64,3 @@ export const FORMATS: Record<Format, { label: string; write: (cube: Cube) => str
   csv: { label: 'Spreadsheet (CSV)', write: writeCsv },
   json: { label: 'Backup (JSON)', write: writeBackup },
 };
-
-// ---------- reading ----------
-/** Only letters and digits, so that spaces, commas and accents make no difference. */
-const squash = (text: string) => fold(text).replace(/[^a-z0-9]/g, '');
-const byFullName = new Map(cards.map((card) => [squash(card.title + card.subtitle), [card]]));
-/** Several cards can share a title, and then only differ in their subtitle. */
-const byTitle = Map.groupBy(cards, (card) => squash(card.title));
-const named = (text: string) => byFullName.get(squash(text)) ?? byTitle.get(squash(text));
-
-type Json = Record<string, unknown>;
-/** The object or list that a JSON text holds, or null if it is something else. */
-const parseObject = (text: string): Json | null => {
-  try {
-    const value: unknown = JSON.parse(text);
-    return value !== null && typeof value === 'object' ? (value as Json) : null;
-  } catch {
-    return null;
-  }
-};
-
-const isTextList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item) => typeof item === 'string');
-
-/** A line of a list, and how many of its card there are. */
-type Entry = [line: string, count: number];
-const once = (line: string): Entry => [line, 1];
-
-/** The cards named in a JSON file: a list, one of this page's backups, or a deck where each card is an object with an id. */
-function entriesIn(json: Json): Entry[] {
-  if (isTextList(json)) {
-    return json.map(once);
-  }
-  // A backup's other lists are not cards, even though four events share their names with its aspects.
-  if (isTextList(json.cards)) {
-    const { copies } = json as { copies?: Json };
-    return json.cards.map((id) => [id, Number(copies?.[id]) || 1]);
-  }
-
-  const own: Entry[] = typeof json.id === 'string' ? [[json.id, Number(json.count) || 1]] : [];
-  const inside = Object.values(json)
-    .filter((value): value is Json => value !== null && typeof value === 'object')
-    .flatMap(entriesIn);
-  return [...own, ...inside];
-}
-
-/** Splits "3 Vanquish" or "3x Vanquish" into its count and the rest. */
-function withoutCount(line: string): Entry {
-  const [, count, rest] = /^(\d+)\s*x?\s+(.+)$/i.exec(line) ?? [];
-  const isName = named(line) !== undefined; // of a card whose name starts with a number
-  return rest && !isName ? [rest, Math.max(1, Number(count))] : once(line);
-}
-
-/** The cards a line may mean: by id, by set code anywhere in the line, or by name. */
-function find(line: string): Card[] {
-  const exact = byId.get(line);
-  if (exact) {
-    return [exact];
-  }
-  const [, set, number] = /\b([A-Z]{2,3}\d{0,2})[_ -](\d{1,3})\b/i.exec(line) ?? [];
-  const printed = set && byCode.get(code({ set: set.toUpperCase(), number }));
-  return printed ? [printed] : (named(line) ?? []);
-}
-
-/** A line that did not name exactly one card, and how many it could mean. */
-export interface Missed {
-  line: string;
-  versions: number;
-}
-
-/**
- * Reads a list with one card per line, or JSON. Gives a cube of the cards found, and the lines that were not. Unless the
- * list says so itself, the cube is singleton if it has one of each card.
- */
-export function readList(text: string): { cube: Cube; missed: Missed[] } {
-  const json = parseObject(text);
-  const found = new Map<string, number>();
-  const missed: Missed[] = [];
-  const entries = json
-    ? entriesIn(json)
-    : text.split('\n').map((line) => withoutCount(line.trim()));
-
-  for (const [entry, count] of entries) {
-    const line = entry.trim();
-    if (!line) {
-      continue;
-    }
-    const matches = find(line);
-    const id = matches[0]?.id;
-    if (matches.length === 1) {
-      found.set(id, (found.get(id) ?? 0) + count);
-    } else {
-      missed.push({ line, versions: matches.length });
-    }
-  }
-
-  const metadata = (json?.metadata ?? {}) as Json; // where some deck builders put the name
-  const hasOneOfEach = [...found.values()].every((count) => count === 1);
-  const unchecked = {
-    ...json,
-    id: newId(),
-    name: json?.name ?? metadata.name ?? 'Imported cube',
-    cards: [...found.keys()],
-    copies: Object.fromEntries(found),
-    singleton: json?.singleton ?? hasOneOfEach,
-    // A backup without packs is from before they could be chosen. Any other list starts like a new cube.
-    draft: json?.draft ?? (json?.goals ? undefined : STANDARD_DRAFT),
-  };
-  const [cube] = clean({ cubes: [unchecked] }).cubes;
-  return { cube, missed };
-}

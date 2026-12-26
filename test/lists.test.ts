@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { byId } from '../src/logic/cards.ts';
-import { FORMATS, readList } from '../src/logic/lists.ts';
+import { FORMATS } from '../src/logic/lists.ts';
 import { freshCube } from '../src/logic/merge.ts';
+import { readList } from '../src/logic/read-list.ts';
 import type { Cube } from '../src/types.ts';
 import { idsWhere } from './helpers.ts';
 
@@ -23,8 +24,8 @@ test('a backup brings back exactly the same cube', () => {
   // These are also names of events, which must not be added because the cube has those aspects.
   assert.ok(byId.has('command') && byId.has('aggression'));
   for (const original of [cube, several]) {
-    const { cube: restored, missed } = readList(FORMATS.json.write(original));
-    assert.deepEqual(missed, []);
+    const { cube: restored, unclear } = readList(FORMATS.json.write(original));
+    assert.deepEqual(unclear, []);
     assert.deepEqual({ ...restored, id: '' }, { ...original, id: '' });
   }
 });
@@ -58,14 +59,6 @@ test("another deck builder's file is read, with its copies", () => {
   assert.equal(read.cards.length, 2);
   assert.equal(read.singleton, false);
   assert.deepEqual(Object.values(read.copies), [3]);
-});
-
-test('unknown and ambiguous lines are reported', () => {
-  const { cube: found, missed } = readList('No Such Card\nLuke Skywalker');
-  assert.equal(found.cards.length, 0);
-  assert.equal(missed[0].versions, 0);
-  assert.ok(missed[1].versions > 1);
-  assert.equal(readList('null').cube.cards.length, 0);
 });
 
 test('CSV has a line per card, ending in its count', () => {

@@ -3,7 +3,7 @@ import { dialogStore, type DialogState } from '../../state/dialog.ts';
 import { AccountDialog } from './account/AccountDialog.tsx';
 import { CardDetails } from './CardDetails.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
-import { ImportDialog } from './ImportDialog.tsx';
+import { ImportDialog } from './import/ImportDialog.tsx';
 import { LinkDialog } from './LinkDialog.tsx';
 import { Modal } from './Modal.tsx';
 import { NameDialog } from './NameDialog.tsx';
