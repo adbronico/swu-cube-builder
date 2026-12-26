@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cardsOf, sorter } from '../../logic/cards.ts';
-import { countOf, withCount } from '../../logic/cube.ts';
-import { editCube } from '../../state/store.ts';
+import { countOf } from '../../logic/cube.ts';
+import { openDialog } from '../../state/dialog.ts';
 import type { Card } from '../../types.ts';
 import { CardImage } from '../cards/CardImage.tsx';
 import { CubeCardLine } from './CubeCardLine.tsx';
@@ -16,7 +16,8 @@ const GROUPS: { name: string; includes: (card: Card) => boolean }[] = [
   { name: 'Leaders', includes: (card) => card.type === 'leader' },
   { name: 'Common bases', includes: (card) => card.kind === 'base' },
   { name: 'Rare bases', includes: (card) => card.kind === 'rareBase' },
-  { name: 'Units', includes: (card) => card.type === 'unit' },
+  { name: 'Ground units', includes: (card) => card.type === 'unit' && card.arena === 'ground' },
+  { name: 'Space units', includes: (card) => card.type === 'unit' && card.arena === 'space' },
   { name: 'Events', includes: (card) => card.type === 'event' },
   { name: 'Upgrades', includes: (card) => card.type === 'upgrade' },
 ];
@@ -27,7 +28,7 @@ interface Preview {
   lineTop: number;
 }
 
-/** Every card in the cube. Pointing at one shows its picture, and clicking it removes it, one copy at a time. */
+/** Every card in the cube. Pointing at one shows its picture, and clicking it opens its details. */
 export function CubeCards() {
   const { cube } = useCubeCards();
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -48,9 +49,9 @@ export function CubeCards() {
     list: cards.filter(includes).sort(sorter('aspect')),
   })).filter(({ list }) => list.length);
 
-  const removeOne = (card: Card) => {
+  const showDetails = (card: Card) => {
     setPreview(null);
-    editCube((current) => withCount(current, card.id, countOf(current, card.id) - 1));
+    openDialog({ kind: 'details', id: card.id });
   };
 
   return (
@@ -67,7 +68,7 @@ export function CubeCards() {
               card={card}
               count={countOf(cube, card.id)}
               onHover={(lineTop) => setPreview({ card, lineTop })}
-              onRemove={() => removeOne(card)}
+              onClick={() => showDetails(card)}
             />
           ))}
         </section>

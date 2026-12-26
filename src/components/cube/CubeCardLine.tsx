@@ -7,12 +7,11 @@ interface Props {
   count: number;
   /** Called with where the line is on the screen. */
   onHover: (top: number) => void;
-  onRemove: () => void;
+  onClick: () => void;
 }
 
 /** A line in the list of the cube's cards. */
-export function CubeCardLine({ card, count, onHover, onRemove }: Props) {
-  const hasSeveral = count > 1;
+export function CubeCardLine({ card, count, onHover, onClick }: Props) {
   const aspects = [...new Set(card.aspects)]; // some cards need the same aspect twice
   const onMouseEnter = (event: MouseEvent) => {
     onHover(event.currentTarget.getBoundingClientRect().top);
@@ -21,9 +20,10 @@ export function CubeCardLine({ card, count, onHover, onRemove }: Props) {
   return (
     <button
       className="line"
-      aria-label={hasSeveral ? `Remove one ${card.name}` : `Remove ${card.name}`}
-      title={`${card.name}: click to remove${hasSeveral ? ' one' : ''}`}
-      onClick={onRemove}
+      aria-label={
+        count > 1 ? `Details for ${card.name}, ${count} copies` : `Details for ${card.name}`
+      }
+      onClick={onClick}
       onMouseEnter={onMouseEnter}
     >
       <span className="cost">{card.type === 'base' ? '' : card.cost}</span>
@@ -33,8 +33,7 @@ export function CubeCardLine({ card, count, onHover, onRemove }: Props) {
         ))}
       </span>
       <span className="name">{card.name}</span>
-      {hasSeveral && <span className="count">×{count}</span>}
-      <span className="x">✕</span>
+      {count > 1 && <span className="count">×{count}</span>}
     </button>
   );
 }

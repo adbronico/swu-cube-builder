@@ -764,13 +764,6 @@ summary {
   color: var(--on);
   font-weight: 700;
 }
-.line .x {
-  opacity: 0;
-  color: var(--dim);
-}
-.line:hover .x {
-  opacity: 1;
-}
 .pips {
   display: flex;
   width: 20px;
