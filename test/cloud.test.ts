@@ -23,6 +23,7 @@ const cloud = await import('../src/state/cloud.ts');
 const { readLiveLink, shareLive, shareNotes, stopSharing } =
   await import('../src/state/live-links.ts');
 const { saveStatus } = await import('../src/state/save-status.ts');
+const { signOut } = await import('../src/state/account.ts');
 
 const sortedNames = (cubes: Pick<Cube, 'name'>[]) => cubes.map((cube) => cube.name).sort();
 
@@ -445,6 +446,23 @@ test('a share link that cannot be updated does not keep the cubes from being sav
   await cloud.saveToCloud();
   assert.deepEqual(account.sharedCube(id).cards, ['a', 'b']);
   assert.equal(cloud.cloudStore.get(), 'saved');
+});
+
+test('signing out waits if others can still see a shared cube that was deleted', async () => {
+  store.newCube('Shared');
+  store.editCube({ cards: ['a'] });
+  await signIn();
+  const { id } = store.openedCube();
+  await shareLive(id, false);
+  account.refusesShared = true;
+  store.deleteCube();
+  assert.equal(await signOut(), false);
+  assert.ok(account.shared.has(id));
+  assert.ok(cloud.getPoint()); // still signed in, so that it can be tried again
+
+  account.refusesShared = false;
+  await cloud.saveToCloud();
+  assert.ok(!account.shared.has(id));
 });
 
 test('notes can be taken out of a share link after another device saved the cube', async () => {

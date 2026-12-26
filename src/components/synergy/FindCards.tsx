@@ -18,7 +18,7 @@ interface Props {
   setTrait: (trait: string) => void;
 }
 
-/** Finds cards by trait or words. The cards that mention a trait come first, because they are what a group is for. */
+/** Finds cards by trait or words. A trait's likely payoffs come first, because they are what a group is for. */
 export function FindCards({ item, trait, setTrait }: Props) {
   const [traits] = useState(synergyTraits); // worked out once, because it searches every card
   const [text, setText] = useState('');
@@ -27,18 +27,18 @@ export function FindCards({ item, trait, setTrait }: Props) {
   const hasWords = finder(text);
   const isShown = (card: Card) => hasWords(card) && !(onlyMissing && item.cards.includes(card.id));
   const hasText = text.trim() !== '';
-  const { mentioning, others } = cardsForTrait(trait);
-  const found = mentioning.filter(isShown);
+  const { payoffs, others } = cardsForTrait(trait);
+  const found = payoffs.filter(isShown);
 
   return (
     <>
       <div className="synergy-search">
-        <p className="dim">(cards that mention the trait / cards that have it)</p>
+        <p className="dim">(likely payoffs / cards that have the trait)</p>
         {/* One trait at a time: picking one in either menu replaces the other. */}
         <div className="trait-menus">
           <TraitSelect
-            title="Traits cards mention"
-            traits={traits.mentioned}
+            title="Traits with payoffs"
+            traits={traits.rewarded}
             value={trait}
             onChange={setTrait}
           />
@@ -67,11 +67,15 @@ export function FindCards({ item, trait, setTrait }: Props) {
         <>
           <section className="shared-group">
             <h2 className="group">
-              <span>Mention {cap(trait)} in their text</span>
+              <span>Likely payoffs for {cap(trait)}</span>
               <span>{found.length}</span>
             </h2>
             {found.length > 0 ? (
               <>
+                <p className="dim">
+                  Guessed from their text, so some will not fit. Press a card to add it or take it
+                  out.
+                </p>
                 <AddAll item={item} list={found} />
                 <GroupGrid item={item} list={found} />
               </>

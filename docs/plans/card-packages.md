@@ -25,9 +25,9 @@ has, such as "Mandalorian 12 / 30". Press it to see only those cards. All other 
 Editors have a button **Edit groups** below the filter buttons. On that page you can:
 
 1. Make, name, describe, reorder and delete groups.
-2. **Find cards** by trait, by words, or both. A trait first gives the cards that mention it in their text, with an
-   **Add all**. Those are what a group is for: a search already finds the cards that only have the trait. They are
-   behind a button, in pages, with aspect filters. One menu has the traits that cards mention, and the other the rest.
+2. **Find cards** by trait, by words, or both. A trait first gives its likely payoffs, with an **Add all**. Those are
+   what a group is for: a search already finds the cards that only have the trait. They are behind a button, in pages,
+   with aspect filters. One menu has the traits that cards pay off, and the other the rest.
 3. Press a card to add it or take it out.
 4. **Undo** any step. Others see nothing until you press **Save for everyone**.
 
@@ -41,6 +41,9 @@ editor.
 
 ## Technical details
 
+- Payoffs are guessed from a card's text. It counts if it names the trait, but not if that is only in reminder text,
+  after "non-" or "without a", in where an upgrade can go, or as part of a longer trait. It cannot tell a card that
+  helps Vehicles from one that defeats them, so an editor has to look.
 - All groups are in one document, `site/synergy`, as JSON text. The largest it can be is 300,000 characters, or roughly
   10,000 card entries.
 - Everyone may read it. Only accounts with a document in `editors` may write it, and those can only be added in the

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { signOut } from '../../../state/account.ts';
+import { cloudStore } from '../../../state/cloud.ts';
 import { closeDialog } from '../../../state/dialog.ts';
 import { toast } from '../../../state/toast.ts';
 import { DialogActions } from '../DialogActions.tsx';
@@ -8,6 +9,12 @@ import { DeleteAccount } from './DeleteAccount.tsx';
 import { WhatIsStored } from './WhatIsStored.tsx';
 import { useTask } from './useTask.ts';
 
+const UNSAVED =
+  'Your latest changes could not be saved to your account. If you sign out now, they are lost.';
+const LINKS_BEHIND =
+  'Your cubes are saved, but your share links could not be updated. If you sign out now, others may still see an older version, or a cube you deleted, until you sign in again.';
+
+/** Who is signed in, with buttons to sign out and to delete the account. */
 export function SignedIn({ email }: { email: string }) {
   const { isBusy, problem, setProblem, run } = useTask();
   const [isDeleting, setIsDeleting] = useState(false);
@@ -22,9 +29,7 @@ export function SignedIn({ email }: { email: string }) {
         return;
       }
       setSaveFailed(true);
-      setProblem(
-        'Your latest changes could not be saved to your account. If you sign out now, they are lost.',
-      );
+      setProblem(cloudStore.get() === 'linksBehind' ? LINKS_BEHIND : UNSAVED);
     });
 
   if (isDeleting) {

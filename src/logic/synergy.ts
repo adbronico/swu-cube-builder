@@ -63,45 +63,60 @@ export function moveGroup(groups: SynergyGroup[], id: string, step: -1 | 1): Syn
 }
 
 // ---------- finding ----------
-/**
- * The cards that mention a trait in their text, which are the ones that make it worth playing, and the others that have
- * it. A card that has the trait and mentions it too is among the first.
- */
-export function cardsForTrait(trait: string): { mentioning: Card[]; others: Card[] } {
-  const mentioning = cards.filter((card) => mentions(card.rules, trait));
-  const others = cards.filter(
-    (card) => card.traits.includes(trait) && !mentions(card.rules, trait),
+/** Wording that names a trait without making it worth playing more cards with it. */
+const IN_PASSING = [
+  /\([^)]*\)/g, // reminder text, such as how Piloting works
+  /\bwithout an? [^.\n]*/g,
+  /\battach\b[^.\n]*? to an? [^.\n]*/g, // where an upgrade can go
+  /\bas an upgrade (to|on) an? [^.\n]*/g,
+];
+
+/** Whether a card's text gives a reason to play a trait. This is a guess from the wording, for an editor to check. */
+function paysOff(card: Card, trait: string): boolean {
+  if (!mentions(card.rules, trait)) {
+    return false; // most cards, so the slower part below is only for a few
+  }
+  const longerTraits = TRAITS.filter((other) => other !== trait && mentions(other, trait)); // such as Bounty Hunter
+  const text = [...IN_PASSING, ...longerTraits].reduce<string>(
+    (rest, passing) => rest.replaceAll(passing, ' '),
+    card.rules,
   );
-  return { mentioning, others };
+  return mentions(text, trait);
+}
+
+/** The cards that are likely to pay off a trait, whether they have it or not, and the others that have it. */
+export function cardsForTrait(trait: string): { payoffs: Card[]; others: Card[] } {
+  const payoffs = cards.filter((card) => paysOff(card, trait));
+  const others = cards.filter((card) => card.traits.includes(trait) && !payoffs.includes(card));
+  return { payoffs, others };
 }
 
 export interface TraitCount {
   trait: string;
-  /** How many cards mention it in their text. */
-  mentioning: number;
-  /** How many cards have it, whether they mention it or not. */
+  /** How many cards are likely to pay it off. */
+  payoffs: number;
+  /** How many cards have it, whether they pay it off or not. */
   having: number;
 }
 
 /**
- * The traits to make groups from. Those that some card mentions are apart, because only they have cards that reward
- * playing them together. Left out are traits that only one card or only bases have, such as most planets, unless a card
- * mentions them.
+ * The traits to make groups from. Those that some card pays off are apart, because only they reward playing their cards
+ * together. Left out are traits that only one card or only bases have, such as most planets, unless a card pays them off.
  */
-export function synergyTraits(): { mentioned: TraitCount[]; others: TraitCount[] } {
-  const mentioned: TraitCount[] = [];
-  const unmentioned: TraitCount[] = [];
+export function synergyTraits(): { rewarded: TraitCount[]; others: TraitCount[] } {
+  const rewarded: TraitCount[] = [];
+  const unrewarded: TraitCount[] = [];
   for (const trait of TRAITS) {
-    const { mentioning } = cardsForTrait(trait);
+    const { payoffs } = cardsForTrait(trait);
     const having = cards.filter((card) => card.traits.includes(trait));
-    const counts = { trait, mentioning: mentioning.length, having: having.length };
-    if (mentioning.length) {
-      mentioned.push(counts);
+    const counts = { trait, payoffs: payoffs.length, having: having.length };
+    if (payoffs.length) {
+      rewarded.push(counts);
     } else if (having.length > 1 && having.some((card) => card.type !== 'base')) {
-      unmentioned.push(counts);
+      unrewarded.push(counts);
     }
   }
-  return { mentioned, others: unmentioned };
+  return { rewarded, others: unrewarded };
 }
 
 /** How many of a group's cards a cube has, out of those that are out. */

@@ -2,6 +2,7 @@
 import { newPoint } from '../logic/cloud.ts';
 import {
   POINT_KEY,
+  cloudStore,
   forgetPoint,
   getPoint,
   saveToCloud,
@@ -88,9 +89,13 @@ export const signIn = async () => {
   await (await loadFirebase()).signIn();
 };
 
-/** Takes the cubes out of this browser, as they are in the account. Gives false, and does nothing, if not all are saved there. */
+/**
+ * Takes the cubes out of this browser, as they are in the account. Gives false, and does nothing, if not all are saved
+ * there, or if others may still see an older version of a shared cube. Nothing would remember to update that.
+ */
 export async function signOut(evenIfUnsaved = false): Promise<boolean> {
-  if (!(await saveToCloud()) && !evenIfUnsaved) {
+  const isDone = (await saveToCloud()) && cloudStore.get() !== 'linksBehind';
+  if (!isDone && !evenIfUnsaved) {
     return false;
   }
   const { signOut: leave } = await loadFirebase();

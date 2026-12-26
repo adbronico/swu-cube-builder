@@ -46,31 +46,45 @@ test('two groups show the cards of both, and a group that was deleted hides noth
   assert.ok(shown(open, []).length > 1000);
 });
 
-test('a trait finds the cards that mention it, and apart from those the others that have it', () => {
-  const { mentioning, others } = cardsForTrait('mandalorian');
-  assert.ok(mentioning.some((card) => card.title === 'Foundling Rescue')); // creates such a token
-  assert.ok(mentioning.some((card) => card.traits.includes('mandalorian'))); // helps the others
+test('a trait finds its likely payoffs, and apart from those the others that have it', () => {
+  const { payoffs, others } = cardsForTrait('mandalorian');
+  assert.ok(payoffs.some((card) => card.title === 'Foundling Rescue')); // creates such a token
+  assert.ok(payoffs.some((card) => card.traits.includes('mandalorian'))); // helps the others
   assert.ok(others.length > 0 && others.every((card) => card.traits.includes('mandalorian')));
-  assert.ok(!mentioning.some((card) => others.includes(card)));
+  assert.ok(!payoffs.some((card) => others.includes(card)));
   const all = cards.filter((card) => card.traits.includes('mandalorian'));
-  assert.ok(all.every((card) => mentioning.includes(card) || others.includes(card)));
+  assert.ok(all.every((card) => payoffs.includes(card) || others.includes(card)));
 });
 
-test('traits that cards mention are apart from the others, and most planets are left out', () => {
-  const { mentioned, others } = synergyTraits();
+test('a card that only names a trait in passing is not suggested as a payoff', () => {
+  const isPayoff = (title: string, trait: string) =>
+    cardsForTrait(trait).payoffs.some((card) => card.title === title);
+  assert.ok(isPayoff('Punch It', 'vehicle')); // attacks with one
+  assert.ok(!isPayoff('Jedi Lightsaber', 'vehicle')); // attaches to a non-Vehicle unit
+  assert.ok(!isPayoff('Bacta Tank', 'vehicle')); // the same with another kind of hyphen
+  assert.ok(!isPayoff('Dorsal Turret', 'vehicle')); // attaches to one
+  assert.ok(!isPayoff('Interceptor Ace', 'vehicle')); // has Piloting, which is explained in brackets
+  assert.ok(isPayoff('Corvus', 'pilot')); // takes a Pilot on board
+  assert.ok(!isPayoff('Commandeer', 'pilot')); // needs a unit without one
+  assert.ok(isPayoff('Bounty Posting', 'bounty'));
+  assert.ok(!isPayoff('Bounty Guild Initiate', 'bounty')); // is about Bounty Hunters
+});
+
+test('traits that cards pay off are apart from the others, and most planets are left out', () => {
+  const { rewarded, others } = synergyTraits();
   const names = (list: { trait: string }[]) => list.map(({ trait }) => trait);
-  // Resistance is only mentioned by cards that have it themselves. Endor is only on bases.
+  // Resistance is only rewarded by cards that have it themselves. Endor is only on bases.
   for (const trait of ['mandalorian', 'resistance', 'endor', 'naboo']) {
-    assert.ok(names(mentioned).includes(trait), trait);
+    assert.ok(names(rewarded).includes(trait), trait);
   }
   assert.ok(names(others).includes('supply'));
-  assert.ok(!names([...mentioned, ...others]).includes('coruscant'));
-  assert.equal(new Set(names([...mentioned, ...others])).size, mentioned.length + others.length);
-  assert.ok(others.every(({ mentioning, having }) => mentioning === 0 && having > 1));
-  // A card that has the trait and mentions it counts for both numbers.
-  const counts = mentioned.find(({ trait }) => trait === 'mandalorian')!;
-  const { mentioning, others: rest } = cardsForTrait('mandalorian');
-  assert.equal(counts.mentioning, mentioning.length);
+  assert.ok(!names([...rewarded, ...others]).includes('coruscant'));
+  assert.equal(new Set(names([...rewarded, ...others])).size, rewarded.length + others.length);
+  assert.ok(others.every(({ payoffs, having }) => payoffs === 0 && having > 1));
+  // A card that has the trait and pays it off counts for both numbers.
+  const counts = rewarded.find(({ trait }) => trait === 'mandalorian')!;
+  const { payoffs, others: rest } = cardsForTrait('mandalorian');
+  assert.equal(counts.payoffs, payoffs.length);
   assert.ok(counts.having > rest.length);
 });
 

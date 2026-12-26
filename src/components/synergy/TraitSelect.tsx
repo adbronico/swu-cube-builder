@@ -12,7 +12,10 @@ interface Props {
   onChange: (trait: string) => void;
 }
 
-/** A menu of traits, with how many cards mention and have each. The browser's own menus cannot line up the counts on the right. */
+/**
+ * A menu of traits, with how many cards pay off and have each. The browser's own menus cannot line up the counts on the
+ * right.
+ */
 export function TraitSelect({ title, traits, value, onChange }: Props) {
   const id = useId();
   const options: (Partial<TraitCount> & { trait: string })[] = [{ trait: '' }, ...traits];
@@ -80,7 +83,7 @@ export function TraitSelect({ title, traits, value, onChange }: Props) {
           hidden={!isOpen}
           onMouseDown={(event) => event.preventDefault()}
         >
-          {options.map(({ trait, mentioning, having }, index) => (
+          {options.map(({ trait, payoffs, having }, index) => (
             <button
               key={trait}
               id={`${id}${index}`}
@@ -89,13 +92,13 @@ export function TraitSelect({ title, traits, value, onChange }: Props) {
               tabIndex={-1} // the arrow keys lead here instead
               aria-selected={index === picked}
               aria-label={
-                trait ? `${cap(trait)}, ${mentioning} mention it, ${having} have it` : undefined
+                trait ? `${cap(trait)}, ${payoffs} likely payoffs, ${having} have it` : undefined
               }
               className={index === active ? 'active' : undefined}
               onClick={() => pick(index)}
             >
               <span>{cap(trait) || 'Any'}</span>
-              <span>{trait && `(${mentioning} / ${having})`}</span>
+              <span>{trait && `(${payoffs} / ${having})`}</span>
             </button>
           ))}
         </div>
