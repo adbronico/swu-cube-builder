@@ -32,7 +32,7 @@ export const VIEW_KEYS = Object.keys(VIEWS) as ViewKey[];
 
 /** The filter buttons, by group. Within a group, any number can be on. */
 export type PickGroup =
-  'set' | 'show' | 'aspect' | 'outside' | 'mode' | 'cost' | 'rarity' | 'synergy' | 'keyCards';
+  'set' | 'show' | 'aspect' | 'outside' | 'mode' | 'cost' | 'rarity' | 'synergy';
 type Picks = Record<PickGroup, ReadonlySet<string>>;
 /** Groups where only one button can be on. */
 const SINGLE: PickGroup[] = ['show', 'mode'];
@@ -63,7 +63,6 @@ const startPicks: Picks = {
   cost: none,
   rarity: none,
   synergy: none,
-  keyCards: none,
 };
 export const NO_FILTERS: Filters = {
   view: 'ground',
@@ -248,7 +247,8 @@ export function dropOverrides(filters: Filters, aspects: string[]): Filters {
 }
 
 // ---------- matching ----------
-function aspectsMatch(card: Card, filters: Filters): boolean {
+/** Whether a card has the aspects that were picked. */
+export function aspectsMatch(card: Card, filters: Filters): boolean {
   const { picks } = filters;
   const picked = picks.aspect;
   if (!picked.size) {
@@ -293,11 +293,7 @@ export function finder(text: string): (card: Card) => boolean {
 export function matcher(filters: Filters, source: Source): (card: Card) => boolean {
   const { picks, slot, text, trait, keyword } = filters;
   const hasWords = finder(text);
-  const isInGroup = synergyMatcher(
-    source.synergyGroups ?? [],
-    picks.synergy,
-    picks.keyCards.has('only'),
-  );
+  const isInGroup = synergyMatcher(source.synergyGroups ?? [], picks.synergy);
   const passes = (pick: ReadonlySet<string>, value: string) => !pick.size || pick.has(value);
 
   return (card) =>

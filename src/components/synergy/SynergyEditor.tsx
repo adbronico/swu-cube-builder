@@ -22,7 +22,7 @@ export function SynergyEditor({ draft }: { draft: SynergyDraft }) {
   const [isAdding, setIsAdding] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [problem, setProblem] = useState('');
-  // Chosen here, because both lists of cards use it.
+  // Kept here, so that it is still chosen after someone looked at the cards in the group.
   const [trait, setTrait] = useState('');
   const open = groups.find((item) => item.id === openId) ?? groups[0];
   const unsaved = isUnsaved(draft);
@@ -82,7 +82,7 @@ export function SynergyEditor({ draft }: { draft: SynergyDraft }) {
           {isAdding ? (
             <FindCards item={open} trait={trait} setTrait={setTrait} />
           ) : (
-            <GroupCards item={open} trait={trait} />
+            <GroupCards item={open} />
           )}
         </>
       ) : (

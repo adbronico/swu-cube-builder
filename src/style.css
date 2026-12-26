@@ -904,7 +904,6 @@ main.shared {
 }
 
 /* ---------- synergy groups ---------- */
-.key-filter,
 .about-group {
   margin-top: 6px;
 }
@@ -918,29 +917,92 @@ main.shared {
   max-width: 420px;
   margin-bottom: 12px;
 }
+.trait-menus {
+  display: grid;
+  gap: 14px;
+}
+.trait-select {
+  position: relative;
+}
+.trait-select > button {
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trait-select > button::after {
+  float: right;
+  color: var(--dim);
+  content: '▾';
+}
+.trait-select > div {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 340px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px #000a;
+}
+.trait-select [role='option'] {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+}
+.trait-select [role='option'] > span:last-child {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.trait-select [role='option'][aria-selected='true'] {
+  font-weight: 600;
+}
+.trait-select [role='option'].active,
+.trait-select [role='option']:hover {
+  background: var(--on);
+  color: var(--on-text);
+}
+.trait-select [role='option']:is(.active, :hover) > span:last-child {
+  color: inherit;
+}
 .synergy-search input[type='search'] {
-  margin-top: 8px;
+  margin-top: 14px;
 }
 .synergy-grid {
   margin-top: 12px;
 }
-.tile .key-card {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 18px;
-  line-height: 1;
+.other-cards {
+  margin-top: 24px;
 }
-.tile .key-card[aria-pressed='true'] {
-  background: var(--on);
-  border-color: var(--on);
-  color: var(--on-text);
+.other-cards .chips {
+  margin-top: 14px;
 }
-
+.browse-cards {
+  min-height: 100vh; /* or the page would jump up when an aspect leaves only a few cards */
+}
+.card-pages {
+  scroll-margin-top: 90px; /* the bar covers that much */
+}
+.card-pages > nav {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+}
 /* ---------- over the page ---------- */
 #preview {
   position: fixed;

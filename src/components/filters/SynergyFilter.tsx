@@ -50,18 +50,6 @@ export function SynergyFilter({ filters, setFilters }: Props) {
         })}
       </ButtonGroup>
       {open.map((item) => item.about && <AboutGroup key={item.id} text={item.about} />)}
-      {groups.length > 0 && (
-        <div className="chips key-filter">
-          <Toggle
-            on={filters.picks.keyCards.has('only')}
-            disabled={!open.length}
-            title="Only the cards that make the group worth playing"
-            onClick={() => setFilters((old) => togglePick(old, 'keyCards', 'only'))}
-          >
-            Key cards only
-          </Toggle>
-        </div>
-      )}
       {isEditor && (
         <button className="full" onClick={openSynergyEditor}>
           Edit groups{hasUnsaved && ' (not saved yet)'}

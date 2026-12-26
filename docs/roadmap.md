@@ -2,7 +2,7 @@
 
 Suggested features and requests. Nothing here is promised or in a fixed order.
 
-## Synergy groups (built, not live yet)
+## Synergy groups (built)
 
 Ready-made filters for cards that work well together, such as Rebel, Mandalorian or Republic synergy.
 
@@ -23,7 +23,7 @@ Upload your own cards and use them in a cube.
 
 [Plan](plans/custom-cards.md)
 
-## Viewing a shared cube (built, not live yet)
+## Viewing a shared cube (built)
 
 Let someone look through a cube you share, with its card pictures, without adding a copy to their own cubes first.
 

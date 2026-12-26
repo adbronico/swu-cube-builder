@@ -1,6 +1,6 @@
 # Plan: synergy groups
 
-Status: built on 26 December 2026, not live yet. This idea was called "card packages" at first.
+Status: built on 26 December 2026. This idea was called "card packages" at first.
 
 ## In short
 
@@ -13,9 +13,8 @@ on a page with tools that do the tedious part. The groups are saved in the datab
 ## What everyone sees
 
 The filters have a new part, **Synergy groups**, just above Trait. Each button says how many of its cards the open cube
-has, such as "Mandalorian 12 / 92". Press it to see only those cards. All other filters still work with it.
+has, such as "Mandalorian 12 / 30". Press it to see only those cards. All other filters still work with it.
 
-- **Key cards only** narrows the list to the cards that make the group worth playing.
 - A group's description appears below the buttons once it is on.
 - A card's details say which groups it is part of.
 - The cube's own alignment and aspects still limit the list, as always.
@@ -26,12 +25,11 @@ has, such as "Mandalorian 12 / 92". Press it to see only those cards. All other 
 Editors have a button **Edit groups** below the filter buttons. On that page you can:
 
 1. Make, name, describe, reorder and delete groups.
-2. **Find cards** by trait, by words, or both. Choosing a trait gives two lists: the cards that have the trait, and the
-   cards that mention it in their text. Each list has its own **Add all**.
+2. **Find cards** by trait, by words, or both. A trait first gives the cards that mention it in their text, with an
+   **Add all**. Those are what a group is for: a search already finds the cards that only have the trait. They are
+   behind a button, in pages, with aspect filters. One menu has the traits that cards mention, and the other the rest.
 3. Press a card to add it or take it out.
-4. Under **In this group**, star the key cards. After choosing a trait, one button marks all cards in the group that
-   mention it.
-5. **Undo** any step. Others see nothing until you press **Save for everyone**.
+4. **Undo** any step. Others see nothing until you press **Save for everyone**.
 
 **After a new set:** choose the trait again and tick **Hide cards that are in the group already**. What is left is what
 is new.

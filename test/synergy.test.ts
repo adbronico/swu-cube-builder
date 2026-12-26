@@ -8,10 +8,9 @@ import { freshCube } from '../src/logic/merge.ts';
 import {
   cardsForTrait,
   cleanGroups,
-  likelyKeyCards,
   moveGroup,
   newGroup,
-  toggleKeyCard,
+  synergyTraits,
   withCards,
   withoutCard,
 } from '../src/logic/synergy.ts';
@@ -29,18 +28,15 @@ const item = {
   id: 'one',
   name: 'One',
   cards: units.slice(0, 4),
-  keyCards: [units[0]],
 };
 const cube = { ...freshCube('Test'), alignment: 'both' as const };
 const shown = (filters: Filters, groups = [item]) =>
   idsOf(makeList(filters, { cube, removal: {}, synergyGroups: groups }).shown);
 
-test('a group shows its own cards, or only its key cards, until the filters are cleared', () => {
+test('a group shows its own cards until the filters are cleared', () => {
   const open = togglePick({ ...NO_FILTERS, view: 'all' }, 'synergy', 'one');
   assert.deepEqual(shown(open), item.cards.toSorted());
-  const onlyKey = togglePick(open, 'keyCards', 'only');
-  assert.deepEqual(shown(onlyKey), item.keyCards);
-  assert.ok(shown(clearFilters(onlyKey)).length > 1000);
+  assert.ok(shown(clearFilters(open)).length > 1000);
 });
 
 test('two groups show the cards of both, and a group that was deleted hides nothing', () => {
@@ -50,27 +46,38 @@ test('two groups show the cards of both, and a group that was deleted hides noth
   assert.ok(shown(open, []).length > 1000);
 });
 
-test('a trait finds the cards that have it, and apart from those the cards that mention it', () => {
-  const { having, mentioning } = cardsForTrait('mandalorian');
-  assert.ok(having.every((card) => card.traits.includes('mandalorian')));
-  assert.equal(having.length, cards.filter((card) => card.traits.includes('mandalorian')).length);
+test('a trait finds the cards that mention it, and apart from those the others that have it', () => {
+  const { mentioning, others } = cardsForTrait('mandalorian');
   assert.ok(mentioning.some((card) => card.title === 'Foundling Rescue')); // creates such a token
-  assert.ok(!mentioning.some((card) => having.includes(card)));
+  assert.ok(mentioning.some((card) => card.traits.includes('mandalorian'))); // helps the others
+  assert.ok(others.length > 0 && others.every((card) => card.traits.includes('mandalorian')));
+  assert.ok(!mentioning.some((card) => others.includes(card)));
+  const all = cards.filter((card) => card.traits.includes('mandalorian'));
+  assert.ok(all.every((card) => mentioning.includes(card) || others.includes(card)));
 });
 
-test('the suggested key cards are in the group, and are not marked yet', () => {
-  const { having, mentioning } = cardsForTrait('mandalorian');
-  const full = withCards(newGroup(), idsOf(having));
-  const likely = likelyKeyCards(full, 'mandalorian');
-  assert.ok(likely.length > 0 && likely.every((id) => full.cards.includes(id)));
-  assert.ok(!likely.includes(mentioning[0].id));
-  assert.ok(!likelyKeyCards(toggleKeyCard(full, likely[0]), 'mandalorian').includes(likely[0]));
+test('traits that cards mention are apart from the others, and most planets are left out', () => {
+  const { mentioned, others } = synergyTraits();
+  const names = (list: { trait: string }[]) => list.map(({ trait }) => trait);
+  // Resistance is only mentioned by cards that have it themselves. Endor is only on bases.
+  for (const trait of ['mandalorian', 'resistance', 'endor', 'naboo']) {
+    assert.ok(names(mentioned).includes(trait), trait);
+  }
+  assert.ok(names(others).includes('supply'));
+  assert.ok(!names([...mentioned, ...others]).includes('coruscant'));
+  assert.equal(new Set(names([...mentioned, ...others])).size, mentioned.length + others.length);
+  assert.ok(others.every(({ mentioning, having }) => mentioning === 0 && having > 1));
+  // A card that has the trait and mentions it counts for both numbers.
+  const counts = mentioned.find(({ trait }) => trait === 'mandalorian')!;
+  const { mentioning, others: rest } = cardsForTrait('mandalorian');
+  assert.equal(counts.mentioning, mentioning.length);
+  assert.ok(counts.having > rest.length);
 });
 
-test('a card that is taken out is no longer a key card', () => {
-  const without = withoutCard(item, units[0]);
-  assert.deepEqual(without.keyCards, []);
-  assert.deepEqual(toggleKeyCard(without, units[0]).keyCards, []);
+test('a card can be added once and taken out again', () => {
+  const twice = withCards(withCards(item, [units[5]]), [units[5]]);
+  assert.deepEqual(twice.cards, [...item.cards, units[5]]);
+  assert.deepEqual(withoutCard(twice, units[5]), item);
 });
 
 test('a group stays in the list when it cannot move further', () => {
@@ -86,13 +93,8 @@ test('damaged groups are cleaned, and cards from a newer version of the page are
   assert.deepEqual(cleanGroups('nonsense'), []);
   assert.deepEqual(cleanGroups([null, 5, { name: 'No id' }]), []);
   const [cleaned] = cleanGroups([{ id: 'x', cards: ['new-card', 5], keyCards: ['other'] }]);
-  assert.deepEqual(cleaned, {
-    id: 'x',
-    name: 'Group',
-    about: '',
-    cards: ['new-card'],
-    keyCards: [],
-  });
+  // Groups saved in the first version of the editor still list key cards, which do not exist anymore.
+  assert.deepEqual(cleaned, { id: 'x', name: 'Group', about: '', cards: ['new-card'] });
 });
 
 beforeEach(() => {
