@@ -46,7 +46,7 @@ export function CubeCards() {
   const countAll = (list: Card[]) => list.reduce((sum, card) => sum + countOf(cube, card.id), 0);
   const groups = GROUPS.map(({ name, includes }) => ({
     name,
-    list: cards.filter(includes).sort(sorter('aspect')),
+    list: cards.filter(includes).sort(sorter('cost')),
   })).filter(({ list }) => list.length);
 
   const showDetails = (card: Card) => {
