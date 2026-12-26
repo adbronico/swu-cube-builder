@@ -31,6 +31,7 @@ import {
 import { SETTINGS, type CloudChange, type CloudDoc } from '../logic/cloud.ts';
 import type { SharedChanges, SharedDoc } from '../logic/live-links.ts';
 import type { CloudDrive } from './cloud.ts';
+import type { PublicDoc } from './public-docs.ts';
 
 /** A save can appear a little later than its time says, so each read looks back further than it has to. */
 const LOOK_BACK_MS = 60_000;
@@ -170,4 +171,24 @@ async function writeShared(uid: string, { write, remove }: SharedChanges): Promi
     batch.delete(doc(sharedOf(uid), id));
   }
   await batch.commit();
+}
+
+// ---------- the synergy groups ----------
+/** Whether someone may change the groups. Editors are added by hand, in the Firebase console. */
+export const isEditor = async (uid: string) =>
+  (await inTime(getDoc(doc(db, 'editors', uid)))).exists();
+
+/** Gives false, and saves nothing, if another device saved them first. */
+export function saveGroups({ rev, data }: PublicDoc): Promise<boolean> {
+  const ref = doc(db, 'site', 'synergy');
+  return inTime(
+    runTransaction(db, async (transaction) => {
+      const saved = await transaction.get(ref);
+      if ((saved.data()?.rev ?? 0) !== rev - 1) {
+        return false;
+      }
+      transaction.set(ref, { rev, data, updated: serverTimestamp() });
+      return true;
+    }),
+  );
 }

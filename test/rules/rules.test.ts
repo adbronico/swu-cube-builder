@@ -173,3 +173,41 @@ test('a shared cube only takes the expected fields, and never an older version',
   }
   await assertFails(setDoc(doc(ann, 'users/ann/shared/new'), shared(0)));
 });
+
+const SYNERGY = 'site/synergy';
+/** Makes someone an editor, as by hand in the Firebase console. */
+const addEditor = (uid: string) =>
+  env.withSecurityRulesDisabled((context) =>
+    setDoc(doc(context.firestore(), `editors/${uid}`), {}),
+  );
+
+test('everyone can read the synergy groups, but only an editor can change them', async () => {
+  await assertFails(setDoc(doc(ann, SYNERGY), settings()));
+  await addEditor('ann');
+  await assertSucceeds(setDoc(doc(ann, SYNERGY), settings()));
+  for (const db of [ann, bob, visitor]) {
+    await assertSucceeds(getDoc(doc(db, SYNERGY)));
+  }
+  for (const db of [bob, visitor]) {
+    await assertFails(setDoc(doc(db, SYNERGY), settings(2)));
+    await assertFails(updateDoc(doc(db, SYNERGY), { rev: 2, updated: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(db, SYNERGY)));
+  }
+  await assertFails(setDoc(doc(ann, SYNERGY), settings(1))); // an old copy
+  await assertFails(setDoc(doc(ann, SYNERGY), settings(2, { extra: 1 })));
+  await assertFails(setDoc(doc(ann, 'site/other'), settings()));
+});
+
+test('nobody can make themselves an editor, or see who is one', async () => {
+  await addEditor('ann');
+  await assertSucceeds(getDoc(doc(ann, 'editors/ann')));
+  await assertSucceeds(getDoc(doc(bob, 'editors/bob'))); // tells that they are not
+  for (const db of [ann, bob, visitor]) {
+    await assertFails(setDoc(doc(db, 'editors/bob'), {}));
+    await assertFails(getDocs(collection(db, 'editors')));
+    await assertFails(deleteDoc(doc(db, 'editors/ann')));
+  }
+  await assertFails(getDoc(doc(bob, 'editors/ann')));
+  // Being an editor gives nothing else.
+  await assertFails(getDoc(doc(ann, 'users/bob')));
+});

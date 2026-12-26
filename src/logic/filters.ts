@@ -2,12 +2,15 @@
 import type { Card, Cube, MainAspect, Side } from '../types.ts';
 import { MAIN, SIDE, cards, type Order } from './cards.ts';
 import { isOut, isPackCard, isRemoval, sidesOf } from './cube.ts';
-import { cap, fold } from './text.ts';
+import { synergyMatcher, type SynergyGroup } from './synergy.ts';
+import { cap, fold, mentions } from './text.ts';
 
-/** What the filters look at besides the cards: the open cube, and the corrections to which cards are removal. */
+/** What the filters look at besides the cards. */
 export interface Source {
   cube: Cube;
+  /** Corrections to which cards count as removal. */
   removal: Record<string, boolean>;
+  synergyGroups?: SynergyGroup[];
 }
 
 export type ViewKey =
@@ -28,7 +31,8 @@ export const VIEWS: Record<ViewKey, { label: string; test: (card: Card) => boole
 export const VIEW_KEYS = Object.keys(VIEWS) as ViewKey[];
 
 /** The filter buttons, by group. Within a group, any number can be on. */
-export type PickGroup = 'set' | 'show' | 'aspect' | 'outside' | 'mode' | 'cost' | 'rarity';
+export type PickGroup =
+  'set' | 'show' | 'aspect' | 'outside' | 'mode' | 'cost' | 'rarity' | 'synergy' | 'keyCards';
 type Picks = Record<PickGroup, ReadonlySet<string>>;
 /** Groups where only one button can be on. */
 const SINGLE: PickGroup[] = ['show', 'mode'];
@@ -58,6 +62,8 @@ const startPicks: Picks = {
   mode: new Set(['all']),
   cost: none,
   rarity: none,
+  synergy: none,
+  keyCards: none,
 };
 export const NO_FILTERS: Filters = {
   view: 'ground',
@@ -109,20 +115,6 @@ export function cycleAspect(filters: Filters, aspect: string): Filters {
 export const onAspect = (card: Card, mains: string[], side: string) =>
   card.aspects.every((aspect) => aspect === side || mains.includes(aspect));
 
-/** Kept, because each word is looked for in every card. */
-const patterns = new Map<string, RegExp>();
-
-/** Finds a whole word, or its plural. */
-function patternFor(word: string): RegExp {
-  let pattern = patterns.get(word);
-  if (!pattern) {
-    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // characters with a meaning of their own
-    pattern = new RegExp(`(^|[^a-z])${literal}s?(?![a-z])`);
-    patterns.set(word, pattern);
-  }
-  return pattern;
-}
-
 /** A card fits a pair's theme if it has or mentions the trait, keyword or word, and that pair could play it. */
 function fitsTheme(card: Card, theme: string, cube: Cube): boolean {
   const [first, second, side] = theme.split('|');
@@ -137,7 +129,7 @@ function fitsTheme(card: Card, theme: string, cube: Cube): boolean {
   if (isNamed) {
     return true;
   }
-  return patternFor(word).test(card.rules);
+  return mentions(card.rules, word);
 }
 
 /** Whether a card counts towards one of the counts in the cube panel. */
@@ -301,6 +293,11 @@ export function finder(text: string): (card: Card) => boolean {
 export function matcher(filters: Filters, source: Source): (card: Card) => boolean {
   const { picks, slot, text, trait, keyword } = filters;
   const hasWords = finder(text);
+  const isInGroup = synergyMatcher(
+    source.synergyGroups ?? [],
+    picks.synergy,
+    picks.keyCards.has('only'),
+  );
   const passes = (pick: ReadonlySet<string>, value: string) => !pick.size || pick.has(value);
 
   return (card) =>
@@ -309,6 +306,7 @@ export function matcher(filters: Filters, source: Source): (card: Card) => boole
     (!picks.set.size || card.printings.some((printing) => picks.set.has(printing.set))) &&
     (!trait || card.traits.includes(trait)) &&
     (!keyword || card.keywords.includes(keyword)) &&
+    isInGroup(card) &&
     aspectsMatch(card, filters) &&
     (!slot || inSlot(card, slot, source)) &&
     hasWords(card);

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { followCube, makeList } from '../logic/card-list.ts';
 import { NO_FILTERS, type Filters } from '../logic/filters.ts';
+import { useStore } from '../state/create-store.ts';
+import { synergyStore } from '../state/synergy.ts';
 import { cubeOf, useCubes } from '../state/store.ts';
 import { usePhone } from './usePhone.ts';
 
@@ -10,14 +12,20 @@ const PAGE_SIZE = { pc: 15, phone: 10 };
 export function useCardList() {
   const state = useCubes();
   const { removal } = state;
+  const synergyGroups = useStore(synergyStore);
   const cube = cubeOf(state);
   const pageSize = usePhone() ? PAGE_SIZE.phone : PAGE_SIZE.pc;
 
   // The list depends on what was in it before the cube changed, so it is state and not worked out on each render.
   // Setting state here makes React render again at once, before anything outdated is shown.
-  const [list, setList] = useState(() => makeList(NO_FILTERS, { cube, removal }));
-  if (list.source.cube !== cube || list.source.removal !== removal) {
-    setList(followCube(list, { cube, removal }, pageSize));
+  const [list, setList] = useState(() => makeList(NO_FILTERS, { cube, removal, synergyGroups }));
+  const { source } = list;
+  if (
+    source.cube !== cube ||
+    source.removal !== removal ||
+    source.synergyGroups !== synergyGroups
+  ) {
+    setList(followCube(list, { cube, removal, synergyGroups }, pageSize));
   }
 
   const page = Math.floor(list.at / pageSize);

@@ -1,14 +1,10 @@
-import { cards, updated } from '../../logic/cards.ts';
+import { KEYWORDS, TRAITS, cards, updated } from '../../logic/cards.ts';
 import { clearFilters, type Filters } from '../../logic/filters.ts';
+import { SynergyFilter } from './SynergyFilter.tsx';
 import { PickButtons } from './PickButtons.tsx';
 import { SourceLink } from './SourceLink.tsx';
 import { WordSelect } from './WordSelect.tsx';
 import { PICK_GROUPS, type SetFilters } from './pick-groups.ts';
-
-const wordsIn = (field: 'traits' | 'keywords') =>
-  [...new Set(cards.flatMap((card) => card[field]))].sort();
-const TRAITS = wordsIn('traits');
-const KEYWORDS = wordsIn('keywords');
 
 interface Props {
   filters: Filters;
@@ -25,6 +21,7 @@ export function FilterPanel({ filters, setFilters }: Props) {
       {PICK_GROUPS.map((group) => (
         <PickButtons key={group.group} {...group} filters={filters} setFilters={setFilters} />
       ))}
+      <SynergyFilter filters={filters} setFilters={setFilters} />
       <WordSelect
         title="Trait"
         words={TRAITS}

@@ -2,6 +2,7 @@
 import { fromSharedData, liveHash, toSharedDoc } from '../logic/live-links.ts';
 import type { Cube } from '../types.ts';
 import { currentDrive, getPoint } from './cloud.ts';
+import { readPublicDoc } from './public-docs.ts';
 
 function account() {
   const drive = currentDrive();
@@ -35,32 +36,11 @@ export const stopSharing = (cubeId: string) =>
 /** The part of the address that leads to one of this person's cubes. */
 export const liveHashOf = (cubeId: string) => liveHash(account().point.uid, cubeId);
 
-// ---------- for visitors ----------
-const TIMEOUT_MS = 20_000;
-
-/**
- * Reads someone's shared cube, or gives null if it is not shared. It asks the database directly, so that visitors do not
- * have to load all of Firebase.
- */
+/** Reads someone's shared cube, or gives null if it is not shared. */
 export async function readSharedCube(
   uid: string,
   cubeId: string,
 ): Promise<{ cube: Cube; missed: number } | null> {
-  const { projectId } = JSON.parse(import.meta.env.VITE_FIREBASE_CONFIG ?? '{}');
-  if (!projectId) {
-    throw new Error('This version of the page has no accounts');
-  }
-  const documents = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents`;
-  const response = await fetch(`${documents}/users/${uid}/shared/${encodeURIComponent(cubeId)}`, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    throw new Error(`The database answered ${response.status}`);
-  }
-  const document = await response.json();
-  return fromSharedData(String(document?.fields?.data?.stringValue));
+  const document = await readPublicDoc(`users/${uid}/shared/${encodeURIComponent(cubeId)}`);
+  return document && fromSharedData(document.data);
 }

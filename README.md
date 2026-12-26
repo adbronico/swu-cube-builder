@@ -5,6 +5,7 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 - Cubes are saved in your own browser. Sign in with Google to have them on all your devices. That is optional.
 - Cubes are singleton unless you switch that off, and then a card can have several copies.
 - A cube can have a description, and notes in Markdown for things like drafting instructions.
+- **Synergy groups** in the filters show cards that work well together. Editors of the site make them, on a page of their own.
 - **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment. **Preview** shows you the page that others see.
 - Leaders have a target that can be switched off. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
 
@@ -52,9 +53,9 @@ This needs two settings first:
 | `data/` | The cards: one JSON file per set, with one card per line. A card is in the file of the set it was first printed in |
 | `src/types.ts` | What a card and a cube are made of |
 | `src/logic/` | The rules: cards, filters, targets, changes to a cube, merging, import and export, share links. No React and no browser here, so all of it is easy to test |
-| `src/state/` | What the page remembers: the saved cubes, syncing at home (`sync.ts`) and with an account (`cloud.ts`), the cube from a share link (`shared-cube.ts`), links that follow a cube (`live-links.ts`), the open dialog, the message in the corner |
+| `src/state/` | What the page remembers: the saved cubes, syncing at home (`sync.ts`) and with an account (`cloud.ts`), what is shown instead of the builder, such as the cube from a share link (`view.ts`), links that follow a cube (`live-links.ts`), the synergy groups (`synergy.ts`), the open dialog, the message in the corner |
 | `src/hooks/` | What components do besides drawing: the card list and its pages, saving, undo by key, and turning pages by wheel, swipe or key (`page-turning/`) |
-| `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, `shared-cube/` is the page a share link opens, then `dialogs/`, and `shared/` for the building blocks used everywhere |
+| `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, `shared-cube/` is the page a share link opens, `synergy/` the page where editors make synergy groups, then `dialogs/`, and `shared/` for the building blocks used everywhere |
 | `src/style.css` | All the styles, for the PC and phone layouts |
 | `scripts/` | The home server, and the script that updates the cards |
 | `test/` | The tests |

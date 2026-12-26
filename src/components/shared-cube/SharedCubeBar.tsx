@@ -1,5 +1,5 @@
 import type { CardGroup } from '../../logic/card-groups.ts';
-import { leaveSharedCube, type SharedCube } from '../../state/shared-cube.ts';
+import { showBuilder, type SharedCube } from '../../state/view.ts';
 import { openShare, shareLink } from '../../state/sharing.ts';
 import { groupId } from './SharedCardGroup.tsx';
 
@@ -20,7 +20,7 @@ export function SharedCubeBar({ shared, groups, onAdd }: Props) {
   return (
     <header className="shared-bar">
       <div className="shared-actions">
-        <button onClick={leaveSharedCube}>My cubes</button>
+        <button onClick={showBuilder}>My cubes</button>
         <button onClick={share}>Share link</button>
         {!isPreview && (
           <button className="main-action" onClick={onAdd}>

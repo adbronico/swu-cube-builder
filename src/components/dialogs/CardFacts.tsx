@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { code } from '../../logic/cards.ts';
 import { cap } from '../../logic/text.ts';
+import { useStore } from '../../state/create-store.ts';
+import { synergyStore } from '../../state/synergy.ts';
 import type { Card } from '../../types.ts';
 import { CardImage } from '../cards/CardImage.tsx';
 import { statsOf } from '../cards/image-source.ts';
@@ -14,6 +16,7 @@ interface Props {
 
 /** A card's pictures, and what is printed on it. */
 export function CardFacts({ card, children }: Props) {
+  const groups = useStore(synergyStore).filter((item) => item.cards.includes(card.id));
   const facts = [
     cap(card.type),
     card.arena && cap(card.arena),
@@ -49,6 +52,9 @@ export function CardFacts({ card, children }: Props) {
           </p>
         ))}
         <p className="dim">{card.printings.map(code).join(', ')}</p>
+        {groups.length > 0 && (
+          <p className="dim">Part of: {groups.map((item) => item.name).join(', ')}</p>
+        )}
         {children}
       </div>
     </div>

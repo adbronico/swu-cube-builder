@@ -1,9 +1,9 @@
-import { leaveSharedCube, type SharedView } from '../../state/shared-cube.ts';
+import { showBuilder, type View } from '../../state/view.ts';
 import { ErrorBoundary } from '../shared/ErrorBoundary.tsx';
 import { SharedCubeView } from './SharedCubeView.tsx';
 
 interface Props {
-  view: SharedView;
+  view: Exclude<View, { status: 'synergy' }>;
   onAdd: () => void;
 }
 
@@ -27,7 +27,7 @@ function Message({ text }: { text: string }) {
   return (
     <main className="shared">
       <p role="status">{text}</p>
-      <button onClick={leaveSharedCube}>My cubes</button>
+      <button onClick={showBuilder}>My cubes</button>
     </main>
   );
 }

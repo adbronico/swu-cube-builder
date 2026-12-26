@@ -31,15 +31,15 @@ Object.assign(globalThis, {
 const store = await import('../src/state/store.ts');
 const { dialogStore, openDialog } = await import('../src/state/dialog.ts');
 const { toastStore } = await import('../src/state/toast.ts');
-const { addSharedCube, followAddress, leaveSharedCube, sharedViewStore } =
-  await import('../src/state/shared-cube.ts');
+const { addSharedCube, followAddress, showBuilder, viewStore } =
+  await import('../src/state/view.ts');
 
 /** What the account at the other end answers. */
 let answer: () => Promise<{ cube: Cube; missed: number } | null> = async () => null;
 followAddress(() => answer());
 /** The cube on screen, if there is one. */
 function shown() {
-  const view = sharedViewStore.get();
+  const view = viewStore.get();
   assert.ok(view?.status === 'ready');
   return view;
 }
@@ -59,9 +59,9 @@ test('looking at a shared cube changes nothing of your own, and undo stays as it
   open(link);
   assert.equal(shown().cube.name, 'Theirs');
   assert.equal(toastStore.get(), null); // no Undo button for a cube that is not on screen
-  leaveSharedCube();
+  showBuilder();
 
-  assert.equal(sharedViewStore.get(), null);
+  assert.equal(viewStore.get(), null);
   assert.equal(address.hash, '');
   assert.deepEqual(store.sharedData(), before);
   assert.equal(localStorage.getItem('swu-cube-builder'), stored);
@@ -87,7 +87,7 @@ test('adding a copy twice gives two separate cubes', () => {
 
 test('a damaged link leads to your own cubes, with a message', () => {
   open('#cube=abc');
-  assert.equal(sharedViewStore.get(), null);
+  assert.equal(viewStore.get(), null);
   assert.equal(address.hash, '');
   assert.match(toastStore.get()!.message, /damaged/);
 });
@@ -98,21 +98,21 @@ test('a link to an account shows what is there now, or says why it cannot', asyn
   const theirs = freshCube('Live', ['vanquish']);
   answer = async () => ({ cube: theirs, missed: 0 });
   open(live);
-  assert.equal(sharedViewStore.get()?.status, 'loading');
+  assert.equal(viewStore.get()?.status, 'loading');
   await settled();
   assert.equal(shown().cube.name, 'Live');
 
   answer = async () => null;
   open(live);
   await settled();
-  assert.equal(sharedViewStore.get()?.status, 'failed');
+  assert.equal(viewStore.get()?.status, 'failed');
 
   // An answer that comes after the visitor went on must not pull them back.
   answer = async () => ({ cube: theirs, missed: 0 });
   open(live);
-  leaveSharedCube();
+  showBuilder();
   await settled();
-  assert.equal(sharedViewStore.get(), null);
+  assert.equal(viewStore.get(), null);
 });
 
 test('a link to an account cannot be made to lead anywhere else', () => {

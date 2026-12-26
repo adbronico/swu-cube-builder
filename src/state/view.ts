@@ -1,4 +1,5 @@
-// The cube from a share link, while someone looks at it. It is kept apart from the visitor's own cubes in store.ts, so
+// What the page shows instead of the builder: a cube from a share link, or the synergy groups for an editor.
+// A shared cube is kept apart from the visitor's own cubes in store.ts, so
 // that saving, syncing and undo cannot touch it.
 import { fromLiveHash, isLiveHash } from '../logic/live-links.ts';
 import { newId } from '../logic/merge.ts';
@@ -11,6 +12,7 @@ import { addCube, openedCube } from './store.ts';
 import { clearUndoToast, toast } from './toast.ts';
 
 const PREVIEW = '#preview';
+const SYNERGY = '#synergy';
 
 export interface SharedCube {
   cube: Cube;
@@ -22,16 +24,17 @@ export interface SharedCube {
   source: 'snapshot' | 'live' | 'preview';
 }
 /** What is shown instead of the builder. The hash tells one visit from the next. */
-export type SharedView =
+export type View =
   | ({ status: 'ready' } & SharedCube)
+  | { status: 'synergy'; hash: string }
   | { status: 'loading'; hash: string }
   | { status: 'failed'; hash: string; message: string };
 /** Null while the visitor is with their own cubes. */
-export const sharedViewStore = createStore<SharedView | null>(null);
+export const viewStore = createStore<View | null>(null);
 
 const addressWithoutCube = () => location.pathname + location.search;
 
-function show(view: SharedView | null): void {
+function show(view: View | null): void {
   // A card's window belongs to the page it was opened from. Others stay, because someone may be typing in them.
   const kind = dialogStore.get()?.kind;
   if (kind === 'details' || kind === 'sharedDetails') {
@@ -40,7 +43,7 @@ function show(view: SharedView | null): void {
   if (view) {
     clearUndoToast(); // it would change a cube that is not on screen
   }
-  sharedViewStore.set(view);
+  viewStore.set(view);
 }
 
 function refuseLink(): void {
@@ -57,10 +60,10 @@ async function showLive(hash: string, read: ReadSharedCube): Promise<void> {
     refuseLink();
     return;
   }
-  const loading: SharedView = { status: 'loading', hash };
+  const loading: View = { status: 'loading', hash };
   show(loading);
 
-  let next: SharedView;
+  let next: View;
   try {
     const found = await read(link.uid, link.cubeId);
     next = found
@@ -71,7 +74,7 @@ async function showLive(hash: string, read: ReadSharedCube): Promise<void> {
     const message = 'This cube could not be loaded. Check your connection, or try again later.';
     next = { status: 'failed', hash, message };
   }
-  if (sharedViewStore.get() === loading) {
+  if (viewStore.get() === loading) {
     show(next); // unless the visitor has gone elsewhere meanwhile
   }
 }
@@ -81,6 +84,8 @@ function readAddress(read: ReadSharedCube): void {
   if (hash === PREVIEW) {
     const cube = { ...openedCube(), notes: '' };
     show({ status: 'ready', source: 'preview', hash, cube, missed: 0 });
+  } else if (hash === SYNERGY) {
+    show({ status: 'synergy', hash });
   } else if (isLiveHash(hash)) {
     void showLive(hash, read);
   } else if (isCubeHash(hash)) {
@@ -102,7 +107,7 @@ export function followAddress(read: ReadSharedCube = readSharedCube): void {
 }
 
 /** Goes to the visitor's own cubes. The Back button returns to the shared one. */
-export function leaveSharedCube(): void {
+export function showBuilder(): void {
   history.pushState(null, '', addressWithoutCube());
   show(null);
 }
@@ -111,10 +116,14 @@ export function leaveSharedCube(): void {
 export function addSharedCube({ cube }: SharedCube): void {
   // Each copy gets an id of its own, because someone can go back and add the same cube again.
   addCube({ ...cube, id: newId() }, `Added ${cube.name}`);
-  leaveSharedCube();
+  showBuilder();
 }
 
 /** Shows the open cube as others would see it. */
 export function previewCube(): void {
   location.hash = PREVIEW;
+}
+
+export function openSynergyEditor(): void {
+  location.hash = SYNERGY;
 }

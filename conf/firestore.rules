@@ -23,10 +23,23 @@ service cloud.firestore {
           && isNotOlder() && request.resource.data.withNotes is bool && cubeId.size() <= 100;
       }
     }
+    // The synergy groups, which everyone can use and only editors can change.
+    match /site/synergy {
+      allow get: if true;
+      allow create, update: if isEditor() && isNextSave() && hasOnly(['rev', 'data', 'updated']);
+    }
+    // Who is an editor: an empty document named after their account id. Nobody can add one from the page, only by hand in
+    // the Firebase console.
+    match /editors/{uid} {
+      allow get: if isUser(uid);
+    }
     // Anything not listed here is refused.
 
     function isUser(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+    function isEditor() {
+      return request.auth != null && exists(/databases/$(database)/documents/editors/$(request.auth.uid));
     }
     function hasOnly(fields) {
       return request.resource.data.keys().hasOnly(fields) && request.resource.data.keys().hasAll(fields);

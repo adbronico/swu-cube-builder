@@ -1,7 +1,7 @@
 import { useStore } from '../../state/create-store.ts';
 import { openDialog } from '../../state/dialog.ts';
 import { saveStatus } from '../../state/save-status.ts';
-import { previewCube } from '../../state/shared-cube.ts';
+import { previewCube } from '../../state/view.ts';
 import { download, openShare } from '../../state/sharing.ts';
 import {
   copyCube,

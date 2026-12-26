@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { useCardList } from '../hooks/useCardList.ts';
 import { useStore } from '../state/create-store.ts';
-import { addSharedCube, sharedViewStore } from '../state/shared-cube.ts';
+import { addSharedCube, viewStore } from '../state/view.ts';
 import { Builder, type Tab } from './Builder.tsx';
 import { Dialogs } from './dialogs/Dialogs.tsx';
+import { SynergyPage } from './synergy/SynergyPage.tsx';
 import { Toast } from './shared/Toast.tsx';
 import { SharedPage } from './shared-cube/SharedPage.tsx';
 
-/** The builder, or the cube from a share link while someone looks at it. */
+/** The builder, or whatever the address asks for instead. */
 export function App() {
-  const view = useStore(sharedViewStore);
+  const view = useStore(viewStore);
   // Kept here, so that the builder is as it was after someone looked at a cube.
   const [tab, setTab] = useState<Tab>('cards');
   const controls = useCardList();
@@ -23,10 +24,10 @@ export function App() {
 
   return (
     <>
-      {view ? (
+      {!view && <Builder controls={controls} tab={tab} setTab={setTab} />}
+      {view?.status === 'synergy' && <SynergyPage />}
+      {view && view.status !== 'synergy' && (
         <SharedPage key={view.hash} view={view} onAdd={addCopy} />
-      ) : (
-        <Builder controls={controls} tab={tab} setTab={setTab} />
       )}
       <Dialogs />
       <Toast />

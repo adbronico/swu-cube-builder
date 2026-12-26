@@ -115,6 +115,11 @@ export function followCube(old: CardList, source: Source, pageSize: number): Car
     return makeList(filters, source);
   }
 
+  // An editor changed the open groups, or they were just loaded.
+  if (filters.picks.synergy.size && old.source.synergyGroups !== source.synergyGroups) {
+    return remakeInPlace(old, source, pageSize);
+  }
+
   // Ruled-out cards were hidden, rare bases moved between the packs and the pool, or that was undone.
   if (!same(hiddenIn(before), hiddenIn(now)) || before.rareBases !== now.rareBases) {
     return remakeInPlace(old, source, pageSize);
