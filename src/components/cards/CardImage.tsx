@@ -7,10 +7,12 @@ interface Props {
   card: Card;
   /** Whether to show a leader's deployed side. */
   back?: boolean;
+  /** Whether to wait with loading until the picture comes near the screen, for a page with hundreds of them. */
+  lazy?: boolean;
 }
 
 /** A card's picture, or its text card if it has none. */
-export function CardImage({ card, back = false }: Props) {
+export function CardImage({ card, back = false, lazy = false }: Props) {
   const src = imageOf(card, back);
   const [failedSrc, setFailedSrc] = useState<string>();
   if (!src || src === failedSrc) {
@@ -25,6 +27,7 @@ export function CardImage({ card, back = false }: Props) {
       src={src}
       name={card.name}
       landscape={landscape}
+      lazy={lazy}
       onFail={() => setFailedSrc(src)}
     />
   );
@@ -43,10 +46,11 @@ interface PictureProps {
   src: string;
   name: string;
   landscape: boolean;
+  lazy: boolean;
   onFail: () => void;
 }
 
-function Picture({ src, name, landscape, onFail }: PictureProps) {
+function Picture({ src, name, landscape, lazy, onFail }: PictureProps) {
   const image = useRef<HTMLImageElement>(null);
   const [look, setLook] = useState('');
 
@@ -73,5 +77,15 @@ function Picture({ src, name, landscape, onFail }: PictureProps) {
     setLook(naturalHeight > naturalWidth ? 'ready turned' : 'ready');
   };
 
-  return <img ref={image} src={src} alt={name} className={look} onLoad={onLoad} onError={onFail} />;
+  return (
+    <img
+      ref={image}
+      loading={lazy ? 'lazy' : undefined} // before the address, or some browsers start loading at once
+      src={src}
+      alt={name}
+      className={look}
+      onLoad={onLoad}
+      onError={onFail}
+    />
+  );
 }

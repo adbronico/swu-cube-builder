@@ -10,6 +10,7 @@ import {
   type CloudDoc,
   type CloudPoint,
 } from '../logic/cloud.ts';
+import { sharedChanges, type SharedChanges, type SharedDoc } from '../logic/live-links.ts';
 import { clean, merge, same } from '../logic/merge.ts';
 import type { Cube } from '../types.ts';
 import { createStore } from './create-store.ts';
@@ -34,6 +35,12 @@ export interface CloudDrive {
   read: (since: number) => Promise<CloudDoc[]>;
   /** Saves all of it or nothing. Gives false if another device saved one of these in between. */
   write: (changes: CloudChange[]) => Promise<boolean>;
+  /** The copies of cubes that others can see. */
+  readShared: () => Promise<SharedDoc[]>;
+  /** Changes the copies that are still shared. The changes are worked out again if a copy changes meanwhile. */
+  updateShared: (changesFor: (copies: SharedDoc[]) => SharedChanges) => Promise<void>;
+  share: (copy: SharedDoc) => Promise<void>;
+  stopSharing: (cubeId: string) => Promise<void>;
 }
 
 // ---------- where this browser and the account last agreed ----------
@@ -61,6 +68,7 @@ export const forgetPoint = () => localStorage.removeItem(POINT_KEY);
 // ---------- syncing ----------
 /** The signed-in person's drive, or null. */
 let drive: CloudDrive | null = null;
+export const currentDrive = () => drive;
 
 /**
  * Takes what is new in the account and, if asked, saves what is new here. Gives up quietly if the person signs out
@@ -104,8 +112,32 @@ async function exchange(from: CloudDrive, save: boolean): Promise<void> {
   throw new Error('Other devices kept saving first');
 }
 
-/** None if nobody is signed in. */
-type CloudState = 'none' | 'saved' | 'unsaved' | 'saving';
+/** Remembers whether shared copies may be behind. It is stored, because the page can be closed before they are updated. */
+function markLinks(areLinksBehind: boolean): void {
+  const point = getPoint();
+  if (point) {
+    setPoint({ ...point, areLinksBehind });
+  }
+}
+
+/** Brings the shared copies up to date with the cubes in the account. If that fails, the cubes are still saved. */
+async function updateShared(from: CloudDrive): Promise<void> {
+  markLinks(true);
+  try {
+    await from.updateShared((copies) => {
+      const point = getPoint();
+      return drive === from && point ? sharedChanges(point, copies) : { write: [], remove: [] };
+    });
+    if (drive === from) {
+      markLinks(false);
+    }
+  } catch (error) {
+    console.warn('Updating shared cubes failed:', error);
+  }
+}
+
+/** None if nobody is signed in. With linksBehind, the cubes are saved, but share links may show an older version. */
+type CloudState = 'none' | 'saved' | 'linksBehind' | 'unsaved' | 'saving';
 export const cloudStore = createStore<CloudState>('none');
 
 /** The open cube as the account last had it, which is nothing if it was never saved there. */
@@ -134,7 +166,10 @@ function compare(): CloudState {
   if (!drive || !point) {
     return 'none';
   }
-  return changesTo(point, sharedData()).length ? 'unsaved' : 'saved';
+  if (changesTo(point, sharedData()).length) {
+    return 'unsaved';
+  }
+  return point.areLinksBehind ? 'linksBehind' : 'saved';
 }
 
 /** Shows whether everything is saved. */
@@ -143,6 +178,10 @@ function show(): void {
   cloudStore.set(state);
   if (state === 'saved') {
     saveStatus.set('Saved to your account.');
+  } else if (state === 'linksBehind') {
+    saveStatus.set(
+      'Saved to your account, but your share links may still show an older version. Press Save choices to try again.',
+    );
   } else if (state === 'unsaved') {
     saveStatus.set('You have changes that are not saved to your account yet.');
   }
@@ -183,13 +222,16 @@ async function run(): Promise<boolean> {
         saveStatus.set('Saving to your account…');
       }
       await exchange(from, save);
+      if (save && drive === from) {
+        await updateShared(from);
+      }
     } while (again && drive === from);
 
     if (drive !== from) {
       return false;
     }
     show();
-    return cloudStore.get() === 'saved';
+    return cloudStore.get() !== 'unsaved';
   } catch (error) {
     if (drive !== from) {
       return false;

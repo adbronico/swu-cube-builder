@@ -13,14 +13,44 @@ service cloud.firestore {
         allow create, update: if isUser(uid) && isNextSave() && hasOnly(['rev', 'data', 'updated', 'deleted'])
           && request.resource.data.deleted is bool && cubeId.size() <= 100;
       }
+
+      // Copies of the cubes that the person chose to share. Whoever has a link can read that one copy, without signing in.
+      // Only the person can list or change them.
+      match /shared/{cubeId} {
+        allow get: if true;
+        allow list, delete: if isUser(uid);
+        allow create, update: if isUser(uid) && hasOnly(['rev', 'data', 'withNotes', 'updated'])
+          && isNotOlder() && request.resource.data.withNotes is bool && cubeId.size() <= 100;
+      }
+    }
+    // The synergy groups, which everyone can use and only editors can change.
+    match /site/synergy {
+      allow get: if true;
+      allow create, update: if isEditor() && isNextSave() && hasOnly(['rev', 'data', 'updated']);
+    }
+    // Who is an editor: an empty document named after their account id. Nobody can add one from the page, only by hand in
+    // the Firebase console.
+    match /editors/{uid} {
+      allow get: if isUser(uid);
     }
     // Anything not listed here is refused.
 
     function isUser(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+    function isEditor() {
+      return request.auth != null && exists(/databases/$(database)/documents/editors/$(request.auth.uid));
+    }
     function hasOnly(fields) {
       return request.resource.data.keys().hasOnly(fields) && request.resource.data.keys().hasAll(fields);
+    }
+    // Shared copies have the number of the save they were made from. Two of them can come from the same one.
+    function isNotOlder() {
+      let last = resource == null ? 1 : resource.data.rev;
+      let next = request.resource.data;
+      return next.rev is int && next.rev >= last
+        && next.data is string && next.data.size() <= 300000
+        && next.updated == request.time;
     }
     // Each save has the next number, so that an old copy cannot overwrite a newer one.
     function isNextSave() {

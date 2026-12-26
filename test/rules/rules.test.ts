@@ -46,6 +46,15 @@ const settings = (rev = 1, change = {}) => ({
   ...change,
 });
 
+const SHARED = 'users/ann/shared/one';
+const shared = (rev = 1, change = {}) => ({
+  rev,
+  data: '{}',
+  withNotes: false,
+  updated: serverTimestamp(),
+  ...change,
+});
+
 beforeEach(async () => {
   await env.clearFirestore();
   await assertSucceeds(setDoc(doc(ann, CUBE), cube()));
@@ -120,4 +129,85 @@ test('only the expected fields, types and sizes are accepted', async () => {
   await assertFails(setDoc(doc(ann, `users/ann/cubes/${'x'.repeat(101)}`), cube()));
   await assertFails(setDoc(doc(ann, ANN), settings(2, { deleted: false })));
   await assertSucceeds(setDoc(doc(ann, CUBE), cube(2, { data: 'x'.repeat(300_000) })));
+});
+
+test('everyone can read a shared cube by its link, until its owner stops sharing it', async () => {
+  for (const db of [ann, bob, visitor]) {
+    await assertSucceeds(getDoc(doc(db, SHARED))); // not there yet, which the page must be able to tell
+  }
+  await assertSucceeds(setDoc(doc(ann, SHARED), shared()));
+  for (const db of [ann, bob, visitor]) {
+    await assertSucceeds(getDoc(doc(db, SHARED)));
+  }
+  await assertFails(getDoc(doc(visitor, CUBE))); // sharing the copy does not open the cube itself
+  await assertSucceeds(getDocs(collection(ann, 'users/ann/shared')));
+  await assertSucceeds(deleteDoc(doc(ann, SHARED)));
+});
+
+test('others cannot list, change, add or stop shared cubes', async () => {
+  await assertSucceeds(setDoc(doc(ann, SHARED), shared()));
+  for (const db of [bob, visitor]) {
+    await assertFails(getDocs(collection(db, 'users/ann/shared')));
+    await assertFails(getDocs(collectionGroup(db, 'shared')));
+    await assertFails(setDoc(doc(db, SHARED), shared(2)));
+    await assertFails(setDoc(doc(db, 'users/ann/shared/new'), shared()));
+    await assertFails(deleteDoc(doc(db, SHARED)));
+  }
+});
+
+test('a shared cube only takes the expected fields, and never an older version', async () => {
+  await assertSucceeds(setDoc(doc(ann, SHARED), shared(3)));
+  await assertSucceeds(setDoc(doc(ann, SHARED), shared(3, { withNotes: true })));
+  await assertSucceeds(setDoc(doc(ann, SHARED), shared(5)));
+  const wrong = [
+    { rev: 4 },
+    { rev: '6' },
+    { extra: 1 },
+    { data: 5 },
+    { data: 'x'.repeat(300_001) },
+    { withNotes: 'no' },
+    { updated: Timestamp.fromMillis(0) },
+  ];
+  for (const change of wrong) {
+    await assertFails(setDoc(doc(ann, SHARED), shared(6, change)));
+  }
+  await assertFails(setDoc(doc(ann, 'users/ann/shared/new'), shared(0)));
+});
+
+const SYNERGY = 'site/synergy';
+/** Makes someone an editor, as by hand in the Firebase console. */
+const addEditor = (uid: string) =>
+  env.withSecurityRulesDisabled((context) =>
+    setDoc(doc(context.firestore(), `editors/${uid}`), {}),
+  );
+
+test('everyone can read the synergy groups, but only an editor can change them', async () => {
+  await assertFails(setDoc(doc(ann, SYNERGY), settings()));
+  await addEditor('ann');
+  await assertSucceeds(setDoc(doc(ann, SYNERGY), settings()));
+  for (const db of [ann, bob, visitor]) {
+    await assertSucceeds(getDoc(doc(db, SYNERGY)));
+  }
+  for (const db of [bob, visitor]) {
+    await assertFails(setDoc(doc(db, SYNERGY), settings(2)));
+    await assertFails(updateDoc(doc(db, SYNERGY), { rev: 2, updated: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(db, SYNERGY)));
+  }
+  await assertFails(setDoc(doc(ann, SYNERGY), settings(1))); // an old copy
+  await assertFails(setDoc(doc(ann, SYNERGY), settings(2, { extra: 1 })));
+  await assertFails(setDoc(doc(ann, 'site/other'), settings()));
+});
+
+test('nobody can make themselves an editor, or see who is one', async () => {
+  await addEditor('ann');
+  await assertSucceeds(getDoc(doc(ann, 'editors/ann')));
+  await assertSucceeds(getDoc(doc(bob, 'editors/bob'))); // tells that they are not
+  for (const db of [ann, bob, visitor]) {
+    await assertFails(setDoc(doc(db, 'editors/bob'), {}));
+    await assertFails(getDocs(collection(db, 'editors')));
+    await assertFails(deleteDoc(doc(db, 'editors/ann')));
+  }
+  await assertFails(getDoc(doc(bob, 'editors/ann')));
+  // Being an editor gives nothing else.
+  await assertFails(getDoc(doc(ann, 'users/bob')));
 });

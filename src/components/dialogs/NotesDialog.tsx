@@ -95,7 +95,9 @@ export function NotesDialog() {
           onChange={(event) => setNotes(event.target.value)}
         />
       )}
-      <div className="hint">Share links include the description, but not the notes.</div>
+      <div className="hint">
+        Share links include the description. The notes are only shared if you choose so.
+      </div>
       <label>
         Open a Markdown file{' '}
         <input

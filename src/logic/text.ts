@@ -18,3 +18,20 @@ export function without<T>(object: Record<string, T>, keys: string[]): Record<st
   const drop = new Set(keys);
   return Object.fromEntries(Object.entries(object).filter(([key]) => !drop.has(key)));
 }
+
+/** Kept, because each word is looked for in every card. */
+const patterns = new Map<string, RegExp>();
+
+/** Finds a whole word, or its plural, unless "non-" is in front of it. Some cards have a hyphen that never breaks. */
+function patternFor(word: string): RegExp {
+  let pattern = patterns.get(word);
+  if (!pattern) {
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // characters with a meaning of their own
+    pattern = new RegExp(`(?<![a-z]|non[-\u2011] ?)${literal}s?(?![a-z])`);
+    patterns.set(word, pattern);
+  }
+  return pattern;
+}
+
+/** Whether a text in lower case has a word, or its plural. */
+export const mentions = (text: string, word: string) => patternFor(word).test(text);

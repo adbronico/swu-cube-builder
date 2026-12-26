@@ -2,6 +2,7 @@
 import { newPoint } from '../logic/cloud.ts';
 import {
   POINT_KEY,
+  cloudStore,
   forgetPoint,
   getPoint,
   saveToCloud,
@@ -26,6 +27,9 @@ export type Account =
   | { status: 'expired'; email: string };
 export const accountStore = createStore<Account>({ status: 'off' });
 
+/** Whether the signed-in person may change the synergy groups. The access rules have the last word. */
+export const isEditorStore = createStore(false);
+
 type Firebase = typeof import('./firebase.ts');
 let loading: Promise<Firebase> | null = null;
 export function loadFirebase(): Promise<Firebase> {
@@ -41,6 +45,7 @@ export function loadFirebase(): Promise<Firebase> {
 
 function showSignedOut(): void {
   stopCloud();
+  isEditorStore.set(false);
   const point = getPoint();
   accountStore.set(point ? { status: 'expired', email: point.email } : { status: 'signedOut' });
   saveStatus.set(
@@ -67,16 +72,30 @@ function userChanged(firebase: Firebase, user: User | null): void {
     setPoint(newPoint(user.uid, user.email));
   }
   accountStore.set({ status: 'signedIn', email: user.email });
+  void checkEditor(firebase, user.uid);
   void startCloud(firebase.driveFor(user.uid), !point); // the first time, the cubes here are added to the account
+}
+
+async function checkEditor(firebase: Firebase, uid: string): Promise<void> {
+  try {
+    const isEditor = await firebase.isEditor(uid);
+    isEditorStore.set(isEditor && getPoint()?.uid === uid); // unless they signed out meanwhile
+  } catch (error) {
+    console.warn('Could not tell whether this is an editor:', error);
+  }
 }
 
 export const signIn = async () => {
   await (await loadFirebase()).signIn();
 };
 
-/** Takes the cubes out of this browser, as they are in the account. Gives false, and does nothing, if not all are saved there. */
+/**
+ * Takes the cubes out of this browser, as they are in the account. Gives false, and does nothing, if not all are saved
+ * there, or if others may still see an older version of a shared cube. Nothing would remember to update that.
+ */
 export async function signOut(evenIfUnsaved = false): Promise<boolean> {
-  if (!(await saveToCloud()) && !evenIfUnsaved) {
+  const isDone = (await saveToCloud()) && cloudStore.get() !== 'linksBehind';
+  if (!isDone && !evenIfUnsaved) {
     return false;
   }
   const { signOut: leave } = await loadFirebase();

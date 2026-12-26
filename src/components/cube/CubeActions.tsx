@@ -1,7 +1,8 @@
 import { useStore } from '../../state/create-store.ts';
 import { openDialog } from '../../state/dialog.ts';
 import { saveStatus } from '../../state/save-status.ts';
-import { download, shareCube } from '../../state/sharing.ts';
+import { previewCube } from '../../state/view.ts';
+import { download, openShare } from '../../state/sharing.ts';
 import {
   copyCube,
   cubeOf,
@@ -72,8 +73,11 @@ export function CubeActions() {
         <button disabled={isEmpty} onClick={saveCsv}>
           Save CSV
         </button>
-        <button disabled={isEmpty} onClick={() => shareCube(cube)}>
-          Copy share link
+        <button disabled={isEmpty} title="See this cube as others see it" onClick={previewCube}>
+          Preview
+        </button>
+        <button disabled={isEmpty} onClick={openShare}>
+          Share link
         </button>
       </ButtonRow>
       <p id="saved" className="hint" role="status">

@@ -154,7 +154,7 @@ input[type='checkbox'] {
 .chip-rows > .chips:not(:only-child) > button {
   padding: 3px 6px;
 } /* so that four sets fit on a row */
-.chips button[aria-pressed='true'],
+.chips button[aria-pressed='true']:enabled,
 #views button[aria-pressed='true'],
 #save:enabled {
   background: var(--on);
@@ -782,6 +782,227 @@ summary {
   margin: 0 1px 0 0;
 }
 
+/* ---------- someone else's cube. Unlike the builder, the whole page scrolls. ---------- */
+main.shared {
+  --side: 24px;
+  display: block;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0 var(--side) 60px;
+}
+.shared h1 {
+  margin: 16px 0 6px;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.shared-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 calc(-1 * var(--side));
+  padding: 10px var(--side);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.shared-actions,
+.shared-jumps {
+  display: flex;
+  gap: 6px;
+}
+.shared-actions .main-action {
+  margin-left: auto;
+  background: var(--on);
+  border-color: var(--on);
+  color: var(--on-text);
+  font-weight: 600;
+}
+.shared-jumps {
+  margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.shared-jumps button {
+  flex: none;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+.shared-jumps span {
+  color: var(--dim);
+}
+.shared-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.shared-tools input {
+  width: 320px;
+}
+.shared .notes {
+  width: auto;
+  max-width: 800px;
+  height: auto;
+}
+.shared-group {
+  scroll-margin-top: 90px; /* the bar covers that much */
+}
+.shared-group h2 {
+  margin: 24px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  font-size: 17px;
+}
+.shared-group h3 {
+  margin: 0 0 6px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+.shared-part {
+  margin-bottom: 14px;
+}
+.shared-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.shared-grid.wide {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.shared-tile {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+}
+.shared-tile > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--upright);
+  border-radius: 9px;
+  background: var(--raise);
+}
+.shared-tile > .text-card {
+  height: auto;
+  aspect-ratio: var(--upright);
+}
+.wide .text-card {
+  aspect-ratio: var(--landscape);
+}
+.shared-count {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--on);
+  color: var(--on-text);
+  font-weight: 700;
+  box-shadow: 0 2px 8px #000a;
+}
+
+/* ---------- synergy groups ---------- */
+.about-group {
+  margin-top: 6px;
+}
+.synergy-fields {
+  display: grid;
+  gap: 8px;
+  max-width: 700px;
+  margin: 14px 0 20px;
+}
+.synergy-search {
+  max-width: 420px;
+  margin-bottom: 12px;
+}
+.trait-menus {
+  display: grid;
+  gap: 14px;
+}
+.trait-select {
+  position: relative;
+}
+.trait-select > button {
+  width: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trait-select > button::after {
+  float: right;
+  color: var(--dim);
+  content: '▾';
+}
+.trait-select > div {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 340px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--raise);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px #000a;
+}
+.trait-select [role='option'] {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+}
+.trait-select [role='option'] > span:last-child {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.trait-select [role='option'][aria-selected='true'] {
+  font-weight: 600;
+}
+.trait-select [role='option'].active,
+.trait-select [role='option']:hover {
+  background: var(--on);
+  color: var(--on-text);
+}
+.trait-select [role='option']:is(.active, :hover) > span:last-child {
+  color: inherit;
+}
+.synergy-search input[type='search'] {
+  margin-top: 14px;
+}
+.synergy-grid {
+  margin-top: 12px;
+}
+.other-cards {
+  margin-top: 24px;
+}
+.other-cards .chips {
+  margin-top: 14px;
+}
+.browse-cards {
+  min-height: 100vh; /* or the page would jump up when an aspect leaves only a few cards */
+}
+.card-pages {
+  scroll-margin-top: 90px; /* the bar covers that much */
+}
+.card-pages > nav {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+}
 /* ---------- over the page ---------- */
 #preview {
   position: fixed;
@@ -1133,6 +1354,26 @@ dialog .description {
   }
   #toast {
     bottom: 72px;
+  }
+
+  main.shared {
+    --side: 10px;
+  }
+  .shared-actions button {
+    padding-block: 8px;
+  }
+  .shared-tools input {
+    width: 100%;
+  }
+  .shared-group {
+    scroll-margin-top: 100px;
+  }
+  .shared-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .shared-grid.wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   /* The official aspect icons instead of dots. */

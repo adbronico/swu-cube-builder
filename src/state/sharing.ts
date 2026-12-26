@@ -1,8 +1,8 @@
 // Copying, downloading and sharing cubes.
 import { FORMATS, type Format } from '../logic/lists.ts';
-import { cubeFromHash, cubeToHash, fitsInLink, isCubeHash } from '../logic/share.ts';
 import type { Cube } from '../types.ts';
 import { openDialog } from './dialog.ts';
+import { claimStarter, openedCube } from './store.ts';
 import { toast } from './toast.ts';
 
 /** Gives false if the browser does not allow it, as on plain http. */
@@ -27,30 +27,33 @@ export function download(cube: Cube, format: Format): void {
   downloadText(mark + FORMATS[format].write(cube), cube.name, format);
 }
 
-export async function shareCube(cube: Cube): Promise<void> {
-  const hash = cubeToHash(cube);
-  if (!fitsInLink(hash)) {
-    toast('This cube is too large for a link. Use Export to share a JSON backup instead.');
-    return;
-  }
+/** Phones have a share menu of their own, which leads straight to a chat. On a PC, copying is quicker. */
+const hasShareMenu = () => 'share' in navigator && matchMedia('(pointer: coarse)').matches;
+
+/** Shares the link to a cube, given the part of the address that leads to it. */
+export async function shareLink(name: string, hash: string): Promise<void> {
   const link = location.href.split('#')[0] + hash;
+  if (hasShareMenu()) {
+    try {
+      await navigator.share({ title: name, url: link });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return; // the person closed the menu
+      }
+      // The menu did not open, so copy the link instead.
+    }
+  }
+
   if (await copyText(link)) {
-    toast('Link copied. Whoever opens it gets their own copy.');
+    toast('Link copied. Whoever opens it can look at the cube.');
   } else {
     openDialog({ kind: 'link', link });
   }
 }
 
-/** If the page was opened from a share link, offers to add that cube. */
-export function openSharedCube(onAdded: () => void): void {
-  if (!isCubeHash(location.hash)) {
-    return;
-  }
-  const shared = cubeFromHash(location.hash);
-  history.replaceState(null, '', location.pathname + location.search);
-  if (shared) {
-    openDialog({ kind: 'sharedCube', ...shared, onAdded });
-  } else {
-    toast('That cube link is incomplete or damaged.');
-  }
+/** Opens the window for sharing the open cube. */
+export function openShare(): void {
+  claimStarter(); // it may get another id while the window is open otherwise
+  openDialog({ kind: 'share', id: openedCube().id });
 }

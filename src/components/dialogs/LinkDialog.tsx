@@ -7,7 +7,7 @@ export function LinkDialog({ link }: { link: string }) {
   return (
     <>
       <DialogTitle>Share this cube</DialogTitle>
-      <div className="dim">Whoever opens this link gets their own copy.</div>
+      <div className="dim">Whoever opens this link can look at the cube, and add a copy of it.</div>
       <textarea
         readOnly
         autoFocus

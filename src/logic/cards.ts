@@ -92,6 +92,11 @@ export const cards: Card[] = cardSets
   .filter(({ printings }) => printings.length)
   .map(({ card, printings }) => describe(card, printings));
 
+const wordsIn = (field: 'traits' | 'keywords') =>
+  [...new Set(cards.flatMap((card) => card[field]))].sort();
+export const TRAITS = wordsIn('traits');
+export const KEYWORDS = wordsIn('keywords');
+
 export const byId = new Map(cards.map((card) => [card.id, card]));
 
 /** A printing's code, such as SOR_005. */

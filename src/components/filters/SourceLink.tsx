@@ -1,4 +1,4 @@
-const REPOSITORY = 'https://github.com/adbronico/swu-cube-builder';
+export const REPOSITORY = 'https://github.com/adbronico/swu-cube-builder';
 
 /** A link to this page's code, with GitHub's mark. */
 export function SourceLink() {

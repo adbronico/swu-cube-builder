@@ -5,7 +5,8 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 - Cubes are saved in your own browser. Sign in with Google to have them on all your devices. That is optional.
 - Cubes are singleton unless you switch that off, and then a card can have several copies.
 - A cube can have a description, and notes in Markdown for things like drafting instructions.
-- **Copy share link** puts the cube and its description in a link. Whoever opens it gets their own copy.
+- **Synergy groups** in the filters show cards that work well together, such as those that get better with Mandalorians, and how many of them your cube has. Editors of the site make the groups for everyone, on a page of their own.
+- **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment. **Preview** shows you the page that others see.
 - Leaders have a target that can be switched off. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
 
 ## Running it
@@ -43,7 +44,9 @@ GitHub tests every push, and a push to `main` publishes the site if the tests pa
 This needs two settings first:
 
 - Under **Settings > Pages**, set **Source** to **GitHub Actions**.
-- For accounts, add the secret `FIREBASE_CONFIG`. See [docs/accounts.md](docs/accounts.md).
+- For accounts, links that follow a cube, and synergy groups, add the secret `FIREBASE_CONFIG`. See [docs/accounts.md](docs/accounts.md). Without it, the page works without those three.
+
+The database's access rules are not published along with the page. After changing `conf/firestore.rules`, publish them by hand first, as that page explains.
 
 ## Where things are
 
@@ -51,14 +54,14 @@ This needs two settings first:
 |---|---|
 | `data/` | The cards: one JSON file per set, with one card per line. A card is in the file of the set it was first printed in |
 | `src/types.ts` | What a card and a cube are made of |
-| `src/logic/` | The rules: cards, filters, targets, changes to a cube, merging, import and export, share links. No React and no browser here, so all of it is easy to test |
-| `src/state/` | What the page remembers: the saved cubes, syncing at home (`sync.ts`) and with an account (`cloud.ts`), the open dialog, the message in the corner |
+| `src/logic/` | The rules: cards, filters, targets, changes to a cube, merging, import and export, share links, synergy groups. No React and no browser here, so all of it is easy to test |
+| `src/state/` | What the page remembers: the saved cubes, syncing at home (`sync.ts`) and with an account (`cloud.ts`), what is shown instead of the builder, such as the cube from a share link (`view.ts`), links that follow a cube (`live-links.ts`), the synergy groups (`synergy.ts`) and an editor's unsaved changes to them (`synergy-draft.ts`), the open dialog, the message in the corner |
 | `src/hooks/` | What components do besides drawing: the card list and its pages, saving, undo by key, and turning pages by wheel, swipe or key (`page-turning/`) |
-| `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, then `dialogs/`, and `shared/` for the building blocks used everywhere |
+| `src/components/` | What is on screen, one component per file: `filters/` is the left column, `cards/` the middle, `cube/` the right, `shared-cube/` is the page a share link opens, `synergy/` the page where editors make synergy groups, then `dialogs/`, and `shared/` for the building blocks used everywhere |
 | `src/style.css` | All the styles, for the PC and phone layouts |
 | `scripts/` | The home server, and the script that updates the cards |
 | `test/` | The tests |
-| `docs/` | How accounts are set up (`accounts.md`), and suggested features and requests (`roadmap.md`) |
+| `docs/` | How accounts, shared cubes and synergy groups are set up and stored (`accounts.md`), suggested features and requests (`roadmap.md`), and in `plans/` how each of those could work. The plans for [shared cubes](docs/plans/shared-cube-view.md) and [synergy groups](docs/plans/card-packages.md) are built, and explain why they are the way they are |
 | `conf/` | The settings for the build (`vite.config.ts`) and for code checks (`oxlint.json`), and those for accounts: who may read and change what in the database (`firestore.rules`), and the Firebase config (`.env.local`, which is not in the repo) |
 
 To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to both functions in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.

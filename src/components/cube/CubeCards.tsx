@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cardsOf, sorter } from '../../logic/cards.ts';
+import { groupsOf } from '../../logic/card-groups.ts';
 import { countOf } from '../../logic/cube.ts';
 import { openDialog } from '../../state/dialog.ts';
 import type { Card } from '../../types.ts';
@@ -13,16 +13,6 @@ const PREVIEW_HEIGHT_PX = 410;
 /** How far the preview starts above the line it belongs to. */
 const PREVIEW_ABOVE_PX = 150;
 
-const GROUPS: { name: string; includes: (card: Card) => boolean }[] = [
-  { name: 'Leaders', includes: (card) => card.type === 'leader' },
-  { name: 'Common bases', includes: (card) => card.kind === 'base' },
-  { name: 'Rare bases', includes: (card) => card.kind === 'rareBase' },
-  { name: 'Ground units', includes: (card) => card.type === 'unit' && card.arena === 'ground' },
-  { name: 'Space units', includes: (card) => card.type === 'unit' && card.arena === 'space' },
-  { name: 'Events', includes: (card) => card.type === 'event' },
-  { name: 'Upgrades', includes: (card) => card.type === 'upgrade' },
-];
-
 interface Preview {
   card: Card;
   /** Where the line is that the mouse points at. */
@@ -33,9 +23,9 @@ interface Preview {
 export function CubeCards() {
   const { cube } = useCubeCards();
   const [preview, setPreview] = useState<Preview | null>(null);
-  const cards = cardsOf(cube.cards);
+  const groups = groupsOf(cube);
 
-  if (!cards.length) {
+  if (!groups.length) {
     return (
       <p className="dim">
         Click a card to add it to your cube. Click it again to rule it out, and a third time to undo
@@ -44,12 +34,6 @@ export function CubeCards() {
     );
   }
 
-  const countAll = (list: Card[]) => list.reduce((sum, card) => sum + countOf(cube, card.id), 0);
-  const groups = GROUPS.map(({ name, includes }) => ({
-    name,
-    list: cards.filter(includes).sort(sorter('cost')),
-  })).filter(({ list }) => list.length);
-
   const showDetails = (card: Card) => {
     setPreview(null);
     openDialog({ kind: 'details', id: card.id });
@@ -57,15 +41,15 @@ export function CubeCards() {
 
   return (
     <div onMouseLeave={() => setPreview(null)}>
-      {groups.map(({ name, list }) => (
+      {groups.map(({ name, count, parts }) => (
         <section key={name}>
           <h2 className="group">
             <span>{name}</span>
-            <span>{countAll(list)}</span>
+            <span>{count}</span>
           </h2>
-          {byCost(list).map(({ cost, cards: sameCost }) => (
-            <CostBox key={cost} cost={cost} count={countAll(sameCost)}>
-              {sameCost.map((card) => (
+          {parts.map((part) => (
+            <CostBox key={part.title} title={part.title} count={part.count}>
+              {part.cards.map((card) => (
                 <CubeCardLine
                   key={card.id}
                   card={card}
@@ -85,15 +69,6 @@ export function CubeCards() {
       )}
     </div>
   );
-}
-
-/** Bases are listed with a cost of 0, but nobody pays for them. */
-const costOf = (card: Card) => (card.type === 'base' ? null : card.cost);
-
-/** Splits a list into the cards of each cost, in the order the list has them. */
-function byCost(list: Card[]): { cost: number | null; cards: Card[] }[] {
-  const costs = [...new Set(list.map(costOf))];
-  return costs.map((cost) => ({ cost, cards: list.filter((card) => costOf(card) === cost) }));
 }
 
 function previewTop(lineTop: number): number {

@@ -1,68 +1,40 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useCardList } from '../hooks/useCardList.ts';
-import { usePhone } from '../hooks/usePhone.ts';
-import { useUndoKey } from '../hooks/useUndoKey.ts';
-import { closeSlot, toggleSlot } from '../logic/filters.ts';
-import { cap } from '../logic/text.ts';
-import { openSharedCube } from '../state/sharing.ts';
-import { CardArea } from './cards/CardArea.tsx';
-import { CubePanel } from './cube/CubePanel.tsx';
-import { SlotContext } from './cube/SlotContext.ts';
+import { useLeaveWarning } from '../hooks/useLeaveWarning.ts';
+import { useStore } from '../state/create-store.ts';
+import { draftStore, isUnsaved } from '../state/synergy-draft.ts';
+import { addSharedCube, viewStore } from '../state/view.ts';
+import { Builder, type Tab } from './Builder.tsx';
 import { Dialogs } from './dialogs/Dialogs.tsx';
-import { FilterPanel } from './filters/FilterPanel.tsx';
-import { SaveBar } from './shared/SaveBar.tsx';
+import { SynergyPage } from './synergy/SynergyPage.tsx';
 import { Toast } from './shared/Toast.tsx';
-import { Toggle } from './shared/Toggle.tsx';
+import { SharedPage } from './shared-cube/SharedPage.tsx';
 
-/** The three columns of the page. The phone layout shows one at a time, as tabs. */
-const TABS = ['filters', 'cards', 'cube'] as const;
-type Tab = (typeof TABS)[number];
-
+/** The builder, or whatever the address asks for instead. */
 export function App() {
+  const view = useStore(viewStore);
+  // Kept here, so that the builder is as it was after someone looked at a cube.
   const [tab, setTab] = useState<Tab>('cards');
   const controls = useCardList();
-  const { list, setFilters } = controls;
-  const { slot } = list.filters;
-  const phone = usePhone();
+  // Here and not in the editor, because its unsaved changes stay while someone looks at another page.
+  useLeaveWarning(isUnsaved(useStore(draftStore)));
 
-  useUndoKey();
-
-  // Someone may open a share link, or paste one into the address bar of a page that is already open.
-  useEffect(() => {
-    const open = () => openSharedCube(() => setTab('cube'));
-    open();
-    window.addEventListener('hashchange', open);
-    return () => window.removeEventListener('hashchange', open);
-  }, []);
-
-  const slots = {
-    slot,
-    toggle: (clicked: string) => {
-      setFilters((filters) => toggleSlot(filters, clicked));
-      if (clicked !== slot) {
-        setTab('cards');
-      }
-    },
-    clear: () => setFilters(closeSlot),
+  const addCopy = () => {
+    if (view?.status === 'ready') {
+      addSharedCube(view);
+      setTab('cube');
+    }
   };
 
   return (
-    <div className="app" data-tab={tab}>
-      <nav className="tabs">
-        {TABS.map((name) => (
-          <Toggle key={name} on={name === tab} onClick={() => setTab(name)}>
-            {cap(name)}
-          </Toggle>
-        ))}
-      </nav>
-      <FilterPanel filters={list.filters} setFilters={setFilters} />
-      <CardArea controls={controls} visible={tab === 'cards'} />
-      <SlotContext value={slots}>
-        <CubePanel />
-      </SlotContext>
-      {phone && tab !== 'filters' && <SaveBar />}
+    <>
+      {!view && <Builder controls={controls} tab={tab} setTab={setTab} />}
+      {view?.status === 'synergy' && <SynergyPage />}
+      {view && view.status !== 'synergy' && (
+        <SharedPage key={view.hash} view={view} onAdd={addCopy} />
+      )}
       <Dialogs />
       <Toast />
-    </div>
+    </>
   );
 }
