@@ -9,6 +9,7 @@ import {
   isPackCard,
   removeCards,
   ruleOut,
+  ruleOutUndecided,
   saveChoices,
 } from '../src/logic/cube.ts';
 import {
@@ -129,11 +130,18 @@ test('no two cards have the same name and subtitle', () => {
   assert.equal(new Set(cards.map((card) => card.name.toLowerCase())).size, cards.length);
 });
 
-test('search ignores accents and needs every word', () => {
-  const titlesFor = (text: string) =>
-    listOf(heroic, { ...ALL, text }).shown.map((card) => card.title);
-  assert.ok(titlesFor('imwe force').includes('Chirrut Îmwe'));
-  assert.deepEqual(titlesFor('imwe zzzz'), []);
+test('search looks for the whole phrase, and ignores capitals, accents, commas and extra spaces', () => {
+  const namesFor = (text: string) =>
+    listOf(heroic, { ...ALL, text }).shown.map((card) => card.name);
+  const luke = 'Luke Skywalker, Jedi Knight';
+  for (const text of [luke, 'luke skywalker jedi knight', ' SKYWALKER  Jedi ']) {
+    assert.ok(namesFor(text).includes(luke));
+  }
+  assert.ok(namesFor('chirrut imwe').some((name) => name.startsWith('Chirrut Îmwe')));
+  assert.ok(!namesFor('jedi skywalker').includes(luke));
+
+  const found = listOf(heroic, { ...ALL, text: 'With You' }).shown;
+  assert.ok(found.length > 0 && found.every((card) => card.search.includes('with you')));
 });
 
 test('the list starts with undecided cards only, and can show the others too', () => {
@@ -152,7 +160,7 @@ test('the list starts with undecided cards only, and can show the others too', (
 test('an empty list tells how many cards are in the cube or ruled out already', () => {
   const [first, second] = listOf(heroic).shown;
   const cube = ruleOut(addCards(heroic, [first.id]), second.id);
-  const search = (card: typeof first) => listOf(cube, { ...ALL, text: card.search });
+  const search = (card: typeof first) => listOf(cube, { ...ALL, text: card.name });
   const chosen = search(first);
   assert.deepEqual([chosen.shown.length, chosen.inCube, chosen.putAway], [0, 1, 0]);
   const cut = search(second);
@@ -182,9 +190,11 @@ test('a count in the cube panel shows its cards that are in the cube, and closin
 
 test('a primary aspect goes from off to once, twice and off again, and the others only on and off', () => {
   const timesAfterClicks = (aspect: string) => {
-    const once = cycleAspect(ALL, aspect);
-    const twice = cycleAspect(once, aspect);
-    return [once, twice, cycleAspect(twice, aspect)].map((filters) => timesPicked(filters, aspect));
+    const once = cycleAspect(ALL, aspect, heroic);
+    const twice = cycleAspect(once, aspect, heroic);
+    return [once, twice, cycleAspect(twice, aspect, heroic)].map((filters) =>
+      timesPicked(filters, aspect),
+    );
   };
   assert.deepEqual(timesAfterClicks('aggression'), [1, 2, 0]);
   assert.deepEqual(timesAfterClicks('heroism'), [1, 0, 1]);
@@ -192,7 +202,8 @@ test('a primary aspect goes from off to once, twice and off again, and the other
 });
 
 test('a double aspect only finds cards that have it twice, with every way of matching', () => {
-  const click = (filters: Filters, ...aspects: string[]) => aspects.reduce(cycleAspect, filters);
+  const click = (filters: Filters, ...aspects: string[]) =>
+    aspects.reduce((old, aspect) => cycleAspect(old, aspect, heroic), filters);
   const has = (card: (typeof cards)[number], aspect: string, times: number) =>
     card.aspects.filter((own) => own === aspect).length >= times;
   const double = click(ALL, 'aggression', 'aggression');
@@ -221,11 +232,34 @@ test('a double aspect only finds cards that have it twice, with every way of mat
 
 test('a double aspect the cube does not use is found, until the aspects of the cube change', () => {
   const cube: Cube = { ...heroic, aspects: ['command', 'cunning'] };
-  const double = cycleAspect(cycleAspect(ALL, 'aggression'), 'aggression');
+  const double = cycleAspect(cycleAspect(ALL, 'aggression', cube), 'aggression', cube);
   const list = listOf(cube, double);
   assert.ok(list.shown.length > 0);
   const changed = sourceOf({ ...cube, aspects: ['command', 'vigilance'] });
   const { filters } = followCube(list, changed, ROOM);
   assert.equal(timesPicked(filters, 'aggression'), 0);
-  assert.equal(timesPicked(cycleAspect(filters, 'aggression'), 'aggression'), 1);
+  assert.equal(timesPicked(cycleAspect(filters, 'aggression', cube), 'aggression'), 1);
+});
+
+test('a double aspect is skipped once all its cards the cube can use are ruled out, unless those are shown', () => {
+  const once = cycleAspect(ALL, 'command', heroic);
+  const double = cycleAspect(once, 'command', heroic);
+  const [first, ...others] = listOf(heroic, double).shown.map((card) => card.id);
+  const timesNext = (filters: Filters, cube: Cube) =>
+    timesPicked(cycleAspect(filters, 'command', cube), 'command');
+
+  const oneLeft = ruleOutUndecided(heroic, others);
+  assert.equal(timesNext(once, oneLeft), 2);
+  const noneLeft = ruleOut(oneLeft, first);
+  assert.equal(timesNext(once, noneLeft), 0);
+  assert.equal(timesNext(double, noneLeft), 0);
+  assert.equal(timesNext(togglePick(once, 'show', 'cut'), noneLeft), 2);
+});
+
+test('ruling out all cards leaves the ones in the cube, and the ones that were put away before', () => {
+  const [first, second, third] = listOf(heroic).shown.map((card) => card.id);
+  const before = addCards(saveChoices(ruleOut(heroic, first)), [second]);
+  const after = ruleOutUndecided(before, [first, second, third]);
+  assert.deepEqual(after.cards, [second]);
+  assert.deepEqual(after.out, { [first]: true, [third]: false });
 });

@@ -5,6 +5,7 @@ import { SearchBox } from '../shared/SearchBox.tsx';
 import { AddAllButton } from './AddAllButton.tsx';
 import { Pager } from './Pager.tsx';
 import { QuickAspects, QuickCosts } from './QuickFilters.tsx';
+import { RuleOutAllButton } from './RuleOutAllButton.tsx';
 import { SortSelect } from './SortSelect.tsx';
 import { TypePicker } from './TypePicker.tsx';
 import { countCards } from './count-cards.ts';
@@ -23,6 +24,7 @@ export function Toolbar({ controls }: { controls: CardListControls }) {
           {countCards(list)}
         </span>
         <AddAllButton list={list} />
+        <RuleOutAllButton list={list} />
         {!phone && <SaveBar refreshList={refresh} />}
         <SortSelect order={list.filters.sort} setFilters={setFilters} />
         <QuickAspects list={list} setFilters={setFilters} />

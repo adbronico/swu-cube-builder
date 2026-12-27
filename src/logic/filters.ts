@@ -3,7 +3,7 @@ import type { Card, Cube, MainAspect, Side } from '../types.ts';
 import { MAIN, SIDE, cards, withPrinting, type Order } from './cards.ts';
 import { asInCube, isOut, isPackCard, isRemoval, sidesOf } from './cube.ts';
 import { synergyMatcher, type SynergyGroup } from './synergy.ts';
-import { cap, fold, mentions } from './text.ts';
+import { cap, mentions, searchable } from './text.ts';
 
 /** What the filters look at besides the cards. */
 export interface Source {
@@ -89,8 +89,22 @@ export function togglePick(filters: Filters, group: PickGroup, value: string): F
   return { ...filters, picks: { ...filters.picks, [group]: next } };
 }
 
-/** Whether cards can have this aspect twice. Only the primary aspects come in doubles. */
-export const canDouble = (aspect: string) => MAIN.some((main) => main === aspect);
+/**
+ * Whether asking for this aspect twice can find a card. Only the primary aspects come in doubles, and once all of
+ * those are ruled out there is nothing left to find, unless the ruled-out cards are being shown.
+ */
+export function canDouble(filters: Filters, aspect: string, cube: Cube): boolean {
+  // Asking for an aspect that the cube does not use lifts its limits, so they are looked at with the aspect picked.
+  const asked = filters.picks.aspect.has(aspect) ? filters : togglePick(filters, 'aspect', aspect);
+  const limits = limitsOf(asked, cube);
+  const showsOut = filters.picks.show.has('cut');
+  return cards.some(
+    (card) =>
+      card.aspects.filter((own) => own === aspect).length > 1 &&
+      (showsOut || !isOut(cube, card.id)) &&
+      fitsCube(card, limits),
+  );
+}
 
 /** How many times cards must have an aspect, or 0 when it is not picked. */
 export function timesPicked({ picks, doubles }: Filters, aspect: string): number {
@@ -100,9 +114,9 @@ export function timesPicked({ picks, doubles }: Filters, aspect: string): number
   return doubles.has(aspect) ? 2 : 1;
 }
 
-/** Goes from off to once, then to twice if the aspect comes in doubles, then back to off. */
-export function cycleAspect(filters: Filters, aspect: string): Filters {
-  if (timesPicked(filters, aspect) === 1 && canDouble(aspect)) {
+/** Goes from off to once, then to twice if that can find a card, then back to off. */
+export function cycleAspect(filters: Filters, aspect: string, cube: Cube): Filters {
+  if (timesPicked(filters, aspect) === 1 && canDouble(filters, aspect, cube)) {
     return { ...filters, doubles: new Set([...filters.doubles, aspect]) };
   }
   const doubles = new Set([...filters.doubles].filter((double) => double !== aspect));
@@ -280,10 +294,11 @@ export function choiceReader(cube: Cube): (card: Card) => Choice {
   };
 }
 
-/** A test for cards that have every one of these words in their name, text or traits. */
+/** A test for cards that have this text, as one phrase, in their name, text or traits. */
 export function finder(text: string): (card: Card) => boolean {
-  const words = fold(text).split(/\s+/);
-  return (card) => words.every((word) => card.search.includes(word));
+  // A space at the end is ignored, so that the list does not change between two words.
+  const phrase = searchable(text).trim().replace(/\s+/g, ' ');
+  return (card) => card.search.includes(phrase);
 }
 
 /** The card as the list shows it: with the cube's own printing, or else the newest one from the picked sets. */

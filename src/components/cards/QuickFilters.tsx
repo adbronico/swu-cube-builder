@@ -2,7 +2,7 @@
 import type { MainAspect } from '../../types.ts';
 import { MAIN, SIDE } from '../../logic/cards.ts';
 import type { CardList } from '../../logic/card-list.ts';
-import { cycleAspect, timesPicked, togglePick } from '../../logic/filters.ts';
+import { canDouble, cycleAspect, timesPicked, togglePick } from '../../logic/filters.ts';
 import { COSTS, type SetFilters } from '../filters/pick-groups.ts';
 import { AspectToggle } from '../shared/AspectToggle.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
@@ -15,8 +15,9 @@ interface Props {
 /** Offers both alignments, the cube's own aspects, and any other aspect that is being filtered by. */
 export function QuickAspects({ list, setFilters }: Props) {
   const { filters, source } = list;
+  const { cube } = source;
   const isOffered = (aspect: MainAspect) =>
-    source.cube.aspects.includes(aspect) || filters.picks.aspect.has(aspect);
+    cube.aspects.includes(aspect) || filters.picks.aspect.has(aspect);
 
   return (
     <div id="quick" role="group" aria-label="Aspect">
@@ -25,7 +26,8 @@ export function QuickAspects({ list, setFilters }: Props) {
           key={aspect}
           aspect={aspect}
           times={timesPicked(filters, aspect)}
-          onClick={() => setFilters((old) => cycleAspect(old, aspect))}
+          canDouble={canDouble(filters, aspect, cube)}
+          onClick={() => setFilters((old) => cycleAspect(old, aspect, cube))}
         />
       ))}
     </div>

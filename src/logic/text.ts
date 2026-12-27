@@ -10,6 +10,9 @@ export const fold = (text: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 
+/** Text as the search compares it. Commas are left out, so that "Luke Skywalker Jedi Knight" finds that card. */
+export const searchable = (text: string) => fold(text).replaceAll(',', '');
+
 /** "a", "a and b", "a, b and c" */
 export const listOf = (words: string[]) => words.join(', ').replace(/, ([^,]*)$/, ' and $1');
 

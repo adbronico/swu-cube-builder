@@ -1,4 +1,6 @@
+import type { Cube } from '../../types.ts';
 import {
+  canDouble,
   cycleAspect,
   timesPicked,
   togglePick,
@@ -15,11 +17,12 @@ interface Props {
   group: PickGroup;
   rows: PickOption[][];
   filters: Filters;
+  cube: Cube;
   setFilters: SetFilters;
 }
 
 /** A titled group of filter buttons. */
-export function PickButtons({ title, group, rows, filters, setFilters }: Props) {
+export function PickButtons({ title, group, rows, filters, cube, setFilters }: Props) {
   const picked = filters.picks[group];
   const toggle = (value: string) => setFilters((old) => togglePick(old, group, value));
 
@@ -34,7 +37,8 @@ export function PickButtons({ title, group, rows, filters, setFilters }: Props) 
                   key={value}
                   aspect={aspect}
                   times={timesPicked(filters, aspect)}
-                  onClick={() => setFilters((old) => cycleAspect(old, aspect))}
+                  canDouble={canDouble(filters, aspect, cube)}
+                  onClick={() => setFilters((old) => cycleAspect(old, aspect, cube))}
                 >
                   {label}
                 </AspectToggle>

@@ -12,7 +12,7 @@ import type {
   Row,
   Side,
 } from '../types.ts';
-import { fold } from './text.ts';
+import { searchable } from './text.ts';
 
 export { updated };
 
@@ -78,7 +78,7 @@ function describe(card: CardData, printings: Printing[]): Card {
     row: mains.length > 1 ? 'multi' : (mains[0] ?? 'none'),
     col: sides.length === 1 ? sides[0] : 'neutral',
     rules: rules.toLowerCase(),
-    search: fold([name, rules, card.traits.join(' ')].join(' ')),
+    search: searchable([name, rules, card.traits.join(' ')].join(' ')),
     looksLikeRemoval: kind === 'main' && REMOVAL.some((pattern) => pattern.test(played)),
   };
 }

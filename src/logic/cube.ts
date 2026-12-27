@@ -125,6 +125,19 @@ export const ruleOut = (cube: Cube, id: string): Cube => ({
   ...removeCards(cube, [id]),
   out: { ...cube.out, [id]: false },
 });
+/** A test for cards that are neither in the cube nor ruled out. */
+export function isUndecided(cube: Cube): (id: string) => boolean {
+  const chosen = new Set(cube.cards);
+  return (id) => !chosen.has(id) && !isOut(cube, id);
+}
+/** Rules out the undecided ones of these cards. The others stay as they are, so no card leaves the cube by this. */
+export function ruleOutUndecided(cube: Cube, ids: string[]): Cube {
+  const undecided = ids.filter(isUndecided(cube));
+  return {
+    ...cube,
+    out: { ...cube.out, ...Object.fromEntries(undecided.map((id) => [id, false])) },
+  };
+}
 /** Takes back that a card was ruled out. */
 export const bringBack = (cube: Cube, id: string): Cube => ({
   ...cube,

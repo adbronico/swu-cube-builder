@@ -1312,7 +1312,8 @@ dialog .description {
   #preview,
   #top #views,
   #count,
-  #addAll {
+  #addAll,
+  #ruleOutAll {
     display: none;
   }
   input,
