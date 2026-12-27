@@ -253,9 +253,9 @@ test('a count in the cube panel shows its cards that are in the cube, and closin
 
 test('a primary aspect goes from off to once, twice and off again, and the others only on and off', () => {
   const timesAfterClicks = (aspect: string) => {
-    const once = cycleAspect(ALL, aspect, heroic);
-    const twice = cycleAspect(once, aspect, heroic);
-    return [once, twice, cycleAspect(twice, aspect, heroic)].map((filters) =>
+    const once = cycleAspect(ALL, aspect, sourceOf(heroic));
+    const twice = cycleAspect(once, aspect, sourceOf(heroic));
+    return [once, twice, cycleAspect(twice, aspect, sourceOf(heroic))].map((filters) =>
       timesPicked(filters, aspect),
     );
   };
@@ -266,7 +266,7 @@ test('a primary aspect goes from off to once, twice and off again, and the other
 
 test('a double aspect only finds cards that have it twice, with every way of matching', () => {
   const click = (filters: Filters, ...aspects: string[]) =>
-    aspects.reduce((old, aspect) => cycleAspect(old, aspect, heroic), filters);
+    aspects.reduce((old, aspect) => cycleAspect(old, aspect, sourceOf(heroic)), filters);
   const has = (card: (typeof cards)[number], aspect: string, times: number) =>
     card.aspects.filter((own) => own === aspect).length >= times;
   const double = click(ALL, 'aggression', 'aggression');
@@ -295,21 +295,25 @@ test('a double aspect only finds cards that have it twice, with every way of mat
 
 test('a double aspect the cube does not use is found, until the aspects of the cube change', () => {
   const cube: Cube = { ...heroic, aspects: ['command', 'cunning'] };
-  const double = cycleAspect(cycleAspect(ALL, 'aggression', cube), 'aggression', cube);
+  const double = cycleAspect(
+    cycleAspect(ALL, 'aggression', sourceOf(cube)),
+    'aggression',
+    sourceOf(cube),
+  );
   const list = listOf(cube, double);
   assert.ok(list.shown.length > 0);
   const changed = sourceOf({ ...cube, aspects: ['command', 'vigilance'] });
   const { filters } = followCube(list, changed, ROOM);
   assert.equal(timesPicked(filters, 'aggression'), 0);
-  assert.equal(timesPicked(cycleAspect(filters, 'aggression', cube), 'aggression'), 1);
+  assert.equal(timesPicked(cycleAspect(filters, 'aggression', sourceOf(cube)), 'aggression'), 1);
 });
 
 test('a double aspect is skipped once all its cards the cube can use are ruled out, unless those are shown', () => {
-  const once = cycleAspect(ALL, 'command', heroic);
-  const double = cycleAspect(once, 'command', heroic);
+  const once = cycleAspect(ALL, 'command', sourceOf(heroic));
+  const double = cycleAspect(once, 'command', sourceOf(heroic));
   const [first, ...others] = listOf(heroic, double).shown.map((card) => card.id);
   const timesNext = (filters: Filters, cube: Cube) =>
-    timesPicked(cycleAspect(filters, 'command', cube), 'command');
+    timesPicked(cycleAspect(filters, 'command', sourceOf(cube)), 'command');
 
   const oneLeft = ruleOutUndecided(heroic, others);
   assert.equal(timesNext(once, oneLeft), 2);
@@ -317,6 +321,53 @@ test('a double aspect is skipped once all its cards the cube can use are ruled o
   assert.equal(timesNext(once, noneLeft), 0);
   assert.equal(timesNext(double, noneLeft), 0);
   assert.equal(timesNext(togglePick(once, 'show', 'cut'), noneLeft), 2);
+});
+
+test('a double aspect is skipped when the only cards left are in the cube, of another type, or filtered away', () => {
+  const both: Cube = { ...freshCube('Test'), alignment: 'both' };
+  const units: Filters = { ...NO_FILTERS, view: 'ground' };
+  const timesNext = (filters: Filters, cube: Cube) => {
+    const once = togglePick(filters, 'aspect', 'cunning');
+    return timesPicked(cycleAspect(once, 'cunning', sourceOf(cube)), 'cunning');
+  };
+  const doubles = cards.filter(
+    (card) => card.aspects.filter((aspect) => aspect === 'cunning').length > 1,
+  );
+  const idsOf = (isUnit: boolean) =>
+    doubles
+      .filter((card) => (card.type === 'unit' && card.arena === 'ground') === isUnit)
+      .map((card) => card.id);
+  assert.ok(idsOf(true).length > 0 && idsOf(false).length > 0);
+  assert.equal(timesNext(units, both), 2);
+
+  // The doubles of other types are still undecided, and show under their own type.
+  const noUnits = ruleOutUndecided(both, idsOf(true));
+  assert.equal(timesNext(units, noUnits), 0);
+  assert.equal(timesNext({ ...units, view: 'all' }, noUnits), 2);
+
+  const inCube = addCards(both, idsOf(true));
+  assert.equal(timesNext(units, inCube), 0);
+  assert.equal(timesNext(togglePick(units, 'show', 'in'), inCube), 2);
+  assert.equal(timesNext({ ...units, text: 'no card says this' }, both), 0);
+});
+
+test('looking at a villain cube, a double aspect is skipped if the only such card left is outside the cube', () => {
+  const doubles = cards.filter(
+    (card) => card.aspects.filter((aspect) => aspect === 'cunning').length > 1,
+  );
+  const leader = doubles.find((card) => card.type === 'leader')!; // it is neither hero nor villain
+  const others = doubles.filter((card) => card !== leader).map((card) => card.id);
+  const villain: Cube = { ...freshCube('Test'), alignment: 'villainy' };
+  const cube = ruleOutUndecided(villain, others);
+  const isDoubled = (filters: Filters, looked: Cube) => {
+    const once = togglePick(filters, 'aspect', 'cunning');
+    return timesPicked(cycleAspect(once, 'cunning', sourceOf(looked)), 'cunning') === 2;
+  };
+
+  const inCube = togglePick(ALL, 'show', 'in');
+  assert.equal(isDoubled(inCube, cube), false);
+  assert.equal(isDoubled(ALL, cube), false);
+  assert.equal(isDoubled(inCube, addCards(cube, [leader.id])), true); // it was added by hand
 });
 
 test('ruling out all cards leaves the ones in the cube, and the ones that were put away before', () => {

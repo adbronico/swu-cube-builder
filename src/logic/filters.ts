@@ -100,19 +100,27 @@ export function togglePick(filters: Filters, group: PickGroup, value: string): F
 }
 
 /**
- * Whether asking for this aspect twice can find a card. Only the primary aspects come in doubles, and once all of
- * those are ruled out there is nothing left to find, unless the ruled-out cards are being shown.
+ * Whether asking for this aspect twice would show a card that has it twice, with the card type and the other filters
+ * as they are. Only the primary aspects come in doubles.
  */
-export function canDouble(filters: Filters, aspect: string, cube: Cube): boolean {
-  // Asking for an aspect that the cube does not use lifts its limits, so they are looked at with the aspect picked.
-  const asked = filters.picks.aspect.has(aspect) ? filters : togglePick(filters, 'aspect', aspect);
-  const limits = limitsOf(asked, cube);
-  const showsOut = filters.picks.show.has('cut');
+export function canDouble(filters: Filters, aspect: string, source: Source): boolean {
+  const { cube } = source;
+  const once = filters.picks.aspect.has(aspect) ? filters : togglePick(filters, 'aspect', aspect);
+  const twice = { ...once, doubles: new Set([...once.doubles, aspect]) };
+  const { show } = twice.picks;
+  const limits = limitsOf(twice, cube);
+  const matches = matcher(twice, source);
+  const choiceOf = choiceReader(cube);
+  // Without a "Show" button on, a card that was just ruled out is still in the list, but no longer worth asking for.
+  const isWanted = (choice: Choice) => (show.size ? show.has(choice) : choice !== 'cut');
+
   return cards.some(
     (card) =>
       card.aspects.filter((own) => own === aspect).length > 1 &&
-      (showsOut || !isOut(cube, card.id)) &&
-      fitsCube(card, limits),
+      isInView(card, twice.view, twice.slot) &&
+      isWanted(choiceOf(card)) &&
+      fitsCube(card, limits) &&
+      matches(card),
   );
 }
 
@@ -124,9 +132,9 @@ export function timesPicked({ picks, doubles }: Filters, aspect: string): number
   return doubles.has(aspect) ? 2 : 1;
 }
 
-/** Goes from off to once, then to twice if that can find a card, then back to off. */
-export function cycleAspect(filters: Filters, aspect: string, cube: Cube): Filters {
-  if (timesPicked(filters, aspect) === 1 && canDouble(filters, aspect, cube)) {
+/** Goes from off to once, then to twice if that would show a card, then back to off. */
+export function cycleAspect(filters: Filters, aspect: string, source: Source): Filters {
+  if (timesPicked(filters, aspect) === 1 && canDouble(filters, aspect, source)) {
     return { ...filters, doubles: new Set([...filters.doubles, aspect]) };
   }
   const doubles = new Set([...filters.doubles].filter((double) => double !== aspect));

@@ -26,8 +26,8 @@ export function QuickAspects({ list, setFilters }: Props) {
           key={aspect}
           aspect={aspect}
           times={timesPicked(filters, aspect)}
-          canDouble={canDouble(filters, aspect, cube)}
-          onClick={() => setFilters((old) => cycleAspect(old, aspect, cube))}
+          canDouble={canDouble(filters, aspect, source)}
+          onClick={() => setFilters((old) => cycleAspect(old, aspect, source))}
         />
       ))}
     </div>

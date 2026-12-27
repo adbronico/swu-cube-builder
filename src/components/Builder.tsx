@@ -47,7 +47,7 @@ export function Builder({ controls, tab, setTab }: Props) {
           </Toggle>
         ))}
       </nav>
-      <FilterPanel filters={list.filters} cube={list.source.cube} setFilters={setFilters} />
+      <FilterPanel filters={list.filters} source={list.source} setFilters={setFilters} />
       <CardArea controls={controls} visible={tab === 'cards'} />
       <SlotContext value={slots}>
         <CubePanel />

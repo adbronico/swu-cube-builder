@@ -1,4 +1,3 @@
-import type { Cube } from '../../types.ts';
 import {
   canDouble,
   cycleAspect,
@@ -6,6 +5,7 @@ import {
   togglePick,
   type Filters,
   type PickGroup,
+  type Source,
 } from '../../logic/filters.ts';
 import { AspectToggle } from '../shared/AspectToggle.tsx';
 import { Section } from '../shared/Section.tsx';
@@ -17,12 +17,12 @@ interface Props {
   group: PickGroup;
   rows: PickOption[][];
   filters: Filters;
-  cube: Cube;
+  source: Source;
   setFilters: SetFilters;
 }
 
 /** A titled group of filter buttons. */
-export function PickButtons({ title, group, rows, filters, cube, setFilters }: Props) {
+export function PickButtons({ title, group, rows, filters, source, setFilters }: Props) {
   const picked = filters.picks[group];
   const toggle = (value: string) => setFilters((old) => togglePick(old, group, value));
 
@@ -37,8 +37,8 @@ export function PickButtons({ title, group, rows, filters, cube, setFilters }: P
                   key={value}
                   aspect={aspect}
                   times={timesPicked(filters, aspect)}
-                  canDouble={canDouble(filters, aspect, cube)}
-                  onClick={() => setFilters((old) => cycleAspect(old, aspect, cube))}
+                  canDouble={canDouble(filters, aspect, source)}
+                  onClick={() => setFilters((old) => cycleAspect(old, aspect, source))}
                 >
                   {label}
                 </AspectToggle>

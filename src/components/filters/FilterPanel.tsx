@@ -1,6 +1,5 @@
-import type { Cube } from '../../types.ts';
 import { TRAITS, cards, updated } from '../../logic/cards.ts';
-import { clearFilters, type Filters } from '../../logic/filters.ts';
+import { clearFilters, type Filters, type Source } from '../../logic/filters.ts';
 import { SynergyFilter } from './SynergyFilter.tsx';
 import { PickButtons } from './PickButtons.tsx';
 import { SourceLink } from './SourceLink.tsx';
@@ -9,19 +8,19 @@ import { KEYWORD_GROUPS, PICK_GROUPS, type SetFilters } from './pick-groups.ts';
 
 interface Props {
   filters: Filters;
-  cube: Cube;
+  source: Source;
   setFilters: SetFilters;
 }
 
 /** The left column. */
-export function FilterPanel({ filters, cube, setFilters }: Props) {
+export function FilterPanel({ filters, source, setFilters }: Props) {
   const change = (next: Partial<Filters>) => setFilters((old) => ({ ...old, ...next }));
   const buttonsFor = (group: (typeof PICK_GROUPS)[number]) => (
     <PickButtons
       key={group.group}
       {...group}
       filters={filters}
-      cube={cube}
+      source={source}
       setFilters={setFilters}
     />
   );
