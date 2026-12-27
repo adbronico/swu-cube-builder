@@ -1,6 +1,7 @@
 // Syncing with an account, with a stand-in for the database that several devices share.
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { byId } from '../src/logic/cards.ts';
 import {
   SETTINGS,
   changesTo,
@@ -302,9 +303,9 @@ test('a ruled-out card stays ruled out when an earlier save arrived without an a
   store.newCube('Mine');
   store.editCube({ cards: ['kept'] });
   await signIn();
-  store.editCube((cube) => cycleCard(cube, 'vanquish')); // in the cube
+  store.editCube((cube) => cycleCard(cube, byId.get('vanquish')!)); // in the cube
   await saveWithoutAnswer();
-  store.editCube((cube) => cycleCard(cube, 'vanquish')); // ruled out
+  store.editCube((cube) => cycleCard(cube, byId.get('vanquish')!)); // ruled out
   store.editCube(saveChoices);
 
   await cloud.checkCloud();

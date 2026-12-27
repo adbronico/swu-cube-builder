@@ -1,6 +1,7 @@
 // The cubes in this browser, and undo.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { byId } from '../src/logic/cards.ts';
 import { addCards, cycleCard, ruleOut, saveChoices } from '../src/logic/cube.ts';
 import { fakeStorage } from './helpers.ts';
 
@@ -16,8 +17,8 @@ test('damaged saved data gives an empty cube instead of a broken page', () => {
 
 test('each change can be undone, one at a time', () => {
   store.newCube('Test');
-  store.editCube((cube) => cycleCard(cube, 'vanquish')); // in the cube
-  store.editCube((cube) => cycleCard(cube, 'vanquish')); // ruled out
+  store.editCube((cube) => cycleCard(cube, byId.get('vanquish')!)); // in the cube
+  store.editCube((cube) => cycleCard(cube, byId.get('vanquish')!)); // ruled out
   assert.deepEqual(store.openedCube().cards, []);
   store.undo();
   assert.deepEqual(store.openedCube().cards, ['vanquish']);

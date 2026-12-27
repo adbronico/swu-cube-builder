@@ -27,9 +27,9 @@ export function Dialogs() {
 function Contents({ dialog }: { dialog: DialogState }) {
   switch (dialog.kind) {
     case 'details':
-      return <CardDetails id={dialog.id} />;
+      return <CardDetails card={dialog.card} />;
     case 'sharedDetails':
-      return <SharedCardDetails id={dialog.id} />;
+      return <SharedCardDetails card={dialog.card} />;
     case 'newCube':
       return <NewCubeDialog />;
     case 'name':

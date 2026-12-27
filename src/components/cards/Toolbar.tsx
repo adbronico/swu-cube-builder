@@ -11,7 +11,7 @@ import { countCards } from './count-cards.ts';
 
 /** Everything above the cards. style.css hides some of it on the phone layout, and the quick filters on a PC. */
 export function Toolbar({ controls }: { controls: CardListControls }) {
-  const { list, setFilters } = controls;
+  const { list, setFilters, refresh } = controls;
   const phone = usePhone();
   const search = (text: string) => setFilters((old) => ({ ...old, text }));
 
@@ -23,7 +23,7 @@ export function Toolbar({ controls }: { controls: CardListControls }) {
           {countCards(list)}
         </span>
         <AddAllButton list={list} />
-        {!phone && <SaveBar />}
+        {!phone && <SaveBar refreshList={refresh} />}
         <SortSelect order={list.filters.sort} setFilters={setFilters} />
         <QuickAspects list={list} setFilters={setFilters} />
       </div>

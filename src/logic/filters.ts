@@ -1,7 +1,7 @@
 // Which cards the list shows.
 import type { Card, Cube, MainAspect, Side } from '../types.ts';
-import { MAIN, SIDE, cards, type Order } from './cards.ts';
-import { isOut, isPackCard, isRemoval, sidesOf } from './cube.ts';
+import { MAIN, SIDE, cards, withPrinting, type Order } from './cards.ts';
+import { asInCube, isOut, isPackCard, isRemoval, sidesOf } from './cube.ts';
 import { synergyMatcher, type SynergyGroup } from './synergy.ts';
 import { cap, fold, mentions } from './text.ts';
 
@@ -286,6 +286,19 @@ export function finder(text: string): (card: Card) => boolean {
   return (card) => words.every((word) => card.search.includes(word));
 }
 
+/** The card as the list shows it: with the cube's own printing, or else the newest one from the picked sets. */
+export function asListed(card: Card, { picks }: Filters, cube: Cube): Card {
+  if (cube.cards.includes(card.id)) {
+    return asInCube(cube, card);
+  }
+  return picks.set.size
+    ? withPrinting(
+        card,
+        card.printings.findLast((printing) => picks.set.has(printing.set)),
+      )
+    : card;
+}
+
 /**
  * A test for the filters a person set. The card type, the "Show" buttons and the cube's own limits are checked apart
  * from this, to tell how many cards those hold back.
@@ -294,12 +307,18 @@ export function matcher(filters: Filters, source: Source): (card: Card) => boole
   const { picks, slot, text, trait, keyword } = filters;
   const hasWords = finder(text);
   const isInGroup = synergyMatcher(source.synergyGroups ?? [], picks.synergy);
+  const chosen = new Set(source.cube.cards);
+  /** Once a card is in the cube, it only belongs to the set of the printing that was added. */
+  const isInSets = (card: Card) =>
+    chosen.has(card.id)
+      ? picks.set.has(asInCube(source.cube, card).printing.set)
+      : card.printings.some((printing) => picks.set.has(printing.set));
   const passes = (pick: ReadonlySet<string>, value: string) => !pick.size || pick.has(value);
 
   return (card) =>
     passes(picks.rarity, card.rarity) &&
     passes(picks.cost, card.cost === null ? '' : String(Math.min(card.cost, 8))) &&
-    (!picks.set.size || card.printings.some((printing) => picks.set.has(printing.set))) &&
+    (!picks.set.size || isInSets(card)) &&
     (!trait || card.traits.includes(trait)) &&
     (!keyword || card.keywords.includes(keyword)) &&
     isInGroup(card) &&

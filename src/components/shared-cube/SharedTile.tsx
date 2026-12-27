@@ -17,7 +17,7 @@ export function SharedTile({ card, count }: Props) {
     <button
       className="shared-tile"
       aria-label={label}
-      onClick={() => openDialog({ kind: 'sharedDetails', id: card.id })}
+      onClick={() => openDialog({ kind: 'sharedDetails', card })}
     >
       <CardImage card={card} lazy />
       {hasSeveral && <span className="shared-count">×{count}</span>}

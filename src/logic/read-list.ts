@@ -1,7 +1,7 @@
 // Turning what a person imports into a cube: as many cards as possible, the ones to ask about, and the settings that fit.
 import type { Card, Cube, Draft, Goals, MainAspect } from '../types.ts';
 import { MAIN, SIDE } from './cards.ts';
-import { deckOf } from './cube.ts';
+import { deckOf, printingsOf } from './cube.ts';
 import { findCard, isCardName } from './find-cards.ts';
 import { clean, newId } from './merge.ts';
 import { readSheets, readTable, tableIn, type Entry } from './read-table.ts';
@@ -177,7 +177,8 @@ function importEntries(entries: Entry[], name: string, json: Json | null = null)
   for (const { text, count, hints } of entries) {
     const { card, suggestions, isLikely } = findCard(text.trim(), hints);
     if (card) {
-      found.set(card.id, { card, count: (found.get(card.id)?.count ?? 0) + count });
+      const known = found.get(card.id);
+      found.set(card.id, { card: known?.card ?? card, count: (known?.count ?? 0) + count });
     } else {
       unclear.push({ text: text.trim(), count, suggestions, isLikely });
     }
@@ -191,6 +192,8 @@ function importEntries(entries: Entry[], name: string, json: Json | null = null)
     name: json?.name ?? metadata.name ?? name,
     cards: [...found.keys()],
     copies: Object.fromEntries([...found].map(([id, { count }]) => [id, count])),
+    // A backup knows them itself. Other lists may name them by set code.
+    printings: json?.printings ?? printingsOf([...found.values()].map(({ card }) => card)),
     singleton: json?.singleton ?? !repeated.length,
   };
   const [cube] = clean({ cubes: [unchecked] }).cubes;

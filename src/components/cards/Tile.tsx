@@ -24,8 +24,8 @@ export function Tile({ card, state, bothSides, copies }: Props) {
   const pickClass = card.kind === 'main' ? 'pick' : 'pick land';
   const label = state === 'cut' ? `${card.name}, ruled out` : card.name;
 
-  const pick = () => editCube((cube) => cycleCard(cube, card.id));
-  const showDetails = () => openDialog({ kind: 'details', id: card.id });
+  const pick = () => editCube((cube) => cycleCard(cube, card));
+  const showDetails = () => openDialog({ kind: 'details', card });
   const showDetailsInstead = (event: MouseEvent) => {
     event.preventDefault(); // instead of the browser's own menu
     showDetails();

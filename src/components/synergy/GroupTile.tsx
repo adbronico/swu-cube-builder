@@ -29,7 +29,7 @@ export function GroupTile({ item, card }: Props) {
       <button
         className="info"
         aria-label={`Details for ${card.name}`}
-        onClick={() => openDialog({ kind: 'sharedDetails', id: card.id })}
+        onClick={() => openDialog({ kind: 'sharedDetails', card })}
       >
         i
       </button>

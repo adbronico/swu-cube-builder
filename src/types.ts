@@ -57,7 +57,7 @@ export interface Card extends CardData {
   name: string;
   /** Which part of a cube it belongs to. */
   kind: 'leader' | 'base' | 'rareBase' | 'main';
-  /** The newest printing. Its art is shown. */
+  /** The one whose art is shown: the newest, unless another was picked. */
   printing: Printing;
   rarity: Rarity;
   row: Row;
@@ -96,6 +96,8 @@ export interface Cube {
   singleton: boolean;
   /** How many of a card there are, if more than one. Kept, but not counted, while the cube is singleton. */
   copies: Record<string, number>;
+  /** Which printing was added, as a code such as SOR_005. Cards without one here show their newest. */
+  printings: Record<string, string>;
   goals: Goals;
   draft: Draft;
   aspects: MainAspect[];

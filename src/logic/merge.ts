@@ -10,6 +10,7 @@ const MAX_NAME = 80;
 const MAX_PACKS = 99;
 const MAX_THEME_WORD = 40;
 export const MAX_COPIES = 99;
+const PRINTING_CODE = /^[A-Z\d]{2,6}_\d{3,4}$/;
 
 /** Its fixed id lets a merge recognize the starter cube and drop it. */
 export const STARTER_ID = 'default';
@@ -25,6 +26,7 @@ export const freshCube = (name: string, cards: string[] = []): Cube => ({
   cards,
   singleton: true,
   copies: {},
+  printings: {},
   goals: goalsFor(4, STANDARD_DRAFT),
   draft: STANDARD_DRAFT,
   aspects: [...MAIN],
@@ -59,6 +61,19 @@ function cleanCopies(value: unknown, cards: string[]): Record<string, number> {
     }
   }
   return copies;
+}
+
+/** Printing codes, for cards that are in the cube. A code that is not known stays: this card list may be an old one. */
+function cleanPrintings(value: unknown, cards: string[]): Record<string, string> {
+  const listed = isObject(value) ? value : {};
+  const printings: Record<string, string> = {};
+  for (const id of cards) {
+    const printing = Object.hasOwn(listed, id) ? listed[id] : undefined;
+    if (typeof printing === 'string' && PRINTING_CODE.test(printing)) {
+      printings[id] = printing;
+    }
+  }
+  return printings;
 }
 
 function cleanGoals(value: unknown): Goals {
@@ -116,6 +131,7 @@ function cleanCube(cube: Unchecked): Cube {
     cards,
     singleton: cube.singleton !== false,
     copies: cleanCopies(cube.copies, cards),
+    printings: cleanPrintings(cube.printings, cards),
     goals,
     draft: cleanDraft(cube.draft) ?? oldDraft,
     aspects: aspects.length ? aspects : [...MAIN],
@@ -184,6 +200,7 @@ function mergeCube(base: Cube, mine: Cube, theirs: Cube): Cube {
     ...mergeKeys(base, mine, theirs),
     cards,
     copies: cleanCopies(mergeKeys(base.copies, mine.copies, theirs.copies), cards),
+    printings: cleanPrintings(mergeKeys(base.printings, mine.printings, theirs.printings), cards),
     goals: mergeKeys(base.goals, mine.goals, theirs.goals),
     themes: mergeKeys(base.themes, mine.themes, theirs.themes),
     out: without(mergeKeys(base.out, mine.out, theirs.out), cards),

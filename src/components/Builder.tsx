@@ -22,7 +22,7 @@ interface Props {
 
 /** The page for building your own cubes. */
 export function Builder({ controls, tab, setTab }: Props) {
-  const { list, setFilters } = controls;
+  const { list, setFilters, refresh } = controls;
   const { slot } = list.filters;
   const phone = usePhone();
   useUndoKey();
@@ -52,7 +52,7 @@ export function Builder({ controls, tab, setTab }: Props) {
       <SlotContext value={slots}>
         <CubePanel />
       </SlotContext>
-      {phone && tab !== 'filters' && <SaveBar />}
+      {phone && tab !== 'filters' && <SaveBar refreshList={refresh} />}
     </div>
   );
 }

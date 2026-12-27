@@ -153,7 +153,7 @@ test('a link to an account cannot be made to lead anywhere else', () => {
 });
 
 test('opening a link closes the window of a card, but not one that someone may be typing in', () => {
-  openDialog({ kind: 'details', id: 'vanquish' });
+  openDialog({ kind: 'details', card: cards[0] });
   open(link);
   assert.equal(dialogStore.get(), null);
   openDialog({ kind: 'notes' });

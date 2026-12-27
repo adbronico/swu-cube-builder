@@ -106,6 +106,13 @@ export const byCode = new Map(
   cards.flatMap((card) => card.printings.map((printing) => [code(printing), card] as const)),
 );
 
+/** The card with another of its printings shown. It stays as it is if it has no such printing. */
+export function withPrinting(card: Card, printing: Printing | string | undefined): Card {
+  const wanted = typeof printing === 'object' ? code(printing) : printing;
+  const found = card.printings.find((item) => code(item) === wanted);
+  return found && found !== card.printing ? { ...card, printing: found } : card;
+}
+
 /** The cards behind a list of ids. Ids that are not in this card list are skipped. */
 export const cardsOf = (ids: string[]): Card[] =>
   ids.map((id) => byId.get(id)).filter((card) => card !== undefined);

@@ -1,9 +1,16 @@
 // Which cards the list shows, and that it keeps your place.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { followCube, makeList } from '../src/logic/card-list.ts';
+import { followCube, makeList, remakeInPlace } from '../src/logic/card-list.ts';
 import { cards } from '../src/logic/cards.ts';
-import { addCards, isPackCard, ruleOut, saveChoices } from '../src/logic/cube.ts';
+import {
+  addCards,
+  cycleCard,
+  isPackCard,
+  removeCards,
+  ruleOut,
+  saveChoices,
+} from '../src/logic/cube.ts';
 import {
   NO_FILTERS,
   clearFilters,
@@ -80,6 +87,46 @@ test('hiding ruled-out cards keeps your place', () => {
   const after = followCube(list, sourceOf(saved), ROOM);
   assert.ok(!after.shown.includes(hidden));
   assert.equal(after.shown[after.at], next);
+});
+
+test('saving takes the picked cards out of the undecided ones and keeps your place, and a reset brings them back', () => {
+  const list = { ...listOf(heroic), at: 45 };
+  const [first, second, next] = list.shown.slice(45);
+  const picked = addCards(heroic, [first.id, second.id]);
+  const saved = remakeInPlace(followCube(list, sourceOf(picked), ROOM), sourceOf(picked), ROOM);
+  assert.ok(!saved.shown.includes(first) && !saved.shown.includes(second));
+  assert.equal(saved.shown[saved.at], next);
+  assert.deepEqual(remakeInPlace(saved, sourceOf(heroic), ROOM).shown, list.shown);
+});
+
+test('a reprinted card is listed under each of its sets, until one printing is in the cube', () => {
+  const everyone: Cube = { ...heroic, alignment: 'both' };
+  const reprint = cards.find(
+    ({ printings: [first, second] }) => second !== undefined && second.set !== first.set,
+  )!;
+  const [first, second] = reprint.printings.map((printing) => printing.set);
+  const findIn = (cube: Cube, set: string, show = 'maybe') => {
+    const undecided = togglePick(ALL, 'set', set);
+    const filters = show === 'maybe' ? undecided : togglePick(undecided, 'show', show);
+    return listOf(cube, filters).shown.find((card) => card.id === reprint.id);
+  };
+
+  const offered = findIn(everyone, first)!;
+  assert.equal(offered.printing.set, first);
+  assert.equal(findIn(everyone, second)?.printing.set, second);
+
+  const cube = cycleCard(everyone, offered);
+  assert.equal(findIn(cube, first), undefined);
+  assert.equal(findIn(cube, second), undefined);
+  assert.equal(findIn(cube, first, 'in')?.printing.set, first);
+  assert.equal(findIn(cube, second, 'in'), undefined);
+
+  const undone = removeCards(cube, [reprint.id]);
+  assert.equal(findIn(undone, second)?.printing.set, second);
+});
+
+test('no two cards have the same name and subtitle', () => {
+  assert.equal(new Set(cards.map((card) => card.name.toLowerCase())).size, cards.length);
 });
 
 test('search ignores accents and needs every word', () => {

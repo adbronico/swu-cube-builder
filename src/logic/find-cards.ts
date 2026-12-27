@@ -1,6 +1,6 @@
 // Finding the card that a person meant, from a name or code that may have mistakes in it.
 import type { Aspect, Card, CardType } from '../types.ts';
-import { byCode, byId, cards, code } from './cards.ts';
+import { byCode, byId, cards, code, withPrinting } from './cards.ts';
 import { fold } from './text.ts';
 
 /** What else a list says about a card. It helps to tell cards with the same title apart. */
@@ -42,14 +42,16 @@ const setCodes = new Set(cards.flatMap((card) => card.printings.map(({ set }) =>
 /** A set and a number, such as SOR_005, "SOR 5" or "(SOR) 5". */
 const CODE = /[([]?\b([A-Z]{2,3}\d{0,2})[)\]\s_#-]{1,3}(\d{1,3})\b[)\]]?/gi;
 
-/** Takes a set code out of a text. Gives the rest, which may be a name, and the card if there is one with that code. */
+/** Takes a set code out of a text. Gives the rest, which may be a name, and the card if there is one with that code, as printed there. */
 export function splitCode(text: string): { name: string; hasCode: boolean; card?: Card } {
   for (const [whole, set, number] of text.matchAll(CODE)) {
     if (setCodes.has(set.toUpperCase())) {
+      const printing = code({ set: set.toUpperCase(), number: Number(number) });
+      const card = byCode.get(printing);
       return {
         name: text.replace(whole, ' ').trim(),
         hasCode: true,
-        card: byCode.get(code({ set: set.toUpperCase(), number: Number(number) })),
+        card: card && withPrinting(card, printing),
       };
     }
   }
@@ -122,7 +124,7 @@ export function findCard(text: string, hints: Hints = {}): Found {
   // The name may have a mistake in it, but not be that of another card: then one of the two is wrong.
   const fullName = byFullName.get(squash(name));
   const versions = fullName ? [fullName] : (byTitle.get(squash(name)) ?? []);
-  if (!versions.length || versions.includes(card)) {
+  if (!versions.length || versions.some(({ id }) => id === card.id)) {
     return sure(card);
   }
   return { card: null, isLikely: false, suggestions: [...versions, card] };

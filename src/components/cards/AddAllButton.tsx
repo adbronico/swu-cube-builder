@@ -1,5 +1,5 @@
 import type { CardList } from '../../logic/card-list.ts';
-import { addCards, isOut } from '../../logic/cube.ts';
+import { addCards, isOut, printingsOf } from '../../logic/cube.ts';
 import { plural } from '../../logic/text.ts';
 import { editCube } from '../../state/store.ts';
 
@@ -7,11 +7,15 @@ import { editCube } from '../../state/store.ts';
 export function AddAllButton({ list }: { list: CardList }) {
   const { cube } = list.source;
   const chosen = new Set(cube.cards);
-  const allowed = list.shown.map((card) => card.id).filter((id) => !isOut(cube, id));
-  const missing = allowed.filter((id) => !chosen.has(id));
+  const allowed = list.shown.filter((card) => !isOut(cube, card.id));
+  const missing = allowed.filter((card) => !chosen.has(card.id));
 
   const addAll = () => {
-    editCube((current) => addCards(current, missing), `Added ${plural(missing.length, 'card')}`);
+    const ids = missing.map((card) => card.id);
+    editCube(
+      (current) => addCards(current, ids, printingsOf(missing)),
+      `Added ${plural(missing.length, 'card')}`,
+    );
   };
 
   return (

@@ -36,7 +36,7 @@ export function CubeCards() {
 
   const showDetails = (card: Card) => {
     setPreview(null);
-    openDialog({ kind: 'details', id: card.id });
+    openDialog({ kind: 'details', card });
   };
 
   return (

@@ -1,6 +1,6 @@
 // What a cube says about cards, and the changes a person can make to one. A change gives a new cube, never an edited one.
 import type { Card, Cube, Draft, Goals, MainAspect, Side } from '../types.ts';
-import { MAIN, SIDE, cardsOf } from './cards.ts';
+import { MAIN, SIDE, cardsOf, code, withPrinting } from './cards.ts';
 import { MAX_COPIES } from './merge.ts';
 import { goalsFor, isLarge, standardPlayers, withLeadersCounted } from './targets.ts';
 import { without } from './text.ts';
@@ -18,6 +18,13 @@ export const isPackCard = (cube: Cube, card: Card) =>
 /** Whether a card counts as removal: as the person said, or else judged from its text. */
 export const isRemoval = (removal: Record<string, boolean>, card: Card) =>
   card.kind === 'main' && (removal[card.id] ?? card.looksLikeRemoval);
+
+/** A card with the printing that the cube has of it. */
+export const asInCube = (cube: Cube, card: Card): Card =>
+  withPrinting(card, cube.printings[card.id]);
+/** Each card in the cube once, with the printing that the cube has of it. */
+export const cardsIn = (cube: Cube): Card[] =>
+  cardsOf(cube.cards).map((card) => asInCube(cube, card));
 
 /** How many of a card the cube has. */
 export function countOf(cube: Cube, id: string): number {
@@ -57,22 +64,42 @@ export function deckGoals(cube: Cube): Goals {
 }
 
 // ---------- cards ----------
-/** Adds one of each. Cards that were ruled out no longer are. */
-export const addCards = (cube: Cube, ids: string[]): Cube => ({
-  ...cube,
-  cards: [...new Set([...cube.cards, ...ids])],
-  out: without(cube.out, ids),
-});
+/** The printings that these cards are shown with, to add them to a cube. A card with only one needs no note of it. */
+export const printingsOf = (cards: Card[]): Record<string, string> =>
+  Object.fromEntries(
+    cards.filter((card) => card.printings.length > 1).map((card) => [card.id, code(card.printing)]),
+  );
+
+/** Adds one of each. Cards that were ruled out no longer are, and cards that were in the cube keep their printing. */
+export function addCards(cube: Cube, ids: string[], printings: Record<string, string> = {}): Cube {
+  const had = new Set(cube.cards);
+  const added = ids.filter((id) => !had.has(id) && Object.hasOwn(printings, id));
+  return {
+    ...cube,
+    cards: [...new Set([...cube.cards, ...ids])],
+    printings: {
+      ...cube.printings,
+      ...Object.fromEntries(added.map((id) => [id, printings[id]])),
+    },
+    out: without(cube.out, ids),
+  };
+}
 export function removeCards(cube: Cube, ids: string[]): Cube {
   const drop = new Set(ids);
   return {
     ...cube,
     cards: cube.cards.filter((id) => !drop.has(id)),
     copies: without(cube.copies, ids),
+    printings: without(cube.printings, ids),
   };
 }
 /** Sets how many of a card there are. None at all takes it out of the cube. */
-export function withCount(cube: Cube, id: string, count: number): Cube {
+export function withCount(
+  cube: Cube,
+  id: string,
+  count: number,
+  printings: Record<string, string> = {},
+): Cube {
   if (count < 1) {
     return removeCards(cube, [id]);
   }
@@ -80,16 +107,16 @@ export function withCount(cube: Cube, id: string, count: number): Cube {
   if (count > 1) {
     copies[id] = Math.min(MAX_COPIES, count);
   }
-  return { ...addCards(cube, [id]), copies };
+  return { ...addCards(cube, [id], printings), copies };
 }
 /** Adds another cube's cards. Without singleton mode their copies are added up. */
 export function addDeck(cube: Cube, from: Cube): Cube {
   if (cube.singleton) {
-    return addCards(cube, from.cards);
+    return addCards(cube, from.cards, from.printings);
   }
   let next = cube;
   for (const id of from.cards) {
-    next = withCount(next, id, countOf(cube, id) + countOf(from, id));
+    next = withCount(next, id, countOf(cube, id) + countOf(from, id), from.printings);
   }
   return next;
 }
@@ -104,11 +131,12 @@ export const bringBack = (cube: Cube, id: string): Cube => ({
   out: without(cube.out, [id]),
 });
 /** Each click moves a card on: undecided, in the cube, ruled out, undecided again. */
-export function cycleCard(cube: Cube, id: string): Cube {
+export function cycleCard(cube: Cube, card: Card): Cube {
+  const { id } = card;
   if (cube.cards.includes(id)) {
     return ruleOut(cube, id);
   }
-  return isOut(cube, id) ? bringBack(cube, id) : addCards(cube, [id]);
+  return isOut(cube, id) ? bringBack(cube, id) : addCards(cube, [id], printingsOf([card]));
 }
 /** Hides the cards that were ruled out. */
 export const saveChoices = (cube: Cube): Cube => ({

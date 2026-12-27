@@ -1,6 +1,7 @@
 // The changes a person can make to a cube.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { byId } from '../src/logic/cards.ts';
 import {
   addDeck,
   countOf,
@@ -47,11 +48,11 @@ test('importing adds copies up, but not into a singleton cube', () => {
 
 test('a card goes from undecided to in the cube, ruled out and back', () => {
   const undecided = freshCube('Test');
-  const inCube = cycleCard(undecided, first);
-  const ruledOut = cycleCard(inCube, first);
+  const inCube = cycleCard(undecided, byId.get(first)!);
+  const ruledOut = cycleCard(inCube, byId.get(first)!);
   assert.deepEqual(inCube.cards, [first]);
   assert.ok(!ruledOut.cards.length && isOut(ruledOut, first));
-  assert.deepEqual(cycleCard(ruledOut, first), undecided);
+  assert.deepEqual(cycleCard(ruledOut, byId.get(first)!), undecided);
 });
 
 test('the last aspect and the last alignment cannot be turned off', () => {

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { followCube, makeList } from '../logic/card-list.ts';
+import { followCube, makeList, remakeInPlace } from '../logic/card-list.ts';
 import { NO_FILTERS, type Filters } from '../logic/filters.ts';
 import { layoutOf, pageAt, pageStarts, type PageRoom } from '../logic/pages.ts';
 import { useStore } from '../state/create-store.ts';
 import { synergyStore } from '../state/synergy.ts';
-import { cubeOf, useCubes } from '../state/store.ts';
+import { cubeOf, openedCube, useCubes } from '../state/store.ts';
 import type { Card } from '../types.ts';
 import { usePhone } from './usePhone.ts';
 import { useShortWindow } from './useShortWindow.ts';
@@ -56,6 +56,14 @@ export function useCardList() {
   const setFilters = (change: (filters: Filters) => Filters) => {
     setList((old) => makeList(change(old.filters), old.source));
   };
+  /**
+   * Takes out the cards that do not match anymore, such as picked ones while only undecided cards are shown. Picking
+   * leaves them in place, so this is for a click on something else. That click may have just changed the cube.
+   */
+  const refresh = () => {
+    const current = { cube: openedCube(), removal, synergyGroups };
+    setList((old) => remakeInPlace(old, current, roomFor(old.shown)));
+  };
   const goTo = (index: number) => {
     const nearest = Math.max(0, Math.min(lastPage, index));
     setList((old) => ({ ...old, at: starts[nearest] }));
@@ -68,6 +76,7 @@ export function useCardList() {
     pageCards: cardsOn(page),
     nextCards: cardsOn(page + 1),
     setFilters,
+    refresh,
     goTo,
   };
 }

@@ -2,8 +2,8 @@
 // Links that people have already shared must keep working. So never change the order in which things are written here,
 // or the lists below. A new cube setting goes in `Rest`, with a letter of its own: links without it still open.
 import type { Cube } from '../types.ts';
-import { MAIN, SIDE, byCode, cardsOf, code } from './cards.ts';
-import { countOf } from './cube.ts';
+import { MAIN, SIDE, byCode, byId, cardsOf, code } from './cards.ts';
+import { cardsIn, countOf } from './cube.ts';
 import { LinkReader, LinkWriter } from './link-bits.ts';
 import { clean, newId } from './merge.ts';
 import { OLD_PREFIX, readOldLink } from './old-links.ts';
@@ -28,6 +28,8 @@ interface Rest {
   o?: string;
   /** Themes. */
   t?: Record<string, string>;
+  /** The printings that were picked instead of the newest, by set, such as "SOR 33 61 SHD 30". */
+  p?: string;
 }
 
 function writeSet(link: LinkWriter, set: string): void {
@@ -80,6 +82,33 @@ function readCards(link: LinkReader, singleton: boolean) {
   return { cards, copies };
 }
 
+/** Only the printings that are not the newest, because a card without one shows that anyway. */
+function writePrintings(cube: Cube): string {
+  const picked = cardsIn(cube)
+    .filter((card) => card.printing !== byId.get(card.id)?.printing)
+    .map((card) => card.printing);
+  return [...Map.groupBy(picked, (printing) => printing.set)]
+    .map(([set, inSet]) => [set, ...inSet.map((printing) => printing.number)].join(' '))
+    .join(' ');
+}
+
+function readPrintings(text: unknown): Record<string, string> {
+  const printings: Record<string, string> = {};
+  let set = '';
+  for (const word of typeof text === 'string' ? text.split(' ') : []) {
+    if (!/^\d+$/.test(word)) {
+      set = word;
+      continue;
+    }
+    const printing = code({ set, number: word });
+    const card = byCode.get(printing);
+    if (card) {
+      printings[card.id] = printing;
+    }
+  }
+  return printings;
+}
+
 /**
  * The part of a link that holds the cube. Left out: ruled-out cards, which are the author's own business, and the notes
  * unless asked for, because they are long and may be private.
@@ -105,6 +134,7 @@ export function cubeToHash(cube: Cube, withNotes = false): string {
     d: cube.description || undefined,
     o: (withNotes && cube.notes) || undefined,
     t: Object.keys(cube.themes).length ? cube.themes : undefined,
+    p: writePrintings(cube) || undefined,
   };
   const hasRest = Object.values(rest).some((value) => value !== undefined);
   link.flag(hasRest);
@@ -135,6 +165,7 @@ function readLink(hash: string) {
     cards,
     singleton,
     copies,
+    printings: readPrintings(rest.p),
     goals,
     alignment,
     aspects,

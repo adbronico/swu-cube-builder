@@ -1,7 +1,7 @@
 // A cube's cards in groups, for the cube panel and for the page that shows a shared cube.
 import type { Card, Cube, Row } from '../types.ts';
-import { cardsOf, sorter } from './cards.ts';
-import { countOf } from './cube.ts';
+import { sorter } from './cards.ts';
+import { cardsIn, countOf } from './cube.ts';
 import { cap } from './text.ts';
 
 /** What the cards of a group are split by. */
@@ -48,7 +48,7 @@ export function groupsOf(
   splitBy: SplitBy = 'cost',
   isShown: (card: Card) => boolean = () => true,
 ): CardGroup[] {
-  const cards = cardsOf(cube.cards).filter(isShown).sort(sorter(splitBy));
+  const cards = cardsIn(cube).filter(isShown).sort(sorter(splitBy));
   const countAll = (list: Card[]) => list.reduce((sum, card) => sum + countOf(cube, card.id), 0);
 
   return GROUPS.map(({ name, includes }) => {

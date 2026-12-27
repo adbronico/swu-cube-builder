@@ -1,8 +1,8 @@
 // Writing card lists: names, CSV, and JSON backups. Reading them is in read-list.ts.
 import type { Card, Cube } from '../types.ts';
-import { TYPES, cardsOf, code, sorter } from './cards.ts';
+import { TYPES, code, sorter } from './cards.ts';
 import { factsOf } from './cube-facts.ts';
-import { countOf } from './cube.ts';
+import { cardsIn, countOf } from './cube.ts';
 import { kyberCubeTable } from './kybercube.ts';
 import { writeXlsx } from './xlsx-writer.ts';
 
@@ -35,7 +35,7 @@ export interface Line {
 /** The cube's cards by type, then by aspect. */
 function linesOf(cube: Cube): Line[] {
   const byAspect = sorter('aspect');
-  const inOrder = cardsOf(cube.cards).sort(
+  const inOrder = cardsIn(cube).sort(
     (a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || byAspect(a, b),
   );
   return inOrder.map((card) => ({ card, count: countOf(cube, card.id) }));

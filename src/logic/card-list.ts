@@ -5,6 +5,7 @@ import { isHidden, sidesOf } from './cube.ts';
 import {
   VIEWS,
   VIEW_KEYS,
+  asListed,
   choiceReader,
   closeSlot,
   dropOverrides,
@@ -58,7 +59,10 @@ export function makeList(filters: Filters, source: Source): CardList {
     filters,
     source,
     limits,
-    shown: hits.filter(isInView).sort(sorter(filters.sort)),
+    shown: hits
+      .filter(isInView)
+      .map((card) => asListed(card, filters, source.cube))
+      .sort(sorter(filters.sort)),
     counts: Object.fromEntries(
       VIEW_KEYS.map((key) => [key, hits.filter(VIEWS[key].test).length]),
     ) as Record<ViewKey, number>,
@@ -70,7 +74,7 @@ export function makeList(filters: Filters, source: Source): CardList {
 }
 
 /** Makes the list again without losing your place: at the first card, from this page on, that is still in it. */
-function remakeInPlace(old: CardList, source: Source, room: PageRoom): CardList {
+export function remakeInPlace(old: CardList, source: Source, room: PageRoom): CardList {
   const list = makeList(old.filters, source);
   const starts = pageStarts(old.shown, room);
   const pageStart = starts[pageAt(starts, old.at)];

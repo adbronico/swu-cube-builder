@@ -1,26 +1,26 @@
-import { byId } from '../../logic/cards.ts';
 import {
   bringBack,
   countOf,
   isOut,
   isRemoval,
+  printingsOf,
   removeCards,
   addCards,
   ruleOut,
 } from '../../logic/cube.ts';
 import { closeDialog } from '../../state/dialog.ts';
 import { cubeOf, editCube, setRemoval, useCubes } from '../../state/store.ts';
-import type { Cube } from '../../types.ts';
+import type { Card, Cube } from '../../types.ts';
 import { Copies } from '../cards/Copies.tsx';
 import { Checkbox } from '../shared/Checkbox.tsx';
 import { CardFacts } from './CardFacts.tsx';
 import { DialogActions } from './DialogActions.tsx';
 
 /** Everything about one card, and what the open cube does with it. */
-export function CardDetails({ id }: { id: string }) {
+export function CardDetails({ card }: { card: Card }) {
   const state = useCubes();
   const cube = cubeOf(state);
-  const card = byId.get(id)!;
+  const { id } = card;
   const inCube = cube.cards.includes(id);
   const ruledOut = isOut(cube, id);
 
@@ -29,7 +29,9 @@ export function CardDetails({ id }: { id: string }) {
     editCube(edit);
   };
   const toggleInCube = () => {
-    closeAndEdit((current) => (inCube ? removeCards(current, [id]) : addCards(current, [id])));
+    closeAndEdit((current) =>
+      inCube ? removeCards(current, [id]) : addCards(current, [id], printingsOf([card])),
+    );
   };
   const toggleRuledOut = () => {
     closeAndEdit((current) => (ruledOut ? bringBack(current, id) : ruleOut(current, id)));

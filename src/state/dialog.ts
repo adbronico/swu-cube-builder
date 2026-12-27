@@ -1,10 +1,12 @@
 // Which window is open over the page, if any.
+import type { Card } from '../types.ts';
 import { createStore } from './create-store.ts';
 
 export type DialogState =
-  | { kind: 'details'; id: string }
+  /** The card as it was shown, because it may be another printing than the newest. */
+  | { kind: 'details'; card: Card }
   /** A card in someone else's cube. */
-  | { kind: 'sharedDetails'; id: string }
+  | { kind: 'sharedDetails'; card: Card }
   | { kind: 'newCube' }
   | { kind: 'name'; title: string; value: string; onSave: (name: string) => void }
   | { kind: 'notes' }
