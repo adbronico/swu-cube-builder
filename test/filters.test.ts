@@ -56,6 +56,24 @@ test('cards must have every aspect picked, until that is turned off', () => {
   assert.ok(loose.length > strict.length);
 });
 
+test('multi-aspect finds cards with two different primary aspects, and narrows down the other aspects', () => {
+  const mainsOf = (card: (typeof cards)[number]) =>
+    new Set(card.aspects.filter((aspect) => aspect !== 'heroism' && aspect !== 'villainy'));
+  const multi = togglePick(ALL, 'aspect', 'multi');
+  const everyone: Cube = { ...heroic, alignment: 'both' };
+  const { shown } = listOf(everyone, multi);
+  const expected = cards.filter((card) => card.type !== 'base' && mainsOf(card).size > 1);
+  assert.ok(shown.length > 0);
+  assert.equal(shown.length, expected.length);
+  assert.ok(shown.every((card) => mainsOf(card).size > 1));
+
+  const withCommand = listOf(everyone, togglePick(multi, 'aspect', 'command')).shown;
+  assert.ok(withCommand.length > 0 && withCommand.length < shown.length);
+  assert.ok(withCommand.every((card) => mainsOf(card).size > 1 && mainsOf(card).has('command')));
+  const onlyMulti = listOf(everyone, togglePick(multi, 'mode', 'only')).shown;
+  assert.equal(onlyMulti.length, shown.length);
+});
+
 test('a new alignment replaces a filter that was overriding the old one', () => {
   const list = listOf(heroic, togglePick(ALL, 'aspect', 'villainy'));
   const after = followCube(list, sourceOf({ ...heroic, alignment: 'villainy' }), ROOM);

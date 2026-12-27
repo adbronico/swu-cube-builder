@@ -54,6 +54,11 @@ export const PICK_GROUPS: Group[] = [
           aspect,
         })),
         { value: 'none', label: 'No aspect' },
+        {
+          value: 'multi',
+          label: 'Multi-aspect',
+          tip: 'Cards with two or more different aspects, besides Heroism and Villainy',
+        },
       ],
     ],
   },

@@ -269,7 +269,11 @@ export function dropOverrides(filters: Filters, aspects: string[]): Filters {
 /** Whether a card has the aspects that were picked. */
 export function aspectsMatch(card: Card, filters: Filters): boolean {
   const { picks } = filters;
-  const picked = picks.aspect;
+  // "Multi-aspect" is asked for on top of the other aspects, so that it also works with "Only these".
+  if (picks.aspect.has('multi') && card.row !== 'multi') {
+    return false;
+  }
+  const picked = new Set([...picks.aspect].filter((aspect) => aspect !== 'multi'));
   if (!picked.size) {
     return true;
   }
