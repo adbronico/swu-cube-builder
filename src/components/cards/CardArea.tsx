@@ -27,7 +27,7 @@ export function CardArea({ controls, visible }: Props) {
   const grid = useRef<HTMLDivElement>(null);
   usePageTurning({ area, stage, grid, page, lastPage, goTo, phone });
   useScrollToTop({ element: stage, list: list.shown, page, canScroll: visible || !phone });
-  usePreload(nextCards.flatMap((card) => imagesOf(card, phone)));
+  usePreload(nextCards.flatMap((card) => imagesOf(card)));
 
   return (
     <main ref={area}>

@@ -142,9 +142,14 @@ async function updateShared(from: CloudDrive): Promise<void> {
 type CloudState = 'none' | 'saved' | 'linksBehind' | 'unsaved' | 'saving';
 export const cloudStore = createStore<CloudState>('none');
 
-/** The open cube as the account last had it, which is nothing if it was never saved there. */
+/**
+ * The open cube as the account last had it. A cube that was never saved there goes back to how it came into this
+ * browser. Gives nothing until the account is reached, because the copy in this browser may be older than the account's.
+ */
 const savedInAccount = (point: CloudPoint) =>
-  drive ? point.base.cubes.find((cube) => cube.id === openedCube().id) : undefined;
+  drive
+    ? (point.base.cubes.find((cube) => cube.id === openedCube().id) ?? locallySaved())
+    : undefined;
 
 /** The open cube as it was last saved, if it has changed since: in the account, or else in this browser. */
 export function savedCopy(): Cube | null {

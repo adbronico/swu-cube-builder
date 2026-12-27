@@ -313,6 +313,16 @@ main {
 #grid.wide {
   --ratio: var(--landscape);
 }
+/* Only leaders, each with both sides: landscape and upright side by side. */
+#grid.pair {
+  --ratio: 2.111;
+  --rows: 4;
+  --w: min(
+    calc((var(--room-x) - 28px) / 3),
+    calc((var(--room-y) - 40px) / var(--rows) * var(--ratio))
+  );
+  grid-template-columns: repeat(3, var(--w));
+}
 .empty {
   grid-column: 1 / -1;
   color: var(--dim);
@@ -1407,9 +1417,6 @@ dialog .description {
     --w: calc(100cqw - 8px);
     grid-template-columns: var(--w);
   }
-  #grid.pair {
-    --ratio: 2.111;
-  } /* landscape and upright side by side */
 
   /* These float over the cards and the cube panel, and only while there is something to save or reset. */
   .save-bar {

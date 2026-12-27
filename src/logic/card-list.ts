@@ -17,6 +17,7 @@ import {
   type ViewKey,
 } from './filters.ts';
 import { same } from './merge.ts';
+import { pageAt, pageStarts, type PageRoom } from './pages.ts';
 
 export interface CardList {
   filters: Filters;
@@ -69,9 +70,10 @@ export function makeList(filters: Filters, source: Source): CardList {
 }
 
 /** Makes the list again without losing your place: at the first card, from this page on, that is still in it. */
-function remakeInPlace(old: CardList, source: Source, pageSize: number): CardList {
+function remakeInPlace(old: CardList, source: Source, room: PageRoom): CardList {
   const list = makeList(old.filters, source);
-  const pageStart = Math.floor(old.at / pageSize) * pageSize;
+  const starts = pageStarts(old.shown, room);
+  const pageStart = starts[pageAt(starts, old.at)];
   const positions = new Map(list.shown.map((card, index) => [card.id, index]));
   const next = old.shown.slice(pageStart).find((card) => positions.has(card.id));
   const last = Math.max(0, list.shown.length - 1);
@@ -87,11 +89,11 @@ const hiddenIn = (cube: Cube) =>
  * Brings the list up to date after a change to the cube. Picking a card changes nothing in it, so that no card moves
  * under the pointer.
  */
-export function followCube(old: CardList, source: Source, pageSize: number): CardList {
+export function followCube(old: CardList, source: Source, room: PageRoom): CardList {
   const before = old.source.cube;
   const now = source.cube;
   if (before.id !== now.id) {
-    return remakeInPlace(old, source, pageSize);
+    return remakeInPlace(old, source, room);
   }
 
   let { filters } = old;
@@ -117,12 +119,12 @@ export function followCube(old: CardList, source: Source, pageSize: number): Car
 
   // An editor changed the open groups, or they were just loaded.
   if (filters.picks.synergy.size && old.source.synergyGroups !== source.synergyGroups) {
-    return remakeInPlace(old, source, pageSize);
+    return remakeInPlace(old, source, room);
   }
 
   // Ruled-out cards were hidden, rare bases moved between the packs and the pool, or that was undone.
   if (!same(hiddenIn(before), hiddenIn(now)) || before.rareBases !== now.rareBases) {
-    return remakeInPlace(old, source, pageSize);
+    return remakeInPlace(old, source, room);
   }
   return { ...old, source };
 }

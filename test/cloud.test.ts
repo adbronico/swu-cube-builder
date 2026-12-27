@@ -215,8 +215,25 @@ test('resetting puts only the open cube back to its saved copy, and can be undon
   assert.equal(store.openedCube().name, 'Renamed');
   openByName('Other');
   assert.equal(store.openedCube().notes, 'keep');
+});
+
+test('a cube that was never saved to the account can be reset to how it was added', async () => {
+  await signIn();
   store.newCube('Never saved');
   assert.equal(cloud.savedCopy(), null);
+
+  store.editCube({ cards: ['a'] });
+  assert.equal(cloud.cloudStore.get(), 'unsaved');
+  cloud.resetCube();
+  const { name, cards } = store.openedCube();
+  assert.deepEqual({ name, cards }, { name: 'Never saved', cards: [] });
+
+  // Once the account has the cube, a reset goes back to that copy.
+  store.editCube({ cards: ['b'] });
+  assert.ok(await cloud.saveToCloud());
+  store.editCube({ cards: ['b', 'c'] });
+  cloud.resetCube();
+  assert.deepEqual(store.openedCube().cards, ['b']);
 });
 
 test('changes from two devices to one cube are combined, even if the other saves in the middle', async () => {

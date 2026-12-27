@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { watchArrows } from './watch-arrows.ts';
+import { watchKeys } from './watch-keys.ts';
 import { watchSwipes } from './watch-swipes.ts';
 import { watchWheel } from './watch-wheel.ts';
 
@@ -17,7 +17,7 @@ interface Options {
   phone: boolean;
 }
 
-/** Turns pages with the mouse wheel, a trackpad, a finger or the arrow keys. */
+/** Turns pages with the mouse wheel, a trackpad, a finger, the arrow keys, or A and D. */
 export function usePageTurning({ area, stage, grid, page, lastPage, goTo, phone }: Options): void {
   // Effect events see the newest page without the listeners below being removed and added again for every page.
   const canTurn = useEffectEvent((step: number) => page + step >= 0 && page + step <= lastPage);
@@ -33,7 +33,7 @@ export function usePageTurning({ area, stage, grid, page, lastPage, goTo, phone 
 
   useEffect(() => watchWheel(area.current!, stage.current!, (step) => turn(step)), [area, stage]);
 
-  useEffect(() => watchArrows((step) => turn(step)), []);
+  useEffect(() => watchKeys((step) => turn(step)), []);
 
   useEffect(() => {
     if (!phone) {

@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import { followCube, makeList } from '../logic/card-list.ts';
 import { NO_FILTERS, type Filters } from '../logic/filters.ts';
+import { layoutOf, pageAt, pageStarts, type PageRoom } from '../logic/pages.ts';
 import { useStore } from '../state/create-store.ts';
 import { synergyStore } from '../state/synergy.ts';
 import { cubeOf, useCubes } from '../state/store.ts';
+import type { Card } from '../types.ts';
 import { usePhone } from './usePhone.ts';
 import { useShortWindow } from './useShortWindow.ts';
 
-const PAGE_SIZE = 15;
-/** On a phone, and in a low window, which has two rows of five instead of three. */
-const SMALL_PAGE_SIZE = 10;
+// The same rows and columns as in style.css.
+const PC_ROOM: PageRoom = { rows: 3, columns: 5, hasWideLeaders: true };
+const LOW_WINDOW_ROOM: PageRoom = { ...PC_ROOM, rows: 2 };
+const LEADERS_ROOM: PageRoom = { rows: 4, columns: 3, hasWideLeaders: false };
+/** A phone scrolls, so there only the number of cards matters. */
+const PHONE_ROOM: PageRoom = { rows: 5, columns: 2, hasWideLeaders: false };
 
 /** The filtered list of cards, and the page of it that is open. It follows every change to the cube. */
 export function useCardList() {
@@ -19,7 +24,15 @@ export function useCardList() {
   const cube = cubeOf(state);
   const phone = usePhone();
   const shortWindow = useShortWindow();
-  const pageSize = phone || shortWindow ? SMALL_PAGE_SIZE : PAGE_SIZE;
+  const roomFor = (cards: Card[]): PageRoom => {
+    if (phone) {
+      return PHONE_ROOM;
+    }
+    if (layoutOf(cards) === 'pair') {
+      return LEADERS_ROOM;
+    }
+    return shortWindow ? LOW_WINDOW_ROOM : PC_ROOM;
+  };
 
   // The list depends on what was in it before the cube changed, so it is state and not worked out on each render.
   // Setting state here makes React render again at once, before anything outdated is shown.
@@ -30,12 +43,14 @@ export function useCardList() {
     source.removal !== removal ||
     source.synergyGroups !== synergyGroups
   ) {
-    setList(followCube(list, { cube, removal, synergyGroups }, pageSize));
+    setList(followCube(list, { cube, removal, synergyGroups }, roomFor(list.shown)));
   }
 
-  const page = Math.floor(list.at / pageSize);
-  const lastPage = Math.max(0, Math.ceil(list.shown.length / pageSize) - 1);
-  const cardsOn = (index: number) => list.shown.slice(index * pageSize, (index + 1) * pageSize);
+  const starts = pageStarts(list.shown, roomFor(list.shown));
+  const page = pageAt(starts, list.at);
+  const lastPage = starts.length - 1;
+  const cardsOn = (index: number) =>
+    index > lastPage ? [] : list.shown.slice(starts[index], starts[index + 1]);
 
   /** Applies new filters, and starts again at the first page. */
   const setFilters = (change: (filters: Filters) => Filters) => {
@@ -43,7 +58,7 @@ export function useCardList() {
   };
   const goTo = (index: number) => {
     const nearest = Math.max(0, Math.min(lastPage, index));
-    setList((old) => ({ ...old, at: nearest * pageSize }));
+    setList((old) => ({ ...old, at: starts[nearest] }));
   };
 
   return {

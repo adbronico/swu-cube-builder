@@ -13,9 +13,9 @@ export function imageOf(card: Card, back = false): string | undefined {
 }
 
 /** The addresses of all the pictures that a card's tile shows. */
-export function imagesOf(card: Card, bothSides: boolean): string[] {
+export function imagesOf(card: Card): string[] {
   const front = imageOf(card);
-  const back = bothSides && card.type === 'leader' ? imageOf(card, true) : undefined;
+  const back = card.type === 'leader' ? imageOf(card, true) : undefined;
   return [front, back].filter((src) => src !== undefined);
 }
 

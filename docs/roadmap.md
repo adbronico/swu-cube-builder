@@ -20,3 +20,8 @@ Open random draft packs from a cube, to see what a draft with it would look like
 someone shares with you.
 
 [Plan](plans/random-packs.md)
+
+## Help
+
+Explain how to use the page, in a pop-up or a help section. It would open from the top right, near the account button and
+above the cube's name.

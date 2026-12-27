@@ -20,7 +20,7 @@ import {
 import { freshCube } from '../src/logic/merge.ts';
 import type { Cube } from '../src/types.ts';
 
-const PAGE_SIZE = 15;
+const ROOM = { rows: 1, columns: 15, hasWideLeaders: false };
 const ALL: Filters = { ...NO_FILTERS, view: 'all' };
 const heroic: Cube = { ...freshCube('Test'), alignment: 'heroism' };
 const sourceOf = (cube: Cube) => ({ cube, removal: {} });
@@ -50,7 +50,7 @@ test('cards must have every aspect picked, until that is turned off', () => {
 
 test('a new alignment replaces a filter that was overriding the old one', () => {
   const list = listOf(heroic, togglePick(ALL, 'aspect', 'villainy'));
-  const after = followCube(list, sourceOf({ ...heroic, alignment: 'villainy' }), PAGE_SIZE);
+  const after = followCube(list, sourceOf({ ...heroic, alignment: 'villainy' }), ROOM);
   assert.equal(after.filters.picks.aspect.size, 0);
   assert.ok(after.shown.every((card) => card.col !== 'heroism'));
 });
@@ -67,9 +67,9 @@ test('rare bases are in the base pool, or in the packs under their own aspect', 
 test('picking a card moves nothing in the list, even when it no longer matches', () => {
   const list = listOf(heroic);
   const [{ id }] = list.shown;
-  const picked = followCube(list, sourceOf(addCards(heroic, [id])), PAGE_SIZE);
+  const picked = followCube(list, sourceOf(addCards(heroic, [id])), ROOM);
   assert.equal(picked.shown, list.shown);
-  const ruledOut = followCube(picked, sourceOf(ruleOut(picked.source.cube, id)), PAGE_SIZE);
+  const ruledOut = followCube(picked, sourceOf(ruleOut(picked.source.cube, id)), ROOM);
   assert.equal(ruledOut.shown, list.shown);
 });
 
@@ -77,7 +77,7 @@ test('hiding ruled-out cards keeps your place', () => {
   const list = { ...listOf(heroic), at: 45 };
   const [hidden, next] = list.shown.slice(45);
   const saved = saveChoices(ruleOut(heroic, hidden.id));
-  const after = followCube(list, sourceOf(saved), PAGE_SIZE);
+  const after = followCube(list, sourceOf(saved), ROOM);
   assert.ok(!after.shown.includes(hidden));
   assert.equal(after.shown[after.at], next);
 });
@@ -178,7 +178,7 @@ test('a double aspect the cube does not use is found, until the aspects of the c
   const list = listOf(cube, double);
   assert.ok(list.shown.length > 0);
   const changed = sourceOf({ ...cube, aspects: ['command', 'vigilance'] });
-  const { filters } = followCube(list, changed, PAGE_SIZE);
+  const { filters } = followCube(list, changed, ROOM);
   assert.equal(timesPicked(filters, 'aggression'), 0);
   assert.equal(timesPicked(cycleAspect(filters, 'aggression'), 'aggression'), 1);
 });
