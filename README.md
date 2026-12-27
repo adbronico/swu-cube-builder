@@ -27,6 +27,17 @@ Click a card to add it to the cube, again to rule it out, and a third time to un
 | Mouse wheel, or a swipe on a phone | Turn the page |
 | Ctrl+Z | Take back the last change to a cube |
 
+## Cube modifications
+
+Extra rules for one cube, in the cube panel below the themes. They are off until you switch them on, and go along when you share the cube.
+
+**Packaged cards** come with a leader. They are not in the packs and do not count towards the total. To choose them, open the details of a leader that is in the cube, or package a card from its own details.
+
+- A card can come with several leaders.
+- In a singleton cube, a packaged card is only with its leaders, one with each. Without singleton, it can have copies, and be in the packs as well.
+- Taking a leader out of the cube takes its packaged cards along. Undo brings them back.
+- The Excel file and the JSON backup have them. The other exports leave them out, and only the backup brings them back in an import.
+
 ## Import limits
 
 - A cube can have up to 500 copies of a card. A higher count in a list becomes 500.
@@ -89,7 +100,7 @@ The database's access rules are not published along with the page. After changin
 | `docs/` | How accounts, shared cubes and synergy groups are set up and stored (`accounts.md`), suggested features and requests (`roadmap.md`), and in `plans/` how each of those could work. The plans for [shared cubes](docs/plans/shared-cube-view.md) and [synergy groups](docs/plans/card-packages.md) are built, and explain why they are the way they are |
 | `conf/` | The settings for the build (`vite.config.ts`) and for code checks (`oxlint.json`), and those for accounts: who may read and change what in the database (`firestore.rules`), and the Firebase config (`.env.local`, which is not in the repo) |
 
-To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to `Rest`, `cubeToHash` and `readLink` in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.
+To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to `Rest`, `cubeToHash` and `readLink` in `src/logic/share.ts`. An optional rule goes in its `modifications` instead, which `cleanModifications` and `mergeModifications` in `src/logic/merge.ts` look after. Saving, syncing, copies and backups then include it.
 
 To show text cards instead of pictures, set `SHOW_IMAGES` to `false` in `src/components/shared/image-source.ts`.
 

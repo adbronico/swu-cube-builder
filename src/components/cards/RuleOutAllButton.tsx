@@ -1,12 +1,12 @@
 import type { CardList } from '../../logic/card-list.ts';
-import { isUndecided, ruleOutUndecided } from '../../logic/cube.ts';
+import { isUndecided, ruleOutUndecided, takenIds } from '../../logic/cube.ts';
 import { plural } from '../../logic/text.ts';
 import { editCube } from '../../state/store.ts';
 
-/** Rules out every card in the list, except the ones that are in the cube. */
+/** Rules out every card in the list, except the ones that are in the cube or can only come with a leader. */
 export function RuleOutAllButton({ list }: { list: CardList }) {
   const { cube } = list.source;
-  const chosen = new Set(cube.cards);
+  const chosen = takenIds(cube);
   const allowed = list.shown.filter((card) => !chosen.has(card.id));
   const undecided = allowed.map((card) => card.id).filter(isUndecided(cube));
 

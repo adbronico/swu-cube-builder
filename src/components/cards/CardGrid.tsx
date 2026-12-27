@@ -1,6 +1,7 @@
 import type { Ref } from 'react';
 import type { CardListControls } from '../../hooks/useCardList.ts';
 import { asInCube, countOf, isOut } from '../../logic/cube.ts';
+import { packagedIds } from '../../logic/packages.ts';
 import { layoutOf } from '../../logic/pages.ts';
 import type { Card, Cube } from '../../types.ts';
 import { EmptyMessage } from './EmptyMessage.tsx';
@@ -15,6 +16,7 @@ interface Props {
 export function CardGrid({ ref, controls }: Props) {
   const { list, pageCards, setFilters } = controls;
   const { cube } = list.source;
+  const packaged = packagedIds(cube);
 
   return (
     <div id="grid" ref={ref} className={layoutOf(list.shown)}>
@@ -22,6 +24,8 @@ export function CardGrid({ ref, controls }: Props) {
         <Tile
           key={card.id}
           card={cube.cards.includes(card.id) ? asInCube(cube, card) : card}
+          isPackaged={packaged.has(card.id)}
+          canPick={!(cube.singleton && packaged.has(card.id))}
           state={stateOf(cube, card)}
           bothSides={card.type === 'leader'}
           copies={cube.singleton ? null : countOf(cube, card.id)}

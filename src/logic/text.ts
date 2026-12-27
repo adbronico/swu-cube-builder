@@ -13,6 +13,9 @@ export const fold = (text: string) =>
 /** Text as the search compares it. Commas are left out, so that "Luke Skywalker Jedi Knight" finds that card. */
 export const searchable = (text: string) => fold(text).replaceAll(',', '');
 
+/** What a person typed in a search, as one phrase. A space at the end is ignored, so that the list does not change between two words. */
+export const phraseOf = (text: string) => searchable(text).trim().replace(/\s+/g, ' ');
+
 /** "a", "a and b", "a, b and c" */
 export const listOf = (words: string[]) =>
   [words.slice(0, -1).join(', '), ...words.slice(-1)].filter(Boolean).join(' and ');

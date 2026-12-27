@@ -1,12 +1,14 @@
 import type { CardList } from '../../logic/card-list.ts';
 import { addCards, isOut, isUndecided, printingsOf } from '../../logic/cube.ts';
+import { onlyPackagedIds } from '../../logic/packages.ts';
 import { plural } from '../../logic/text.ts';
 import { editCube } from '../../state/store.ts';
 
-/** Adds every card in the list to the cube, except the ones that were ruled out. */
+/** Adds every card in the list to the cube, except the ones that were ruled out or can only come with a leader. */
 export function AddAllButton({ list }: { list: CardList }) {
   const { cube } = list.source;
-  const allowed = list.shown.filter((card) => !isOut(cube, card.id));
+  const packaged = onlyPackagedIds(cube);
+  const allowed = list.shown.filter((card) => !isOut(cube, card.id) && !packaged.has(card.id));
   const isMissing = isUndecided(cube);
   const missing = allowed.filter((card) => isMissing(card.id));
 

@@ -83,6 +83,20 @@ export interface Draft {
   leadersInTotal: boolean;
 }
 
+/** A card and how many of it there are. */
+export interface CountedCard {
+  card: Card;
+  count: number;
+}
+
+/** Extra rules that a cube can have. Each is off unless someone switches it on. */
+export interface Modifications {
+  /** Whether leaders come with cards of their own. */
+  packagedCards: boolean;
+  /** How many of which cards come with each leader, by their ids. Kept, but not used, while that is off. */
+  packages: Record<string, Record<string, number>>;
+}
+
 export interface Cube {
   id: string;
   name: string;
@@ -106,6 +120,7 @@ export interface Cube {
   /** Whether rare bases are drafted from the packs. */
   rareBases: boolean;
   uncapLeaders: boolean;
+  modifications: Modifications;
   /** Theme words, by the aspects they are for. */
   themes: Record<string, string>;
   /** Ruled-out cards. True once "Save choices" has hidden them. */

@@ -3,7 +3,7 @@
 import type { Cube } from '../types.ts';
 import { byId } from './cards.ts';
 import type { CloudPoint } from './cloud.ts';
-import { clean, newId, same } from './merge.ts';
+import { NO_MODIFICATIONS, clean, newId, same } from './merge.ts';
 import { parseJson } from './text.ts';
 
 const PREFIX = '#shared=';
@@ -71,9 +71,14 @@ export function fromLiveHash(hash: string): LiveTarget | null {
   }
 }
 
-/** Leaves out what is the author's own business: ruled-out cards, and the notes unless they are shared too. */
+/** Leaves out what is the author's own business: what is ruled out or switched off, and the notes unless shared too. */
 function forOthers({ id: _id, out: _out, notes, ...cube }: Cube, withNotes: boolean) {
-  return { ...cube, notes: withNotes ? notes : '' };
+  const { modifications } = cube;
+  return {
+    ...cube,
+    modifications: modifications.packagedCards ? modifications : NO_MODIFICATIONS,
+    notes: withNotes ? notes : '',
+  };
 }
 
 export const toSharedDoc = (cube: Cube, rev: number, withNotes: boolean): SharedDoc => ({

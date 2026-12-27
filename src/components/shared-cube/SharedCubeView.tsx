@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { groupsOf, type SplitBy } from '../../logic/card-groups.ts';
+import { groupsOf, packageGroups, type SplitBy } from '../../logic/card-groups.ts';
 import { deckOf } from '../../logic/cube.ts';
 import { finder } from '../../logic/filters.ts';
 import { plural } from '../../logic/text.ts';
@@ -22,7 +22,9 @@ export function SharedCubeView({ shared, onAdd }: Props) {
   const { cube, missed, source } = shared;
   const [splitBy, setSplitBy] = useState<SplitBy>('cost');
   const [text, setText] = useState('');
-  const groups = groupsOf(cube, splitBy, finder(text));
+  const isShown = finder(text);
+  const groups = [...groupsOf(cube, splitBy, isShown), ...packageGroups(cube, isShown)];
+  const [packaged] = packageGroups(cube);
 
   return (
     <main className="shared">
@@ -35,6 +37,7 @@ export function SharedCubeView({ shared, onAdd }: Props) {
       <p className="dim">
         {plural(deckOf(cube).length, 'card')}
         {cube.singleton && ', 1 of each'}
+        {packaged && `, and ${packaged.count} that come with leaders`}
         {missed > 0 && `. ${missed} more ${missed === 1 ? 'is' : 'are'} not in this card list`}
       </p>
       {cube.notes && <SharedNotes notes={cube.notes} />}
@@ -50,7 +53,7 @@ export function SharedCubeView({ shared, onAdd }: Props) {
         </ButtonGroup>
       </div>
       {groups.map((group) => (
-        <SharedCardGroup key={group.name} group={group} cube={cube} />
+        <SharedCardGroup key={group.name} group={group} />
       ))}
       {!groups.length && (
         <p className="empty">

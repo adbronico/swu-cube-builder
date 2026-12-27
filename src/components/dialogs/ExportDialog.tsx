@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { FORMATS, type ExportFormat, type Format } from '../../logic/lists.ts';
+import { packagesIn } from '../../logic/packages.ts';
 import { closeDialog } from '../../state/dialog.ts';
 import { copyText, download } from '../../state/sharing.ts';
 import { openedCube } from '../../state/store.ts';
@@ -11,8 +12,9 @@ export function ExportDialog() {
   const [format, setFormat] = useState<Format>('txt');
   const [copyLabel, setCopyLabel] = useState('Copy');
   const textBox = useRef<HTMLTextAreaElement>(null);
-  const { write, hint }: ExportFormat = FORMATS[format];
+  const { write, hint, hasPackages }: ExportFormat = FORMATS[format];
   const content = write(cube);
+  const leavesOutPackages = !hasPackages && packagesIn(cube).length > 0;
   const text = typeof content === 'string' ? content : null;
 
   const changeFormat = (next: Format) => {
@@ -45,6 +47,11 @@ export function ExportDialog() {
         ))}
       </select>
       {hint && <p className="dim">{hint}</p>}
+      {leavesOutPackages && (
+        <p className="dim">
+          The cards that come with leaders are not in this format. Excel and the backup have them.
+        </p>
+      )}
       {text !== null && <textarea ref={textBox} readOnly aria-label="Exported cube" value={text} />}
       <DialogActions>
         <button onClick={closeDialog}>Close</button>

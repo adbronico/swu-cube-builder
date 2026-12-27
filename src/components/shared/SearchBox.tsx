@@ -3,15 +3,16 @@ import type { KeyboardEvent } from 'react';
 interface Props {
   text: string;
   onSearch: (text: string) => void;
+  label?: string;
 }
 
 /** A box to search the cards' names, text and traits. */
-export function SearchBox({ text, onSearch }: Props) {
+export function SearchBox({ text, onSearch, label = 'Search name, text or trait' }: Props) {
   return (
     <input
       type="search"
-      placeholder="Search name, text or trait"
-      aria-label="Search name, text or trait"
+      placeholder={label}
+      aria-label={label}
       value={text}
       onChange={(event) => onSearch(event.target.value)}
       onKeyDown={hidePhoneKeyboard}

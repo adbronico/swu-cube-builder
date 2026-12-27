@@ -1,9 +1,9 @@
 // Which cards the list shows.
 import type { Card, Cube, MainAspect, Side } from '../types.ts';
 import { MAIN, SIDE, cards, withPrinting, type Order } from './cards.ts';
-import { asInCube, isOut, isPackCard, isRemoval, sidesOf } from './cube.ts';
+import { asInCube, isOut, isPackCard, isRemoval, sidesOf, takenIds } from './cube.ts';
 import { synergyMatcher, type SynergyGroup } from './synergy.ts';
-import { cap, mentions, searchable } from './text.ts';
+import { cap, mentions, phraseOf } from './text.ts';
 
 /** What the filters look at besides the cards. */
 export interface Source {
@@ -319,7 +319,7 @@ export type Choice = 'in' | 'cut' | 'maybe';
 
 /** Gives what was decided about each card. */
 export function choiceReader(cube: Cube): (card: Card) => Choice {
-  const chosen = new Set(cube.cards);
+  const chosen = takenIds(cube);
   return ({ id }) => {
     if (chosen.has(id)) {
       return 'in';
@@ -330,8 +330,7 @@ export function choiceReader(cube: Cube): (card: Card) => Choice {
 
 /** A test for cards that have this text, as one phrase, in their name, text or traits. */
 export function finder(text: string): (card: Card) => boolean {
-  // A space at the end is ignored, so that the list does not change between two words.
-  const phrase = searchable(text).trim().replace(/\s+/g, ' ');
+  const phrase = phraseOf(text);
   return (card) => card.search.includes(phrase);
 }
 

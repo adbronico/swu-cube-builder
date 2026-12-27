@@ -439,6 +439,54 @@ main {
   filter: grayscale(1);
 }
 
+/* The mark on a card that comes with a leader. It is below the one for cards that are in the cube. */
+.packaged {
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--on);
+  color: var(--on);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The cards that come with a leader, in the details of a card. */
+.package {
+  margin-top: 12px;
+}
+.package h4 {
+  margin: 0 0 6px;
+}
+.package ul {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.package .full {
+  margin: 0;
+}
+.package input,
+.package select {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.package-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.package-line .name {
+  flex: 1;
+}
+
 /* How many copies there are, in a cube that is not singleton. */
 .copies {
   display: inline-flex;

@@ -1,7 +1,8 @@
 // Checking saved cubes, and merging two copies of them. Merging is what lets Undo take back one change, and lets
 // several tabs or devices edit the same cubes.
-import type { Cube, CubeData, Draft, Goals } from '../types.ts';
+import type { Cube, CubeData, Draft, Goals, Modifications } from '../types.ts';
 import { MAIN, SIDE, byId } from './cards.ts';
+import { keepApart, storedPackageIds } from './packages.ts';
 import { STANDARD_DRAFT, THEMES, draftBeforeChoice, goalsFor } from './targets.ts';
 import { without } from './text.ts';
 
@@ -11,12 +12,16 @@ const MAX_PACKS = 99;
 const MAX_THEME_WORD = 40;
 /** Enough for a cube that is almost all one card. */
 export const MAX_COPIES = 500;
+/** How many different cards can come with one leader. */
+export const MAX_PACKAGED = 50;
 const PRINTING_CODE = /^[A-Z\d]{2,6}_\d{3,4}$/;
 
 /** Its fixed id lets a merge recognize the starter cube and drop it. */
 export const STARTER_ID = 'default';
 export const MAX_DESCRIPTION = 500;
 export const MAX_NOTES = 30_000;
+
+export const NO_MODIFICATIONS: Modifications = { packagedCards: false, packages: {} };
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const freshCube = (name: string, cards: string[] = []): Cube => ({
@@ -33,6 +38,7 @@ export const freshCube = (name: string, cards: string[] = []): Cube => ({
   aspects: [...MAIN],
   rareBases: false,
   uncapLeaders: false,
+  modifications: NO_MODIFICATIONS,
   themes: {},
   out: {},
 });
@@ -64,7 +70,7 @@ function cleanCopies(value: unknown, cards: string[]): Record<string, number> {
   return copies;
 }
 
-/** Printing codes, for cards that are in the cube. A code that is not known stays: this card list may be an old one. */
+/** Printing codes, for these cards. A code that is not known stays: this card list may be an old one. */
 function cleanPrintings(value: unknown, cards: string[]): Record<string, string> {
   const listed = isObject(value) ? value : {};
   const printings: Record<string, string> = {};
@@ -113,6 +119,49 @@ function cleanThemes(value: unknown): Record<string, string> {
   return themes;
 }
 
+/** The cards that come with one leader. A leader cannot be one of them. */
+function cleanPackage(value: unknown): Record<string, number> {
+  const isCount = (entry: [string, unknown]): entry is [string, number] =>
+    Number.isInteger(entry[1]) && Number(entry[1]) > 0;
+  return Object.fromEntries(
+    Object.entries(isObject(value) ? value : {})
+      .filter(isCount)
+      .filter(([id]) => byId.get(id)?.type !== 'leader')
+      .slice(0, MAX_PACKAGED)
+      .map(([id, count]) => [id, Math.min(MAX_COPIES, count)]),
+  );
+}
+
+/** The packaged cards, for leaders that are in the cube. A leader that is not known stays, as with printings. */
+function cleanModifications(value: unknown, cards: string[]): Modifications {
+  const listed = isObject(value) ? value : {};
+  const packages = isObject(listed.packages) ? listed.packages : {};
+  const inCube = new Set(cards);
+  const isLeader = (id: string) => (byId.get(id)?.type ?? 'leader') === 'leader';
+  return {
+    packagedCards: listed.packagedCards === true,
+    packages: Object.fromEntries(
+      Object.entries(packages)
+        .filter(([id]) => inCube.has(id) && isLeader(id))
+        .map(([id, own]) => [id, cleanPackage(own)] as const)
+        .filter(([, own]) => Object.keys(own).length),
+    ),
+  };
+}
+
+/** Makes the parts of a cube fit its cards: nothing is kept about a card that is not in it. */
+function fitToCards(cube: Cube): Cube {
+  const modifications = cleanModifications(cube.modifications, cube.cards);
+  const fitted = keepApart({ ...cube, modifications });
+  const { cards, copies, printings, out } = fitted;
+  return {
+    ...fitted,
+    copies: cleanCopies(copies, cards),
+    printings: cleanPrintings(printings, [...cards, ...storedPackageIds(fitted)]),
+    out: without(out, cards),
+  };
+}
+
 type Unchecked = Record<string, unknown> & { id: string; cards: unknown[] };
 
 function cleanCube(cube: Unchecked): Cube {
@@ -124,7 +173,7 @@ function cleanCube(cube: Unchecked): Cube {
   const isEmptyStarter = cube.id === STARTER_ID && !cards.length;
   const oldDraft = isEmptyStarter ? STANDARD_DRAFT : draftBeforeChoice(goals);
   const alignment = [...SIDE, 'both' as const].find((side) => side === cube.alignment);
-  return {
+  return fitToCards({
     id: cube.id,
     name: text(cube.name, MAX_NAME) || 'Cube',
     description: text(cube.description, MAX_DESCRIPTION),
@@ -132,16 +181,20 @@ function cleanCube(cube: Unchecked): Cube {
     cards,
     singleton: cube.singleton !== false,
     copies: cleanCopies(cube.copies, cards),
-    printings: cleanPrintings(cube.printings, cards),
+    printings: cleanPrintings(
+      cube.printings,
+      Object.keys(isObject(cube.printings) ? cube.printings : {}),
+    ),
     goals,
     draft: cleanDraft(cube.draft) ?? oldDraft,
     aspects: aspects.length ? aspects : [...MAIN],
     rareBases: cube.rareBases === true,
     uncapLeaders: cube.uncapLeaders === true,
+    modifications: cleanModifications(cube.modifications, cards),
     themes: cleanThemes(cube.themes),
-    out: without(booleans(cube.out), cards),
+    out: booleans(cube.out),
     ...(alignment ? { alignment } : {}),
-  };
+  });
 }
 
 /** Keeps only what is valid. Everything from storage, a file, a link or another device passes through here. */
@@ -197,6 +250,25 @@ function mergeKeys<T extends object>(base: T, mine: T, theirs: T): T {
   return merged;
 }
 
+function mergeModifications(
+  base: Modifications,
+  mine: Modifications,
+  theirs: Modifications,
+): Modifications {
+  const leaders = [base, mine, theirs].flatMap(({ packages }) => Object.keys(packages));
+  const ownOf = ({ packages }: Modifications, leader: string) =>
+    Object.hasOwn(packages, leader) ? packages[leader] : {};
+  return {
+    ...mergeKeys(base, mine, theirs),
+    packages: Object.fromEntries(
+      [...new Set(leaders)].map((leader) => [
+        leader,
+        mergeKeys(ownOf(base, leader), ownOf(mine, leader), ownOf(theirs, leader)),
+      ]),
+    ),
+  };
+}
+
 function mergeCube(base: Cube, mine: Cube, theirs: Cube): Cube {
   const had = new Set(base.cards);
   const have = new Set(mine.cards);
@@ -206,15 +278,16 @@ function mergeCube(base: Cube, mine: Cube, theirs: Cube): Cube {
       ...mine.cards.filter((id) => !had.has(id)), // added here
     ]),
   ];
-  return {
+  return fitToCards({
     ...mergeKeys(base, mine, theirs),
     cards,
-    copies: cleanCopies(mergeKeys(base.copies, mine.copies, theirs.copies), cards),
-    printings: cleanPrintings(mergeKeys(base.printings, mine.printings, theirs.printings), cards),
+    copies: mergeKeys(base.copies, mine.copies, theirs.copies),
+    printings: mergeKeys(base.printings, mine.printings, theirs.printings),
+    modifications: mergeModifications(base.modifications, mine.modifications, theirs.modifications),
     goals: mergeKeys(base.goals, mine.goals, theirs.goals),
     themes: mergeKeys(base.themes, mine.themes, theirs.themes),
-    out: without(mergeKeys(base.out, mine.out, theirs.out), cards),
-  };
+    out: mergeKeys(base.out, mine.out, theirs.out),
+  });
 }
 
 /** Whether a cube is still the empty one that a new device starts with. */

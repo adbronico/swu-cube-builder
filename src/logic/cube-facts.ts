@@ -1,6 +1,7 @@
 import type { Cube } from '../types.ts';
 import { countsLeaders } from './cube.ts';
 import type { Cell } from './lists.ts';
+import { packagesIn } from './packages.ts';
 
 const yesOrNo = (value: boolean) => (value ? 'Yes' : 'No');
 
@@ -13,4 +14,8 @@ export const factsOf = (cube: Cube): Cell[][] => [
   [countsLeaders(cube) ? 'Total target, with leaders' : 'Main deck target', cube.goals.main],
   ['Packs per player', cube.draft.packs],
   ['Cards per pack', cube.draft.size],
+  ...packagesIn(cube).map(({ leader, lines }) => [
+    `With ${leader.name}`,
+    lines.map(({ card, count }) => `${count} ${card.name}`).join('; '),
+  ]),
 ];

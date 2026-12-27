@@ -1,8 +1,9 @@
 // A cube's cards in groups, for the cube panel and for the page that shows a shared cube.
-import type { Card, Cube, Row } from '../types.ts';
+import type { Card, CountedCard, Cube, Row } from '../types.ts';
 import { sorter } from './cards.ts';
 import { cardsIn, countOf } from './cube.ts';
 import { VIEWS } from './filters.ts';
+import { packagesIn } from './packages.ts';
 import { cap } from './text.ts';
 
 /** What the cards of a group are split by. */
@@ -14,7 +15,7 @@ export interface CardPart {
   title: string | null;
   /** How many cards there are, counting every copy. */
   count: number;
-  cards: Card[];
+  lines: CountedCard[];
 }
 export interface CardGroup {
   name: string;
@@ -37,22 +38,40 @@ const TITLES: Record<SplitBy, (card: Card) => string | null> = {
   aspect: (card) => ROW_TITLES[card.row] ?? cap(card.row),
 };
 
+const totalOf = (lines: CountedCard[]) => lines.reduce((sum, { count }) => sum + count, 0);
+
 /** The cube's cards by type, and then by cost or aspect. Groups without cards are left out. */
 export function groupsOf(
   cube: Cube,
   splitBy: SplitBy = 'cost',
   isShown: (card: Card) => boolean = () => true,
 ): CardGroup[] {
-  const cards = cardsIn(cube).filter(isShown).sort(sorter(splitBy));
-  const countAll = (list: Card[]) => list.reduce((sum, card) => sum + countOf(cube, card.id), 0);
+  const lines = cardsIn(cube)
+    .filter(isShown)
+    .sort(sorter(splitBy))
+    .map((card) => ({ card, count: countOf(cube, card.id) }));
 
   return GROUPS.map(({ label, test }) => {
-    const list = cards.filter(test);
-    const parts = [...Map.groupBy(list, TITLES[splitBy])].map(([title, partCards]) => ({
-      title,
-      count: countAll(partCards),
-      cards: partCards,
-    }));
-    return { name: label, count: countAll(list), parts };
+    const list = lines.filter(({ card }) => test(card));
+    const parts = [...Map.groupBy(list, ({ card }) => TITLES[splitBy](card))].map(
+      ([title, partLines]) => ({ title, count: totalOf(partLines), lines: partLines }),
+    );
+    return { name: label, count: totalOf(list), parts };
   }).filter(({ parts }) => parts.length);
+}
+
+/** The cards that come with leaders, by leader, as a group of their own. A leader that is shown has all of them shown. */
+export function packageGroups(
+  cube: Cube,
+  isShown: (card: Card) => boolean = () => true,
+): CardGroup[] {
+  const parts = packagesIn(cube)
+    .map(({ leader, lines }) => ({
+      title: `With ${leader.name}`,
+      lines: isShown(leader) ? lines : lines.filter(({ card }) => isShown(card)),
+    }))
+    .filter(({ lines }) => lines.length)
+    .map((part) => ({ ...part, count: totalOf(part.lines) }));
+  const count = parts.reduce((sum, part) => sum + part.count, 0);
+  return parts.length ? [{ name: 'Packaged cards', count, parts }] : [];
 }

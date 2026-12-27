@@ -1,12 +1,13 @@
 // Share links. The whole cube travels in the link, after the #, which browsers never send to a server.
 // Links that people have already shared must keep working. So never change the order in which things are written here,
 // or the lists below. A new cube setting goes in `Rest`, with a letter of its own: links without it still open.
-import type { Cube } from '../types.ts';
+import type { Card, Cube, Modifications } from '../types.ts';
 import { MAIN, SIDE, byCode, byId, cardsOf, code } from './cards.ts';
 import { cardsIn, countOf } from './cube.ts';
 import { LinkReader, LinkWriter } from './link-bits.ts';
-import { clean, newId } from './merge.ts';
+import { NO_MODIFICATIONS, clean, newId } from './merge.ts';
 import { OLD_PREFIX, readOldLink } from './old-links.ts';
+import { packagesIn } from './packages.ts';
 
 const PREFIX = '#c=';
 /** Some apps cut off longer links. An ordinary cube needs far less. */
@@ -30,6 +31,11 @@ interface Rest {
   t?: Record<string, string>;
   /** The printings that were picked instead of the newest, by set, such as "SOR 33 61 SHD 30". */
   p?: string;
+  /**
+   * The cards that come with leaders, if that is switched on: a text for each leader, with its code and then those of
+   * its cards, such as "SOR_005 SOR_033 SHD_030*2".
+   */
+  k?: string[];
 }
 
 function writeSet(link: LinkWriter, set: string): void {
@@ -84,7 +90,10 @@ function readCards(link: LinkReader, singleton: boolean) {
 
 /** Only the printings that are not the newest, because a card without one shows that anyway. */
 function writePrintings(cube: Cube): string {
-  const picked = cardsIn(cube)
+  const packaged = packagesIn(cube).flatMap(({ lines }) => lines.map(({ card }) => card));
+  const picked = [
+    ...new Map([...cardsIn(cube), ...packaged].map((card) => [card.id, card])).values(),
+  ]
     .filter((card) => card.printing !== byId.get(card.id)?.printing)
     .map((card) => card.printing);
   return [...Map.groupBy(picked, (printing) => printing.set)]
@@ -107,6 +116,35 @@ function readPrintings(text: unknown): Record<string, string> {
     }
   }
   return printings;
+}
+
+function writePackages(cube: Cube): string[] {
+  const codeOf = (card: Card) => code(card.printings[0]);
+  return packagesIn(cube).map(({ leader, lines }) =>
+    [
+      codeOf(leader),
+      ...lines.map(({ card, count }) => codeOf(card) + (count > 1 ? `*${count}` : '')),
+    ].join(' '),
+  );
+}
+
+function readPackages(list: unknown): Modifications {
+  if (!Array.isArray(list)) {
+    return NO_MODIFICATIONS;
+  }
+  const packages = list
+    .filter((text) => typeof text === 'string')
+    .flatMap((text) => {
+      const [leaderCode, ...words] = text.split(' ');
+      const leader = byCode.get(leaderCode);
+      const cards = words.flatMap((word) => {
+        const [cardCode, count = '1'] = word.split('*');
+        const card = byCode.get(cardCode);
+        return card ? [[card.id, Number(count)]] : [];
+      });
+      return leader ? [[leader.id, Object.fromEntries(cards)]] : [];
+    });
+  return { packagedCards: true, packages: Object.fromEntries(packages) };
 }
 
 /**
@@ -135,6 +173,7 @@ export function cubeToHash(cube: Cube, withNotes = false): string {
     o: (withNotes && cube.notes) || undefined,
     t: Object.keys(cube.themes).length ? cube.themes : undefined,
     p: writePrintings(cube) || undefined,
+    k: packagesIn(cube).length ? writePackages(cube) : undefined,
   };
   const hasRest = Object.values(rest).some((value) => value !== undefined);
   link.flag(hasRest);
@@ -173,6 +212,7 @@ function readLink(hash: string) {
     uncapLeaders,
     draft,
     themes: rest.t,
+    modifications: readPackages(rest.k),
   };
 }
 

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { groupsOf } from '../../logic/card-groups.ts';
-import { countOf } from '../../logic/cube.ts';
+import { groupsOf, packageGroups } from '../../logic/card-groups.ts';
 import { openDialog } from '../../state/dialog.ts';
 import type { Card } from '../../types.ts';
 import { CardImage } from '../shared/CardImage.tsx';
@@ -23,7 +22,7 @@ interface Preview {
 export function CubeCards() {
   const { cube } = useCubeCards();
   const [preview, setPreview] = useState<Preview | null>(null);
-  const groups = groupsOf(cube);
+  const groups = [...groupsOf(cube), ...packageGroups(cube)];
 
   if (!groups.length) {
     return (
@@ -49,11 +48,11 @@ export function CubeCards() {
           </h2>
           {parts.map((part) => (
             <CostBox key={part.title} title={part.title} count={part.count}>
-              {part.cards.map((card) => (
+              {part.lines.map(({ card, count: copies }) => (
                 <CubeCardLine
                   key={card.id}
                   card={card}
-                  count={countOf(cube, card.id)}
+                  count={copies}
                   onHover={(lineTop) => setPreview({ card, lineTop })}
                   onClick={() => showDetails(card)}
                 />

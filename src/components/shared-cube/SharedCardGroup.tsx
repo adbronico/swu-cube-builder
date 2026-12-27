@@ -1,6 +1,4 @@
 import type { CardGroup } from '../../logic/card-groups.ts';
-import { countOf } from '../../logic/cube.ts';
-import type { Cube } from '../../types.ts';
 import { SharedTile } from './SharedTile.tsx';
 
 /** The id of a group's element, to jump to it. */
@@ -9,13 +7,8 @@ export const groupId = (name: string) => `group-${name.toLowerCase().replaceAll(
 /** Leaders and bases, whose pictures are landscape. */
 const WIDE = ['Leaders', 'Common bases', 'Rare bases'];
 
-interface Props {
-  group: CardGroup;
-  cube: Cube;
-}
-
-/** All cards of one type, split by cost or aspect. */
-export function SharedCardGroup({ group: { name, count, parts }, cube }: Props) {
+/** All cards of one type, split by cost or aspect, or the packaged ones, split by leader. */
+export function SharedCardGroup({ group: { name, count, parts } }: { group: CardGroup }) {
   return (
     <section id={groupId(name)} className="shared-group">
       <h2 className="group">
@@ -31,8 +24,8 @@ export function SharedCardGroup({ group: { name, count, parts }, cube }: Props) 
             </h3>
           )}
           <div className={WIDE.includes(name) ? 'shared-grid wide' : 'shared-grid'}>
-            {part.cards.map((card) => (
-              <SharedTile key={card.id} card={card} count={countOf(cube, card.id)} />
+            {part.lines.map(({ card, count: copies }) => (
+              <SharedTile key={card.id} card={card} count={copies} />
             ))}
           </div>
         </div>

@@ -5,6 +5,7 @@ import { CardMix } from './CardMix.tsx';
 import { CostCurve } from './CostCurve.tsx';
 import { CubeActions } from './CubeActions.tsx';
 import { CubeCards } from './CubeCards.tsx';
+import { CubeModifications } from './CubeModifications.tsx';
 import { Leaders } from './Leaders.tsx';
 import { MainDeckTable } from './MainDeckTable.tsx';
 import { Targets } from './Targets.tsx';
@@ -23,6 +24,7 @@ export function CubePanel() {
       <Bases />
       <CardMix />
       <Themes />
+      <CubeModifications />
       <CostCurve />
       <CubeCards />
     </aside>

@@ -1,7 +1,8 @@
 import type { MouseEvent } from 'react';
 import { cycleCard } from '../../logic/cube.ts';
+import { lostPackageMessage } from '../../logic/packages.ts';
 import { openDialog } from '../../state/dialog.ts';
-import { editCube } from '../../state/store.ts';
+import { editCube, openedCube } from '../../state/store.ts';
 import type { Card } from '../../types.ts';
 import { CardImage } from '../shared/CardImage.tsx';
 import { Copies } from '../shared/Copies.tsx';
@@ -16,16 +17,28 @@ interface Props {
   bothSides: boolean;
   /** How many the cube has, or null if there can only be one. */
   copies: number | null;
+  /** Whether it comes with a leader. */
+  isPackaged: boolean;
+  /** False if it can only come with a leader. Clicking it then shows its details, where that can be changed. */
+  canPick: boolean;
 }
 
 /** A card in the list. Clicking it adds it to the cube, then rules it out, then undoes that. */
-export function Tile({ card, state, bothSides, copies }: Props) {
+export function Tile({ card, state, bothSides, copies, isPackaged, canPick }: Props) {
   const tileClass = ['tile', bothSides && 'both', state].filter(Boolean).join(' ');
   const pickClass = card.kind === 'main' ? 'pick' : 'pick land';
-  const label = state === 'cut' ? `${card.name}, ruled out` : card.name;
+  const label = [card.name, state === 'cut' && 'ruled out', isPackaged && 'comes with a leader']
+    .filter(Boolean)
+    .join(', ');
 
-  const pick = () => editCube((cube) => cycleCard(cube, card));
   const showDetails = () => openDialog({ kind: 'details', card });
+  const pick = () => {
+    if (canPick) {
+      editCube((cube) => cycleCard(cube, card), lostPackageMessage(openedCube(), card));
+    } else {
+      showDetails();
+    }
+  };
   const showDetailsInstead = (event: MouseEvent) => {
     event.preventDefault(); // instead of the browser's own menu
     showDetails();
@@ -40,6 +53,7 @@ export function Tile({ card, state, bothSides, copies }: Props) {
       <button className="info" aria-label={`Details for ${card.name}`} onClick={showDetails}>
         i
       </button>
+      {isPackaged && <span className="packaged">With leader</span>}
       {state === 'in' && copies !== null && <Copies card={card} count={copies} />}
     </div>
   );

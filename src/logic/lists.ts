@@ -1,5 +1,5 @@
 // Writing card lists: names, CSV, and JSON backups. Reading them is in read-list.ts.
-import type { Card, Cube } from '../types.ts';
+import type { Card, CountedCard, Cube } from '../types.ts';
 import { TYPES, code, sorter } from './cards.ts';
 import { factsOf } from './cube-facts.ts';
 import { cardsIn, countOf } from './cube.ts';
@@ -27,13 +27,9 @@ const CSV_COLUMNS: Record<string, (card: Card) => Cell> = {
   Keywords: (card) => card.keywords.join('; '),
   Rarity: (card) => card.rarity,
 };
-export interface Line {
-  card: Card;
-  count: number;
-}
 
 /** The cube's cards by type, then by aspect. */
-function linesOf(cube: Cube): Line[] {
+function linesOf(cube: Cube): CountedCard[] {
   const byAspect = sorter('aspect');
   const inOrder = cardsIn(cube).sort(
     (a, b) => TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || byAspect(a, b),
@@ -42,7 +38,7 @@ function linesOf(cube: Cube): Line[] {
 }
 
 function writeText(cube: Cube): string {
-  const write = ({ card, count }: Line) => {
+  const write = ({ card, count }: CountedCard) => {
     const subtitle = card.subtitle ? ` | ${card.subtitle}` : '';
     return `${count} ${card.title}${subtitle}`;
   };
@@ -78,6 +74,8 @@ export interface ExportFormat {
   extension: string;
   /** What to know before using it. */
   hint?: string;
+  /** Whether it has the cards that come with leaders. */
+  hasPackages?: boolean;
 }
 export const FORMATS = {
   txt: { label: 'Card list', write: writeText, extension: 'txt' },
@@ -85,6 +83,7 @@ export const FORMATS = {
     label: 'Excel (XLSX)',
     write: writeWorkbook,
     extension: 'xlsx',
+    hasPackages: true,
     hint: 'A row for each card, and a second sheet with the targets and packs. Download it to open it.',
   },
   csv: { label: 'Spreadsheet (CSV)', write: writeCsv, extension: 'csv' },
@@ -94,6 +93,6 @@ export const FORMATS = {
     extension: 'kybercube.csv',
     hint: 'Download this file, then import it as a CSV while you edit a cube on kybercube.com.',
   },
-  json: { label: 'Backup (JSON)', write: writeBackup, extension: 'json' },
+  json: { label: 'Backup (JSON)', write: writeBackup, extension: 'json', hasPackages: true },
 } satisfies Record<string, ExportFormat>;
 export type Format = keyof typeof FORMATS;

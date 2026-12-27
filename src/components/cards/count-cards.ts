@@ -1,5 +1,6 @@
 import type { CardList } from '../../logic/card-list.ts';
 import { isOut } from '../../logic/cube.ts';
+import { onlyPackagedIds } from '../../logic/packages.ts';
 import { plural } from '../../logic/text.ts';
 
 /**
@@ -11,9 +12,15 @@ export function countCards({ shown, source: { cube } }: CardList): string {
   const inCube = shown.filter((card) => chosen.has(card.id)).length;
   const ruledOut = shown.filter((card) => isOut(cube, card.id)).length;
 
+  const packaged = onlyPackagedIds(cube);
+  const withLeaders = shown.filter((card) => packaged.has(card.id)).length;
+
   const parts = [plural(shown.length, 'card')];
   if (inCube) {
     parts.push(`${inCube} in cube`);
+  }
+  if (withLeaders) {
+    parts.push(`${withLeaders} with leaders`);
   }
   if (ruledOut) {
     parts.push(`${ruledOut} ruled out`);

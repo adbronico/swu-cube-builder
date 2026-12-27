@@ -1,7 +1,8 @@
 // What a cube says about cards, and the changes a person can make to one. A change gives a new cube, never an edited one.
 import type { Card, Cube, Draft, Goals, MainAspect, Side } from '../types.ts';
 import { MAIN, SIDE, cardsOf, code, withPrinting } from './cards.ts';
-import { MAX_COPIES } from './merge.ts';
+import { MAX_COPIES, MAX_PACKAGED } from './merge.ts';
+import { keepApart, onlyPackagedIds, packagedIds, storedPackageIds } from './packages.ts';
 import { goalsFor, isLarge, standardPlayers, withLeadersCounted } from './targets.ts';
 import { without } from './text.ts';
 
@@ -70,28 +71,42 @@ export const printingsOf = (cards: Card[]): Record<string, string> =>
     cards.filter((card) => card.printings.length > 1).map((card) => [card.id, code(card.printing)]),
   );
 
-/** Adds one of each. Cards that were ruled out no longer are, and cards that were in the cube keep their printing. */
+/**
+ * Adds one of each. Cards that were ruled out no longer are, and cards that were in the cube keep their printing. In a
+ * singleton cube, a card that comes with a leader stays there instead.
+ */
 export function addCards(cube: Cube, ids: string[], printings: Record<string, string> = {}): Cube {
   const had = new Set(cube.cards);
-  const added = ids.filter((id) => !had.has(id) && Object.hasOwn(printings, id));
+  const packaged = onlyPackagedIds(cube);
+  const wanted = ids.filter((id) => !packaged.has(id));
+  const added = wanted.filter((id) => !had.has(id) && Object.hasOwn(printings, id));
   return {
     ...cube,
-    cards: [...new Set([...cube.cards, ...ids])],
+    cards: [...new Set([...cube.cards, ...wanted])],
     printings: {
       ...cube.printings,
       ...Object.fromEntries(added.map((id) => [id, printings[id]])),
     },
-    out: without(cube.out, ids),
+    out: without(cube.out, wanted),
   };
 }
+/** Takes cards out of the packs. A leader takes the cards that come with it along. */
 export function removeCards(cube: Cube, ids: string[]): Cube {
   const drop = new Set(ids);
-  return {
+  const { modifications } = cube;
+  const next: Cube = {
     ...cube,
     cards: cube.cards.filter((id) => !drop.has(id)),
     copies: without(cube.copies, ids),
-    printings: without(cube.printings, ids),
+    modifications: { ...modifications, packages: without(modifications.packages, ids) },
   };
+  return withoutStrayPrintings(next, cube);
+}
+/** Drops the printings of cards that were in the cube before, and now are neither in the packs nor with a leader. */
+function withoutStrayPrintings(cube: Cube, before: Cube): Cube {
+  const held = new Set([...cube.cards, ...storedPackageIds(cube)]);
+  const gone = [...before.cards, ...storedPackageIds(before)].filter((id) => !held.has(id));
+  return { ...cube, printings: without(cube.printings, gone) };
 }
 /** Sets how many of a card there are. None at all takes it out of the cube. */
 export function withCount(
@@ -109,8 +124,11 @@ export function withCount(
   }
   return { ...addCards(cube, [id], printings), copies };
 }
-/** Adds another cube's cards. Without singleton mode their copies are added up. */
+/** Adds another cube's cards, and the ones that come with its leaders. Without singleton mode, copies are added up. */
 export function addDeck(cube: Cube, from: Cube): Cube {
+  return addPackages(addMainDeck(cube, from), from);
+}
+function addMainDeck(cube: Cube, from: Cube): Cube {
   if (cube.singleton) {
     return addCards(cube, from.cards, from.printings);
   }
@@ -120,14 +138,34 @@ export function addDeck(cube: Cube, from: Cube): Cube {
   }
   return next;
 }
+/** What this cube has already goes first: its packages keep their counts, and its packs keep their cards. */
+function addPackages(cube: Cube, from: Cube): Cube {
+  if (!packagedIds(from).size) {
+    return cube;
+  }
+  const inPacks = cube.singleton ? cube.cards : [];
+  const packages = { ...cube.modifications.packages };
+  for (const [leader, cards] of Object.entries(from.modifications.packages)) {
+    const all = { ...without(cards, inPacks), ...packages[leader] };
+    packages[leader] = Object.fromEntries(Object.entries(all).slice(0, MAX_PACKAGED));
+  }
+  return keepApart({
+    ...cube,
+    printings: { ...from.printings, ...cube.printings },
+    modifications: { packagedCards: true, packages },
+  });
+}
 /** Takes a card out of the cube and marks it as one that is not wanted. */
 export const ruleOut = (cube: Cube, id: string): Cube => ({
   ...removeCards(cube, [id]),
   out: { ...cube.out, [id]: false },
 });
+/** The cards that are taken: in the packs, or with a leader if the cube can have only one of each. */
+export const takenIds = (cube: Cube): Set<string> =>
+  new Set([...cube.cards, ...onlyPackagedIds(cube)]);
 /** A test for cards that are neither in the cube nor ruled out. */
 export function isUndecided(cube: Cube): (id: string) => boolean {
-  const chosen = new Set(cube.cards);
+  const chosen = takenIds(cube);
   return (id) => !chosen.has(id) && !isOut(cube, id);
 }
 /** Rules out the undecided ones of these cards. The others stay as they are, so no card leaves the cube by this. */
@@ -149,8 +187,37 @@ export function cycleCard(cube: Cube, card: Card): Cube {
   if (cube.cards.includes(id)) {
     return ruleOut(cube, id);
   }
+  if (onlyPackagedIds(cube).has(id)) {
+    return cube;
+  }
   return isOut(cube, id) ? bringBack(cube, id) : addCards(cube, [id], printingsOf([card]));
 }
+// ---------- packaged cards ----------
+/** Sets how many of a card come with a leader. None at all takes it away from that leader. */
+export function withPackaged(cube: Cube, leaderId: string, card: Card, count: number): Cube {
+  const { modifications } = cube;
+  const own = { ...modifications.packages[leaderId] };
+  if (count < 1) {
+    delete own[card.id];
+  } else {
+    own[card.id] = Math.min(MAX_COPIES, count);
+  }
+  const packages = { ...modifications.packages, [leaderId]: own };
+  if (!Object.keys(own).length) {
+    delete packages[leaderId];
+  }
+  const next = {
+    ...cube,
+    modifications: { ...modifications, packages },
+    // A printing that was picked for the cube before stays.
+    printings: { ...printingsOf([card]), ...cube.printings },
+  };
+  return keepApart(withoutStrayPrintings(next, { ...next, cards: [...cube.cards, card.id] }));
+}
+/** Switches packaged cards on or off. While they are off, the cube remembers them. */
+export const withPackagedCards = (cube: Cube, packagedCards: boolean): Cube =>
+  keepApart({ ...cube, modifications: { ...cube.modifications, packagedCards } });
+
 /** Hides the cards that were ruled out. */
 export const saveChoices = (cube: Cube): Cube => ({
   ...cube,
@@ -166,6 +233,9 @@ export function withGoals(cube: Cube, goals: Goals): Cube {
   const sides = sidesOf(cube);
   return { ...cube, goals, alignment: sides.length === 1 ? sides[0] : mainSide(cube) };
 }
+/** Switches between one of each card and any number. With one of each, packaged cards leave the packs. */
+export const withSingleton = (cube: Cube, singleton: boolean): Cube =>
+  keepApart({ ...cube, singleton });
 /** Sets how the cube is drafted. Standard targets change along, and a person's own stay. */
 export function withDraft(cube: Cube, draft: Draft): Cube {
   const players = standardPlayers(cube.goals, cube.draft);

@@ -4,6 +4,7 @@ import { MAIN, SIDE } from './cards.ts';
 import { deckOf, printingsOf } from './cube.ts';
 import { findCard, isCardName } from './find-cards.ts';
 import { MAX_COPIES, clean, newId } from './merge.ts';
+import { keepApart } from './packages.ts';
 import { readSheets, readTable, tableIn, type Entry } from './read-table.ts';
 import type { Sheet } from './read-xlsx.ts';
 import { STANDARD_DRAFT, draftChoices, goalsFor, standardPlayers } from './targets.ts';
@@ -267,5 +268,5 @@ export function withPicked(cube: Cube, picked: { card: Card; count: number }[]):
   const complete = { ...cube, cards: [...cards], copies, printings };
   const { leaders } = countsOf(complete, []);
   const goals = { ...cube.goals, leader: Math.max(cube.goals.leader, leaders) };
-  return picked.length ? { ...complete, goals } : complete;
+  return keepApart(picked.length ? { ...complete, goals } : complete);
 }

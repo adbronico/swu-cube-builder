@@ -171,7 +171,7 @@ test('every card is in one group, and the counts add up to the whole cube', () =
     const groups = groupsOf(cube, splitBy);
     const parts = groups.flatMap((group) => group.parts);
     const total = (list: { count: number }[]) => list.reduce((sum, { count }) => sum + count, 0);
-    assert.equal(parts.flatMap((part) => part.cards).length, cards.length);
+    assert.equal(parts.flatMap((part) => part.lines).length, cards.length);
     assert.equal(total(groups), deckOf(cube).length);
     assert.equal(total(parts), deckOf(cube).length);
   }
@@ -190,7 +190,7 @@ test('a search in a shared cube only finds its own cards', () => {
   const cube = freshCube('Units', [...idsWhere((card) => card.type === 'unit', 5), 'vanquish']);
   const found = groupsOf(cube, 'cost', finder('vanquish')).flatMap(({ parts }) => parts);
   assert.deepEqual(
-    found.flatMap((part) => part.cards.map((card) => card.id)),
+    found.flatMap((part) => part.lines.map(({ card }) => card.id)),
     ['vanquish'],
   );
 });
