@@ -33,7 +33,16 @@ export const VIEW_KEYS = Object.keys(VIEWS) as ViewKey[];
 
 /** The filter buttons, by group. Within a group, any number can be on. */
 export type PickGroup =
-  'set' | 'show' | 'aspect' | 'outside' | 'mode' | 'cost' | 'rarity' | 'synergy';
+  | 'set'
+  | 'show'
+  | 'aspect'
+  | 'outside'
+  | 'mode'
+  | 'cost'
+  | 'rarity'
+  | 'synergy'
+  | 'keyword'
+  | 'keywordMode';
 type Picks = Record<PickGroup, ReadonlySet<string>>;
 /** Groups where only one button can be on. */
 const SINGLE: PickGroup[] = ['show', 'mode'];
@@ -50,11 +59,10 @@ export interface Filters {
   slotLiftedUndecided: boolean;
   text: string;
   trait: string;
-  keyword: string;
 }
 
 const none: ReadonlySet<string> = new Set();
-/** Only undecided cards are shown, and they must have every aspect picked, until the person turns that off. */
+/** Only undecided cards are shown, and they must have every aspect and keyword picked, until the person turns that off. */
 const startPicks: Picks = {
   set: none,
   show: new Set(['maybe']),
@@ -64,6 +72,8 @@ const startPicks: Picks = {
   cost: none,
   rarity: none,
   synergy: none,
+  keyword: none,
+  keywordMode: new Set(['all']),
 };
 export const NO_FILTERS: Filters = {
   view: 'ground',
@@ -74,7 +84,6 @@ export const NO_FILTERS: Filters = {
   slotLiftedUndecided: false,
   text: '',
   trait: '',
-  keyword: '',
 };
 /** Puts everything but the card type and the order back to how it starts. */
 export const clearFilters = ({ view, sort }: Filters): Filters => ({ ...NO_FILTERS, view, sort });
@@ -289,6 +298,14 @@ export function aspectsMatch(card: Card, filters: Filters): boolean {
   return [...picked].some(hasEnough);
 }
 
+/** Whether a card has the keywords that were picked: all of them, or at least one if "Has all" is off. */
+function keywordsMatch(card: Card, { picks }: Filters): boolean {
+  const picked = [...picks.keyword];
+  const has = (keyword: string) =>
+    keyword === 'any' ? card.keywords.length > 0 : card.keywords.includes(keyword);
+  return picks.keywordMode.has('all') ? picked.every(has) : !picked.length || picked.some(has);
+}
+
 /** What was decided about a card: it is in the cube, ruled out ("cut"), or neither. */
 export type Choice = 'in' | 'cut' | 'maybe';
 
@@ -328,7 +345,7 @@ export function asListed(card: Card, { picks }: Filters, cube: Cube): Card {
  * from this, to tell how many cards those hold back.
  */
 export function matcher(filters: Filters, source: Source): (card: Card) => boolean {
-  const { picks, slot, text, trait, keyword } = filters;
+  const { picks, slot, text, trait } = filters;
   const hasWords = finder(text);
   const isInGroup = synergyMatcher(source.synergyGroups ?? [], picks.synergy);
   const chosen = new Set(source.cube.cards);
@@ -344,7 +361,7 @@ export function matcher(filters: Filters, source: Source): (card: Card) => boole
     passes(picks.cost, card.cost === null ? '' : String(Math.min(card.cost, 8))) &&
     (!picks.set.size || isInSets(card)) &&
     (!trait || card.traits.includes(trait)) &&
-    (!keyword || card.keywords.includes(keyword)) &&
+    keywordsMatch(card, filters) &&
     isInGroup(card) &&
     aspectsMatch(card, filters) &&
     (!slot || inSlot(card, slot, source)) &&

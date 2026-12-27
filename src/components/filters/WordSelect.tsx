@@ -9,7 +9,7 @@ interface Props {
   onChange: (word: string) => void;
 }
 
-/** A menu of traits or keywords. */
+/** A menu of words to filter by, such as traits. */
 export function WordSelect({ title, words, value, onChange }: Props) {
   return (
     <Section title={title}>

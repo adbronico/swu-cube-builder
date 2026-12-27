@@ -74,6 +74,32 @@ test('multi-aspect finds cards with two different primary aspects, and narrows d
   assert.equal(onlyMulti.length, shown.length);
 });
 
+test('keywords find cards that combine them, cards with one of them, or cards with any keyword at all', () => {
+  const pick = (filters: Filters, ...keywords: string[]) =>
+    keywords.reduce((old, keyword) => togglePick(old, 'keyword', keyword), filters);
+  const findIn = (filters: Filters) => listOf(heroic, filters).shown;
+  const hasRaid = (card: (typeof cards)[number]) => card.keywords.includes('raid');
+  const hasSaboteur = (card: (typeof cards)[number]) => card.keywords.includes('saboteur');
+  const everything = findIn(ALL);
+
+  const combined = findIn(pick(ALL, 'raid', 'saboteur'));
+  assert.ok(combined.length > 0);
+  assert.equal(
+    combined.length,
+    everything.filter((card) => hasRaid(card) && hasSaboteur(card)).length,
+  );
+  const either = togglePick(ALL, 'keywordMode', 'all');
+  assert.equal(
+    findIn(pick(either, 'raid', 'saboteur')).length,
+    everything.filter((card) => hasRaid(card) || hasSaboteur(card)).length,
+  );
+  assert.equal(findIn(either).length, everything.length);
+
+  const withAny = findIn(pick(ALL, 'any'));
+  assert.ok(withAny.length > 0 && withAny.length < everything.length);
+  assert.ok(withAny.every((card) => card.keywords.length > 0));
+});
+
 test('a new alignment replaces a filter that was overriding the old one', () => {
   const list = listOf(heroic, togglePick(ALL, 'aspect', 'villainy'));
   const after = followCube(list, sourceOf({ ...heroic, alignment: 'villainy' }), ROOM);

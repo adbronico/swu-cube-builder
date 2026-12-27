@@ -1,11 +1,11 @@
 import type { Cube } from '../../types.ts';
-import { KEYWORDS, TRAITS, cards, updated } from '../../logic/cards.ts';
+import { TRAITS, cards, updated } from '../../logic/cards.ts';
 import { clearFilters, type Filters } from '../../logic/filters.ts';
 import { SynergyFilter } from './SynergyFilter.tsx';
 import { PickButtons } from './PickButtons.tsx';
 import { SourceLink } from './SourceLink.tsx';
 import { WordSelect } from './WordSelect.tsx';
-import { PICK_GROUPS, type SetFilters } from './pick-groups.ts';
+import { KEYWORD_GROUPS, PICK_GROUPS, type SetFilters } from './pick-groups.ts';
 
 interface Props {
   filters: Filters;
@@ -16,19 +16,20 @@ interface Props {
 /** The left column. */
 export function FilterPanel({ filters, cube, setFilters }: Props) {
   const change = (next: Partial<Filters>) => setFilters((old) => ({ ...old, ...next }));
+  const buttonsFor = (group: (typeof PICK_GROUPS)[number]) => (
+    <PickButtons
+      key={group.group}
+      {...group}
+      filters={filters}
+      cube={cube}
+      setFilters={setFilters}
+    />
+  );
 
   return (
     <aside id="filters" aria-label="Filters">
       <h1>SWU Cube Builder</h1>
-      {PICK_GROUPS.map((group) => (
-        <PickButtons
-          key={group.group}
-          {...group}
-          filters={filters}
-          cube={cube}
-          setFilters={setFilters}
-        />
-      ))}
+      {PICK_GROUPS.map(buttonsFor)}
       <SynergyFilter filters={filters} setFilters={setFilters} />
       <WordSelect
         title="Trait"
@@ -36,12 +37,7 @@ export function FilterPanel({ filters, cube, setFilters }: Props) {
         value={filters.trait}
         onChange={(trait) => change({ trait })}
       />
-      <WordSelect
-        title="Keyword"
-        words={KEYWORDS}
-        value={filters.keyword}
-        onChange={(keyword) => change({ keyword })}
-      />
+      {KEYWORD_GROUPS.map(buttonsFor)}
       <button className="full" onClick={() => setFilters(clearFilters)}>
         Clear filters
       </button>

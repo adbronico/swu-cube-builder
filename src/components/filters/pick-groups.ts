@@ -1,4 +1,4 @@
-import { MAIN, RARITIES, SIDE, inYearRows, sets } from '../../logic/cards.ts';
+import { KEYWORDS, MAIN, RARITIES, SIDE, inYearRows, sets } from '../../logic/cards.ts';
 import type { Filters, PickGroup } from '../../logic/filters.ts';
 import { cap } from '../../logic/text.ts';
 
@@ -23,7 +23,7 @@ interface Group {
   title: string;
   rows: PickOption[][];
 }
-/** The groups of filter buttons, in the order they are shown. */
+/** The first groups of filter buttons, in the order they are shown. */
 export const PICK_GROUPS: Group[] = [
   {
     group: 'set',
@@ -90,5 +90,31 @@ export const PICK_GROUPS: Group[] = [
     group: 'rarity',
     title: 'Rarity',
     rows: [RARITIES.map((rarity) => ({ value: rarity, label: cap(rarity) }))],
+  },
+];
+/** The groups for keywords, which are shown last. */
+export const KEYWORD_GROUPS: Group[] = [
+  {
+    group: 'keyword',
+    title: 'Keyword',
+    rows: [
+      [
+        { value: 'any', label: 'Any keyword', tip: 'Cards that have at least one keyword' },
+        ...KEYWORDS.map((keyword) => ({ value: keyword, label: cap(keyword) })),
+      ],
+    ],
+  },
+  {
+    group: 'keywordMode',
+    title: 'Keyword match',
+    rows: [
+      [
+        {
+          value: 'all',
+          label: 'Has all',
+          tip: 'Only cards with every keyword picked. Turn off for cards with at least one of them',
+        },
+      ],
+    ],
   },
 ];
