@@ -23,7 +23,8 @@ const four = (value: number) => [...two(value), ...two(value >>> 16)];
 
 const LOCAL_HEADER = 0x04034b50;
 const DIRECTORY_HEADER = 0x02014b50;
-const DIRECTORY_END = 0x06054b50;
+/** Marks the end of every zip. */
+export const DIRECTORY_END = 0x06054b50;
 const ZIP_VERSION = 20;
 const UTF8_NAMES = 0x0800;
 const NOT_COMPRESSED = 0;

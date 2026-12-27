@@ -3,7 +3,7 @@ import { accountStore, isEditorStore } from '../../state/account.ts';
 import { useStore } from '../../state/create-store.ts';
 import { draftStore, startDraft } from '../../state/synergy-draft.ts';
 import { showBuilder } from '../../state/view.ts';
-import { useTask } from '../dialogs/account/useTask.ts';
+import { useTask } from '../../hooks/useTask.ts';
 import { SynergyEditor } from './SynergyEditor.tsx';
 
 /** The page where editors make the synergy groups. The access rules keep everyone else from saving there. */

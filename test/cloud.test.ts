@@ -289,6 +289,23 @@ test('changes made while the account cannot be reached are saved later', async (
   assert.deepEqual(sortedNames(account.cubes()), ['Offline']);
 });
 
+test('a browser without room says so, and does not blame the connection', async () => {
+  store.newCube('Mine');
+  await signIn();
+  store.editCube({ cards: ['a'] });
+  const { setItem } = localStorage;
+  const { warn } = console;
+  console.warn = () => {}; // it is expected here
+  localStorage.setItem = () => {
+    throw new DOMException('Full', 'QuotaExceededError');
+  };
+  assert.equal(await cloud.saveToCloud(), false);
+  localStorage.setItem = setItem;
+  console.warn = warn;
+  assert.match(saveStatus.get(), /no room left/);
+  assert.ok(await cloud.saveToCloud()); // once there is room again
+});
+
 /** Saves, but the browser never hears that it arrived. */
 async function saveWithoutAnswer() {
   const { warn } = console;

@@ -2,6 +2,7 @@
 // that apply to all of the person's cubes. Each document's rev goes up by one with every save.
 import type { Cube, CubeData } from '../types.ts';
 import { clean, isUntouchedStarter, same } from './merge.ts';
+import { parseJson } from './text.ts';
 
 /** Stands in for a cube's id in the document that holds the settings. */
 export const SETTINGS = '';
@@ -78,14 +79,6 @@ export function ownBase(point: CloudPoint, docs: CloudDoc[]): CubeData {
   return receive(point, docs.filter(isOwn)).base;
 }
 
-function parse(text: string): Record<string, unknown> {
-  try {
-    return Object(JSON.parse(text));
-  } catch {
-    return {};
-  }
-}
-
 /** The point after reading documents from the account. Its base is then the account's copy. */
 export function receive(point: CloudPoint, docs: CloudDoc[]): CloudPoint {
   const revs = { ...point.revs };
@@ -101,10 +94,12 @@ export function receive(point: CloudPoint, docs: CloudDoc[]): CloudPoint {
     }
     revs[doc.id] = doc.rev;
     if (doc.id === SETTINGS) {
-      removal = clean({ removal: parse(doc.data) }).removal;
+      removal = clean({ removal: parseJson(doc.data) }).removal;
       continue;
     }
-    const [cube] = doc.deleted ? [] : clean({ cubes: [{ ...parse(doc.data), id: doc.id }] }).cubes;
+    const [cube] = doc.deleted
+      ? []
+      : clean({ cubes: [{ ...Object(parseJson(doc.data)), id: doc.id }] }).cubes;
     if (cube) {
       cubes.set(doc.id, cube);
     } else {

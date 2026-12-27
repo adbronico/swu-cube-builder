@@ -3,10 +3,11 @@ import type { Card, Cube, Draft, Goals, MainAspect } from '../types.ts';
 import { MAIN, SIDE } from './cards.ts';
 import { deckOf, printingsOf } from './cube.ts';
 import { findCard, isCardName } from './find-cards.ts';
-import { clean, newId } from './merge.ts';
+import { MAX_COPIES, clean, newId } from './merge.ts';
 import { readSheets, readTable, tableIn, type Entry } from './read-table.ts';
 import type { Sheet } from './read-xlsx.ts';
 import { STANDARD_DRAFT, draftChoices, goalsFor, standardPlayers } from './targets.ts';
+import { parseJson } from './text.ts';
 
 /** A line that did not clearly name one card. */
 export interface Unclear {
@@ -30,19 +31,17 @@ export interface Imported {
 type Json = Record<string, unknown>;
 /** The object or list that a JSON text holds, or null if it is something else. */
 const parseObject = (text: string): Json | null => {
-  try {
-    const value: unknown = JSON.parse(text);
-    return value !== null && typeof value === 'object' ? (value as Json) : null;
-  } catch {
-    return null;
-  }
+  const value = parseJson(text);
+  return value !== null && typeof value === 'object' ? (value as Json) : null;
 };
+/** Decks are a few levels deep. A file with thousands of them would be too much to go through. */
+const MAX_DEPTH = 20;
 const isTextList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 const entry = (text: string, count = 1): Entry => ({ text, count, hints: {} });
 
 /** The cards named in a JSON file: a list, one of this page's backups, or a deck where each card is an object with an id. */
-function entriesIn(json: Json): Entry[] {
+function entriesIn(json: Json, depth = 0): Entry[] {
   if (isTextList(json)) {
     return json.map((text) => entry(text));
   }
@@ -53,9 +52,12 @@ function entriesIn(json: Json): Entry[] {
   }
 
   const own = typeof json.id === 'string' ? [entry(json.id, Number(json.count) || 1)] : [];
+  if (depth >= MAX_DEPTH) {
+    return own;
+  }
   const inside = Object.values(json)
     .filter((value): value is Json => value !== null && typeof value === 'object')
-    .flatMap(entriesIn);
+    .flatMap((value) => entriesIn(value, depth + 1));
   return [...own, ...inside];
 }
 
@@ -83,7 +85,12 @@ const isHeading = (line: string) =>
 const linesIn = (text: string) =>
   text
     .split('\n')
-    .map((line) => line.trim().replace(/^[-*•]\s+/, ''))
+    .map((line) =>
+      line
+        .trim()
+        .replace(/\s+/g, ' ')
+        .replace(/^[-*•] /, ''),
+    )
     .filter((line) => line && !isHeading(line))
     .map(readLine);
 
@@ -171,10 +178,14 @@ function guessSettings(cube: Cube, unclear: Unclear[], repeated: Card[]) {
 }
 
 // ---------- putting it together ----------
+/** A number of copies that a cube can have. Lists come from anywhere, and may ask for billions. */
+const toCopies = (count: number) => Math.min(MAX_COPIES, Math.max(1, count));
+
 function importEntries(entries: Entry[], name: string, json: Json | null = null): Imported {
   const found = new Map<string, { card: Card; count: number }>();
   const unclear: Unclear[] = [];
-  for (const { text, count, hints } of entries) {
+  for (const { text, count: listed, hints } of entries) {
+    const count = toCopies(listed);
     const { card, suggestions, isLikely } = findCard(text.trim(), hints);
     if (card) {
       const known = found.get(card.id);
@@ -213,7 +224,8 @@ function importEntries(entries: Entry[], name: string, json: Json | null = null)
 const STANDARD_NAME = 'Imported cube';
 
 /** Reads a list with one card per line, a table, or JSON. */
-export function readList(text: string, name = STANDARD_NAME): Imported {
+export function readList(contents: string, name = STANDARD_NAME): Imported {
+  const text = contents.replace(/\r\n?/g, '\n'); // Excel for Mac can end its lines with only a \r
   const json = parseObject(text);
   if (json) {
     return importEntries(entriesIn(json), name, json);
@@ -235,18 +247,24 @@ export function nameFromFile(file: string): string {
   return start || words || STANDARD_NAME;
 }
 
-/** Adds the cards that the person picked for unclear lines, and makes room for any leaders among them. */
-export function withPicked(cube: Cube, picked: { id: string; count: number }[]): Cube {
+/**
+ * Adds the cards that the person picked for unclear lines, in the printing they were suggested with, and makes room for
+ * any leaders among them.
+ */
+export function withPicked(cube: Cube, picked: { card: Card; count: number }[]): Cube {
   const cards = new Set(cube.cards);
   const copies = { ...cube.copies };
-  for (const { id, count } of picked) {
-    const total = (cards.has(id) ? (copies[id] ?? 1) : 0) + count;
+  for (const { card, count } of picked) {
+    const { id } = card;
+    const total = toCopies((cards.has(id) ? (copies[id] ?? 1) : 0) + count);
     cards.add(id);
     if (total > 1) {
       copies[id] = total;
     }
   }
-  const complete = { ...cube, cards: [...cards], copies };
+  const added = picked.map(({ card }) => card).filter(({ id }) => !cube.cards.includes(id));
+  const printings = { ...cube.printings, ...printingsOf(added) };
+  const complete = { ...cube, cards: [...cards], copies, printings };
   const { leaders } = countsOf(complete, []);
   const goals = { ...cube.goals, leader: Math.max(cube.goals.leader, leaders) };
   return picked.length ? { ...complete, goals } : complete;

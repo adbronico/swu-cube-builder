@@ -12,6 +12,27 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 - **Export** gives a card list, an Excel file (XLSX), a CSV, a CSV for importing into a cube on [KyberCube](https://kybercube.com), or a JSON backup.
 - Leaders have a target that can be switched off. They are drafted before the packs, and either come on top of the cube's total or count in it. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
 
+## Finding and picking cards
+
+Click a card to add it to the cube, again to rule it out, and a third time to undo that. The **i** on a card, or a right click, shows its details. On the PC layout, **Add all** and **Rule out all** do that at once for every undecided card in the list.
+
+- **Search** looks for the whole phrase in names, text and traits. Capitals, accents and commas make no difference.
+- **Aspects:** click one twice for cards that have it twice. **Multi-aspect** finds cards with two or more different aspects, not counting Heroism and Villainy.
+- **Keywords:** pick as many as you like. With **Has all** on, a card needs all of them. With it off, one is enough. **Any keyword** finds every card that has one.
+- **Bases** only show under their own card types, not under **All**.
+
+| Key or gesture | What it does |
+|---|---|
+| Left and right arrows, or A and D | Turn the page |
+| Mouse wheel, or a swipe on a phone | Turn the page |
+| Ctrl+Z | Take back the last change to a cube |
+
+## Import limits
+
+- A cube can have up to 500 copies of a card. A higher count in a list becomes 500.
+- A spreadsheet is read up to 100 sheets, with 20,000 rows and 500 columns each. It is refused if a part of it is larger than 50 MB when unpacked.
+- Lines that do not name a card take the longest. Thousands of them can keep the page busy for a few seconds.
+
 ## Running it
 
 It is written in TypeScript with React, and built with Vite. Install [Node.js](https://nodejs.org) 22.18 or newer, then:
@@ -31,6 +52,7 @@ The page is then at http://localhost:4173, and the address for your phone is pri
 | `npm run dev` | Serves the page for working on the code: changes show up as you save. Cubes stay in that browser |
 | `npm test` | Checks the types, builds the page and runs the tests |
 | `npm run format` | Lays out all code the same way, with Prettier |
+| `npm run format-check` | Only checks the layout, and changes nothing. GitHub runs it on every push |
 | `npm run lint` | Looks for common mistakes in the code, with Oxlint |
 | `npm run test-rules` | Tests the database's access rules. Needs Java |
 | `npm run build` | Only checks the types and builds the page, into `dist/` |
@@ -69,7 +91,7 @@ The database's access rules are not published along with the page. After changin
 
 To add a setting to cubes, add it to `Cube` in `src/types.ts`, to `freshCube` and `cleanCube` in `src/logic/merge.ts`, and to `Rest`, `cubeToHash` and `readLink` in `src/logic/share.ts`. Saving, syncing, copies and backups then include it.
 
-To show text cards instead of pictures, set `SHOW_IMAGES` to `false` in `src/components/cards/image-source.ts`.
+To show text cards instead of pictures, set `SHOW_IMAGES` to `false` in `src/components/shared/image-source.ts`.
 
 ## Legal
 

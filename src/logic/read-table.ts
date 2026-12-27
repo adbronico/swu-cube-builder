@@ -1,6 +1,6 @@
 // Finding the cards in a table: a spreadsheet, a CSV file, or cells pasted from either.
 import type { Aspect } from '../types.ts';
-import { MAIN, SIDE, byId } from './cards.ts';
+import { ASPECTS, byId } from './cards.ts';
 import { findCard, splitCode, type Hints } from './find-cards.ts';
 import type { Sheet } from './read-xlsx.ts';
 import { fold } from './text.ts';
@@ -73,30 +73,26 @@ function readHeadings(row: string[]): Columns[] {
   return known > 1 || isAlone ? lists.filter(namesCards) : [];
 }
 
-/** Aspects by the first letters of their names, and by the letters for their colors. */
-const COLOR_LETTERS: Record<string, Aspect> = {
-  r: 'aggression',
-  g: 'command',
-  b: 'vigilance',
-  y: 'cunning',
-  w: 'heroism',
-  k: 'villainy',
-};
-const COLOR_NAMES: Record<string, Aspect> = {
-  red: 'aggression',
-  green: 'command',
-  blue: 'vigilance',
-  yellow: 'cunning',
-  white: 'heroism',
-  black: 'villainy',
-};
-const ASPECTS: Aspect[] = [...MAIN, ...SIDE];
+/** What people call the aspects: by name, or by color. A map, because a plain object also knows "constructor". */
+const ASPECT_WORDS = new Map<string, Aspect>([
+  ...ASPECTS.map((aspect) => [aspect, aspect] as const),
+  ['red', 'aggression'],
+  ['r', 'aggression'],
+  ['green', 'command'],
+  ['g', 'command'],
+  ['blue', 'vigilance'],
+  ['b', 'vigilance'],
+  ['yellow', 'cunning'],
+  ['y', 'cunning'],
+  ['white', 'heroism'],
+  ['w', 'heroism'],
+  ['black', 'villainy'],
+  ['k', 'villainy'],
+]);
 
 function aspectsIn(text: string): Aspect[] {
   const words = fold(text).split(/[^a-z]+/);
-  const found = words.map(
-    (word) => ASPECTS.find((aspect) => aspect === word) ?? COLOR_NAMES[word] ?? COLOR_LETTERS[word],
-  );
+  const found = words.map((word) => ASPECT_WORDS.get(word));
   return [...new Set(found.filter((aspect) => aspect !== undefined))];
 }
 

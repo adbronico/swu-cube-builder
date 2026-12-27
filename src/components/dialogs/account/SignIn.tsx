@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { keepWithoutAccount, loadFirebase, signIn } from '../../../state/account.ts';
 import { closeDialog } from '../../../state/dialog.ts';
+import { Problem } from '../../shared/Problem.tsx';
 import { DialogActions } from '../DialogActions.tsx';
 import { DialogTitle } from '../DialogTitle.tsx';
 import { WhatIsStored } from './WhatIsStored.tsx';
-import { useTask } from './useTask.ts';
+import { useTask } from '../../../hooks/useTask.ts';
 
 interface Props {
   /** The account that the cubes in this browser belong to, if Google ended its sign-in. */
@@ -49,9 +50,7 @@ export function SignIn({ expiredEmail }: Props) {
         </p>
       )}
       <WhatIsStored />
-      <div className="over" role="alert">
-        {problem}
-      </div>
+      <Problem text={problem} />
       <DialogActions>
         <button onClick={closeDialog}>Not now</button>
         {expiredEmail && <button onClick={keepCubes}>Keep these cubes without an account</button>}

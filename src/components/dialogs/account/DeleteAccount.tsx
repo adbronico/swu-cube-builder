@@ -1,9 +1,10 @@
 import { deleteAccount } from '../../../state/account.ts';
 import { closeDialog } from '../../../state/dialog.ts';
 import { toast } from '../../../state/toast.ts';
+import { Problem } from '../../shared/Problem.tsx';
 import { DialogActions } from '../DialogActions.tsx';
 import { DialogTitle } from '../DialogTitle.tsx';
-import { useTask } from './useTask.ts';
+import { useTask } from '../../../hooks/useTask.ts';
 
 /** Asks whether to delete the account, because that cannot be undone. */
 export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
@@ -23,9 +24,7 @@ export function DeleteAccount({ onCancel }: { onCancel: () => void }) {
         This deletes your account and every cube saved in it. It cannot be undone. The cubes stay in
         this browser. Google will ask you to confirm that it is you.
       </p>
-      <div className="over" role="alert">
-        {problem}
-      </div>
+      <Problem text={problem} />
       <DialogActions>
         <button disabled={isBusy} onClick={onCancel}>
           Cancel

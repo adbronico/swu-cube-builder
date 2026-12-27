@@ -11,8 +11,7 @@ export function layoutOf(cards: Card[]): Layout {
   if (cards.every((card) => card.type === 'leader')) {
     return 'pair';
   }
-  const isBase = (card: Card) => card.kind === 'base' || card.kind === 'rareBase';
-  return cards.every(isBase) ? 'wide' : 'mixed';
+  return cards.every((card) => card.type === 'base') ? 'wide' : 'mixed';
 }
 
 /** What fits on one page. */

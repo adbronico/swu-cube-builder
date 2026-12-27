@@ -1,6 +1,6 @@
 import { openDialog } from '../../state/dialog.ts';
 import type { Card } from '../../types.ts';
-import { CardImage } from '../cards/CardImage.tsx';
+import { CardImage } from '../shared/CardImage.tsx';
 
 interface Props {
   card: Card;

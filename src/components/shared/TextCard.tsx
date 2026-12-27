@@ -1,6 +1,6 @@
 import { cap } from '../../logic/text.ts';
 import type { Card } from '../../types.ts';
-import { Dot } from '../shared/Dot.tsx';
+import { Dot } from './Dot.tsx';
 import { statsOf } from './image-source.ts';
 
 /** A card drawn as text, for when there is no picture. */

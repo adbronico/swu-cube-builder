@@ -1,17 +1,19 @@
 // Reading spreadsheets (.xlsx). Such a file is a zip archive with a few XML files, of which only the text is needed here.
 
+import { DIRECTORY_END } from './zip.ts';
+
 /** The rows of one sheet, as the text in their cells. */
 export interface Sheet {
   name: string;
   rows: string[][];
 }
 
-const END_OF_ZIP = 0x06054b50;
 const END_BYTES = 22;
 const MAX_COMMENT_BYTES = 0xffff;
 const DEFLATED = 8;
 /** Far more than a card list needs. A damaged or hostile file could otherwise fill the memory. */
 const MAX_FILE_BYTES = 50_000_000;
+const MAX_SHEETS = 100;
 const MAX_ROWS = 20_000;
 const MAX_COLUMNS = 500;
 
@@ -40,7 +42,7 @@ function openZip(bytes: Uint8Array<ArrayBuffer>): (name: string) => Promise<stri
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let end = bytes.length - END_BYTES;
   const earliest = Math.max(0, end - MAX_COMMENT_BYTES);
-  while (end >= earliest && view.getUint32(end, true) !== END_OF_ZIP) {
+  while (end >= earliest && view.getUint32(end, true) !== DIRECTORY_END) {
     end--;
   }
   if (end < earliest) {
@@ -74,12 +76,19 @@ function openZip(bytes: Uint8Array<ArrayBuffer>): (name: string) => Promise<stri
   };
 }
 
-const ENTITIES: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
+// A map, because a plain object also has names of its own, such as "constructor".
+const ENTITIES = new Map([
+  ['lt', '<'],
+  ['gt', '>'],
+  ['quot', '"'],
+  ['apos', "'"],
+  ['amp', '&'],
+]);
 /** Replaces codes such as &amp; and &#233; with their characters. */
 const decode = (text: string) =>
   text.replace(/&(?:#x([\da-f]{1,6})|#(\d{1,7})|(\w+));/gi, (whole, hex, decimal, name) => {
     if (name) {
-      return ENTITIES[name] ?? whole;
+      return ENTITIES.get(name) ?? whole;
     }
     const point = hex ? parseInt(hex, 16) : Number(decimal);
     return point <= 0x10ffff ? String.fromCodePoint(point) : whole;
@@ -148,6 +157,9 @@ export async function readXlsx(bytes: Uint8Array<ArrayBuffer>): Promise<Sheet[]>
 
   const sheets: Sheet[] = [];
   for (const { tag } of elements(workbook, 'sheet')) {
+    if (sheets.length >= MAX_SHEETS) {
+      break;
+    }
     const xml = await read(paths.get(attribute(tag, 'r:id')) ?? '');
     sheets.push({ name: attribute(tag, 'name'), rows: rowsOf(xml, shared) });
   }

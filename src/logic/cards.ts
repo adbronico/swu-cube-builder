@@ -1,6 +1,7 @@
 // The card list, with the facts about each card that the rest of the page needs.
 import { cardSets, updated } from '../../data/index.ts';
 import type {
+  Aspect,
   Card,
   CardData,
   CardSet,
@@ -18,6 +19,7 @@ export { updated };
 
 export const MAIN: MainAspect[] = ['vigilance', 'command', 'aggression', 'cunning'];
 export const SIDE: Side[] = ['heroism', 'villainy'];
+export const ASPECTS: Aspect[] = [...MAIN, ...SIDE];
 export const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'legendary', 'special'];
 export const TYPES: CardType[] = ['leader', 'base', 'unit', 'event', 'upgrade'];
 

@@ -2,9 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { byId } from '../src/logic/cards.ts';
+import { countOf } from '../src/logic/cube.ts';
 import { FORMATS } from '../src/logic/lists.ts';
 import { freshCube } from '../src/logic/merge.ts';
 import { readList } from '../src/logic/read-list.ts';
+import { cubeFromHash, cubeToHash } from '../src/logic/share.ts';
 import type { Cube } from '../src/types.ts';
 import { idsWhere } from './helpers.ts';
 
@@ -36,6 +38,15 @@ test('a written card list can be read again, with its copies', () => {
   assert.equal(restored.singleton, false);
   assert.deepEqual(restored.copies, several.copies);
   assert.ok(!FORMATS.txt.write({ ...several, singleton: true }).includes('3 '));
+});
+
+test('a cube of 500 copies of one card survives links and every way to save it', () => {
+  const [id] = idsWhere((card) => card.kind === 'main', 1);
+  const flock: Cube = { ...freshCube('Flock', [id]), singleton: false, copies: { [id]: 500 } };
+  assert.equal(countOf(cubeFromHash(cubeToHash(flock))!.cube, id), 500);
+  for (const format of ['txt', 'csv', 'kybercube', 'json'] as const) {
+    assert.equal(countOf(readList(FORMATS[format].write(flock)).cube, id), 500, format);
+  }
 });
 
 test('names, counts, accents and set codes are understood', () => {

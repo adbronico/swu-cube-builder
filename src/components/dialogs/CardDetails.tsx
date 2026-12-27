@@ -11,7 +11,7 @@ import {
 import { closeDialog } from '../../state/dialog.ts';
 import { cubeOf, editCube, setRemoval, useCubes } from '../../state/store.ts';
 import type { Card, Cube } from '../../types.ts';
-import { Copies } from '../cards/Copies.tsx';
+import { Copies } from '../shared/Copies.tsx';
 import { Checkbox } from '../shared/Checkbox.tsx';
 import { CardFacts } from './CardFacts.tsx';
 import { DialogActions } from './DialogActions.tsx';

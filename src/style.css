@@ -581,7 +581,7 @@ main {
   aspect-ratio: var(--landscape);
 }
 
-/* Both sides of a leader, on the phone layout. */
+/* Both sides of a leader, next to each other. */
 .both {
   align-self: center;
 }

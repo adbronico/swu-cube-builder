@@ -79,29 +79,60 @@ function pairsOf(text: string): Set<string> {
   }
   return pairs;
 }
-function likeness(a: Set<string>, b: Set<string>): number {
-  const shared = [...a].filter((pair) => b.has(pair)).length;
-  return a.size + b.size ? (2 * shared) / (a.size + b.size) : 0;
+
+/** A card's full name or its title alone, and how many pairs of letters it has. */
+interface Name {
+  card: Card;
+  size: number;
 }
-let namePairs: { card: Card; full: Set<string>; title: Set<string> }[] | null = null;
+/** The names that have each pair of letters, so that a search only looks at names that have something in common. */
+let namesByPair: Map<string, Name[]> | null = null;
+
+function indexNames(): Map<string, Name[]> {
+  const index = new Map<string, Name[]>();
+  for (const card of cards) {
+    for (const text of new Set([card.title + card.subtitle, card.title])) {
+      const pairs = pairsOf(squash(text));
+      const name = { card, size: pairs.size };
+      for (const pair of pairs) {
+        const names = index.get(pair);
+        if (names) {
+          names.push(name);
+        } else {
+          index.set(pair, [name]);
+        }
+      }
+    }
+  }
+  return index;
+}
+
+/** How alike each card's name is to a text, from 0 to 1. Cards that have nothing in common with it are left out. */
+function likenesses(text: string): Map<Card, number> {
+  // Only worked out when a list has a mistake in it, which most visits never see.
+  namesByPair ??= indexNames();
+  const wanted = pairsOf(squash(text));
+  const shared = new Map<Name, number>();
+  for (const pair of wanted) {
+    for (const name of namesByPair.get(pair) ?? []) {
+      shared.set(name, (shared.get(name) ?? 0) + 1);
+    }
+  }
+
+  const best = new Map<Card, number>();
+  for (const [{ card, size }, count] of shared) {
+    const likeness = (2 * count) / (wanted.size + size);
+    best.set(card, Math.max(best.get(card) ?? 0, likeness));
+  }
+  return best;
+}
 
 /** Cards with a name like this one, the most alike first. */
 function similar(text: string, hints: Hints): { card: Card; score: number }[] {
-  // Only worked out when a list has a mistake in it, which most visits never see.
-  namePairs ??= cards.map((card) => ({
-    card,
-    full: pairsOf(squash(card.title + card.subtitle)),
-    title: pairsOf(squash(card.title)),
-  }));
-  const wanted = pairsOf(squash(text));
-  return namePairs
-    .map(({ card, full, title }) => ({
-      card,
-      name: Math.max(likeness(wanted, full), likeness(wanted, title)),
-    }))
-    .filter(({ name }) => name >= WORTH_SUGGESTING)
-    .map(({ card, name }) => ({ card, score: name + HINT_BONUS * agreement(card, hints) }))
-    .sort((a, b) => b.score - a.score)
+  return [...likenesses(text)]
+    .filter(([, likeness]) => likeness >= WORTH_SUGGESTING)
+    .map(([card, likeness]) => ({ card, score: likeness + HINT_BONUS * agreement(card, hints) }))
+    .sort((a, b) => b.score - a.score || a.card.name.localeCompare(b.card.name))
     .slice(0, MAX_SUGGESTIONS);
 }
 

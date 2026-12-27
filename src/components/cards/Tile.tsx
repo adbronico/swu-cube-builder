@@ -3,8 +3,8 @@ import { cycleCard } from '../../logic/cube.ts';
 import { openDialog } from '../../state/dialog.ts';
 import { editCube } from '../../state/store.ts';
 import type { Card } from '../../types.ts';
-import { CardImage } from './CardImage.tsx';
-import { Copies } from './Copies.tsx';
+import { CardImage } from '../shared/CardImage.tsx';
+import { Copies } from '../shared/Copies.tsx';
 
 /** In the cube, ruled out, or undecided. These are also class names in style.css. */
 export type TileState = 'in' | 'cut' | '';

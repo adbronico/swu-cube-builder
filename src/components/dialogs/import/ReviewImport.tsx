@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { byId } from '../../../logic/cards.ts';
 import { addDeck, deckOf } from '../../../logic/cube.ts';
 import { countsOf, goalsToFit, withPicked, type Imported } from '../../../logic/read-list.ts';
 import { listOf, plural } from '../../../logic/text.ts';
@@ -7,6 +8,7 @@ import { addCube, editCubeById, openedCube } from '../../../state/store.ts';
 import type { Card, Draft } from '../../../types.ts';
 import { Checkbox } from '../../shared/Checkbox.tsx';
 import { CubeNameField } from '../CubeNameField.tsx';
+import { Problem } from '../../shared/Problem.tsx';
 import { DialogActions } from '../DialogActions.tsx';
 import { DialogTitle } from '../DialogTitle.tsx';
 import { SizeFields } from '../SizeFields.tsx';
@@ -38,9 +40,11 @@ export function ReviewImport({ imported, onBack }: Props) {
   const [problem, setProblem] = useState('');
   useUnsavedText(true);
 
-  const picked = unclear.flatMap(({ count }, index) => {
+  const picked = unclear.flatMap(({ count, suggestions }, index) => {
     const id = picks[index];
-    return id ? [{ id, count }] : [];
+    // A suggestion may be another printing than the newest, if the line had its set code.
+    const card = suggestions.find((other) => other.id === id) ?? byId.get(id ?? '');
+    return card ? [{ card, count }] : [];
   });
   const { draft, goals } = size;
   const settings = { name: name.trim(), singleton, rareBases, draft, goals };
@@ -103,9 +107,7 @@ export function ReviewImport({ imported, onBack }: Props) {
         These are guesses from the list. You can change all of them later, under Size and targets.
       </p>
       {leftOut > 0 && <p className="over">{plural(leftOut, 'line')} will be left out.</p>}
-      <div className="over" role="alert">
-        {problem}
-      </div>
+      <Problem text={problem} />
       <DialogActions>
         <button type="button" onClick={onBack}>
           Back

@@ -3,11 +3,12 @@ import { signOut } from '../../../state/account.ts';
 import { cloudStore } from '../../../state/cloud.ts';
 import { closeDialog } from '../../../state/dialog.ts';
 import { toast } from '../../../state/toast.ts';
+import { Problem } from '../../shared/Problem.tsx';
 import { DialogActions } from '../DialogActions.tsx';
 import { DialogTitle } from '../DialogTitle.tsx';
 import { DeleteAccount } from './DeleteAccount.tsx';
 import { WhatIsStored } from './WhatIsStored.tsx';
-import { useTask } from './useTask.ts';
+import { useTask } from '../../../hooks/useTask.ts';
 
 const UNSAVED =
   'Your latest changes could not be saved to your account. If you sign out now, they are lost.';
@@ -43,9 +44,7 @@ export function SignedIn({ email }: { email: string }) {
         cubes out of this browser.
       </p>
       <WhatIsStored />
-      <div className="over" role="alert">
-        {problem}
-      </div>
+      <Problem text={problem} />
       <DialogActions>
         <button onClick={closeDialog}>Close</button>
         <button disabled={isBusy} onClick={() => setIsDeleting(true)}>

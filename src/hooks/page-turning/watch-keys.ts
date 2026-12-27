@@ -1,3 +1,5 @@
+import { isDialogOpen, isKeyPress } from '../key-events.ts';
+
 const ARROW_STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 /** For the left hand, while the right one is on a laptop's trackpad. */
 const LETTER_STEPS: Record<string, number> = { a: -1, d: 1 };
@@ -18,13 +20,15 @@ const usesLetters = (element: EventTarget | null) =>
  * else. Gives a way to stop.
  */
 export function watchKeys(turn: (step: number) => void): () => void {
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKeyDown = (event: Event) => {
+    if (!isKeyPress(event) || isDialogOpen()) {
+      return;
+    }
     const letterStep = LETTER_STEPS[event.key.toLowerCase()]; // a capital with Caps Lock on
     const step = ARROW_STEPS[event.key] ?? letterStep;
     const hasModifier = event.ctrlKey || event.altKey || event.metaKey || event.shiftKey;
-    const isInDialog = document.querySelector('dialog[open]') !== null;
     const isTaken = letterStep ? usesLetters(event.target) : usesArrows(event.target);
-    if (!step || hasModifier || isInDialog || isTaken) {
+    if (!step || hasModifier || isTaken) {
       return;
     }
     event.preventDefault();

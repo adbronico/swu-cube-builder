@@ -14,7 +14,17 @@ export const fold = (text: string) =>
 export const searchable = (text: string) => fold(text).replaceAll(',', '');
 
 /** "a", "a and b", "a, b and c" */
-export const listOf = (words: string[]) => words.join(', ').replace(/, ([^,]*)$/, ' and $1');
+export const listOf = (words: string[]) =>
+  [words.slice(0, -1).join(', '), ...words.slice(-1)].filter(Boolean).join(' and ');
+
+/** What a JSON text holds, or null if it is damaged. */
+export function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
 
 /** A copy of an object without some of its keys. */
 export function without<T>(object: Record<string, T>, keys: string[]): Record<string, T> {

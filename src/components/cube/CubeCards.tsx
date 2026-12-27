@@ -3,7 +3,7 @@ import { groupsOf } from '../../logic/card-groups.ts';
 import { countOf } from '../../logic/cube.ts';
 import { openDialog } from '../../state/dialog.ts';
 import type { Card } from '../../types.ts';
-import { CardImage } from '../cards/CardImage.tsx';
+import { CardImage } from '../shared/CardImage.tsx';
 import { CostBox } from './CostBox.tsx';
 import { CubeCardLine } from './CubeCardLine.tsx';
 import { useCubeCards } from './useCubeCards.ts';

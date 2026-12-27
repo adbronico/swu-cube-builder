@@ -8,7 +8,7 @@ import { CardGrid } from './CardGrid.tsx';
 import { Pager } from './Pager.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import { TurnButton } from './TurnButton.tsx';
-import { imagesOf } from './image-source.ts';
+import { imagesOf } from '../shared/image-source.ts';
 
 interface Props {
   controls: CardListControls;

@@ -2,6 +2,8 @@ import { useState, type ChangeEvent } from 'react';
 import { readList, type Imported } from '../../../logic/read-list.ts';
 import { closeDialog } from '../../../state/dialog.ts';
 import { readFile } from '../../../state/read-file.ts';
+import { ErrorBoundary } from '../../shared/ErrorBoundary.tsx';
+import { Problem } from '../../shared/Problem.tsx';
 import { DialogActions } from '../DialogActions.tsx';
 import { DialogTitle } from '../DialogTitle.tsx';
 import { ReviewImport } from './ReviewImport.tsx';
@@ -33,7 +35,12 @@ export function ImportDialog() {
   };
 
   if (imported) {
-    return <ReviewImport imported={imported} onBack={() => setImported(null)} />;
+    // Someone else may have written the list, so it must not take the page down with it.
+    return (
+      <ErrorBoundary fallback="This list could not be shown. Press Escape to close it.">
+        <ReviewImport imported={imported} onBack={() => setImported(null)} />
+      </ErrorBoundary>
+    );
   }
   return (
     <>
@@ -54,9 +61,7 @@ export function ImportDialog() {
         aria-label="Open a file"
         onChange={openFile}
       />
-      <div className="over" role="alert">
-        {problem}
-      </div>
+      <Problem text={problem} />
       <DialogActions>
         <button onClick={closeDialog}>Cancel</button>
         <button disabled={!text.trim()} onClick={() => review(readList(text))}>

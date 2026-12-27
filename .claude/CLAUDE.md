@@ -6,6 +6,7 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
 ## Commands
 
 - `npm run format`, then `npm run lint`, then `npm test`. All three must pass before a change is done.
+  GitHub checks the same on every push.
 - One test file: `npm run build`, then `node --test test/merge.test.ts`. Some tests read the built page in `dist/`.
 - `npm run test-rules` after changing `conf/firestore.rules`. It needs Java. GitHub runs it on every push.
 - Pushing to `main` publishes the live site. Only push when asked to.
@@ -17,7 +18,8 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
 - `src/state/`: what the page remembers, and everything that reaches storage or the network. Cubes only change through
   `editCube` and the other functions in `store.ts`. That is what makes Undo and saving work. A
   dialog uses `editCubeById`, because another device can delete its cube while it is open.
-- `src/hooks/`: behavior that components need besides drawing.
+- `src/hooks/`: behavior that components need besides drawing. A hook that only one folder uses can stay in that folder.
+  Move it here once two folders use it.
 - `src/components/`: one folder per column of the page, one for each page that is shown instead of the
   builder (`shared-cube/`, `synergy/`), plus `dialogs/` and `shared/`.
 - Settings files go in `conf/`. Keep the top level of the repo as empty as possible.
@@ -43,13 +45,15 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
   than one thing.
 - Name a condition before the JSX instead of nesting it there.
 - Look in `src/components/shared/` before writing markup: `Section`, `ButtonGroup`, `ButtonRow`, `Toggle`, `Checkbox`,
-  `NumberField`, `SearchBox`, `AspectToggle`, `Dot`, `Markdown`. Dialogs start with
-  `DialogTitle` and end in `DialogActions`. Move something to `shared/` once two folders use it.
+  `NumberField`, `SearchBox`, `AspectToggle`, `Dot`, `CardImage`, `Copies`, `DraftFields`, `Notes` (Markdown that loads
+  when needed) and `Problem` (what went wrong). Dialogs start with `DialogTitle` and end in `DialogActions`. Move
+  something to `shared/` once two folders use it.
 - No component library. Styles are plain CSS in `src/style.css`, which has a PC and a phone layout. Change only the
   layout that was asked about.
 - Put an `ErrorBoundary` around a part that loads later or shows what someone else wrote. A failure there would
   otherwise empty the whole page.
 - Every control needs a name for screen readers and must work by keyboard.
+- Try a visible change in the browser at PC and phone size before calling it done.
 
 ## State, refs and effects
 
@@ -73,6 +77,8 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
 
 - Data from outside (storage, files, links, other devices) is `unknown` until `clean` in `logic/merge.ts` has checked
   it.
+- Look up words from outside in a `Map`. A plain object also has names of its own, such as `constructor`.
+- Give every number, size and depth from outside a limit, such as `MAX_COPIES`. One absurd count can break the page.
 - Avoid `any`, `as` and `!`. If you need one, the reason must be clear from the line or a comment.
 - Node runs `scripts/` and `test/` without compiling, so imports include `.ts` and enums do not work.
 
@@ -80,6 +86,9 @@ commands, and `docs/accounts.md` explains accounts. This file is about keeping t
 
 - Test what would hurt to lose: merging, accounts, share links, imports, undo and the access rules. Do not test that a
   constant has its value.
+- A fixed bug gets a test that fails without the fix. If only a browser can show it, say how it was checked.
+- When rewriting logic to make it faster, measure it before and after, and compare the old and new results on random
+  input.
 - A test's name is a sentence about what the person using the page can rely on.
 - Avoid numbers that change when a new set is added to `data/`.
 

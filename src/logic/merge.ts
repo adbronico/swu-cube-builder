@@ -9,7 +9,8 @@ export const MAX_GOAL = 9999;
 const MAX_NAME = 80;
 const MAX_PACKS = 99;
 const MAX_THEME_WORD = 40;
-export const MAX_COPIES = 99;
+/** Enough for a cube that is almost all one card. */
+export const MAX_COPIES = 500;
 const PRINTING_CODE = /^[A-Z\d]{2,6}_\d{3,4}$/;
 
 /** Its fixed id lets a merge recognize the starter cube and drop it. */
@@ -155,16 +156,25 @@ export function clean(data: unknown): CubeData {
 }
 
 // ---------- comparing ----------
-/** Makes JSON.stringify write each object's keys in the same order. */
-function sortKeys(_key: string, value: unknown): unknown {
-  if (!isObject(value)) {
-    return value;
+/** Whether two values hold the same data, in whatever order their keys are. A key without a value counts as missing. */
+export function same(a: unknown, b: unknown): boolean {
+  if (a === b) {
+    return true;
   }
-  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => same(item, b[index]));
+  }
+  if (!isObject(a) || !isObject(b)) {
+    return false;
+  }
+  const keysOf = (object: object) =>
+    Object.entries(object).flatMap(([key, value]) => (value === undefined ? [] : [key]));
+  const keys = keysOf(a);
+  return (
+    keys.length === keysOf(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && same(a[key], b[key]))
+  );
 }
-/** Whether two values hold the same data, in whatever order their keys are. */
-export const same = (a: unknown, b: unknown): boolean =>
-  JSON.stringify(a, sortKeys) === JSON.stringify(b, sortKeys);
 
 // ---------- merging ----------
 // Each merge has three versions: the base, which both sides started from, and what each side made of it. Comparing with

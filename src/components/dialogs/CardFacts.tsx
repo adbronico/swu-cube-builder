@@ -4,8 +4,8 @@ import { cap } from '../../logic/text.ts';
 import { useStore } from '../../state/create-store.ts';
 import { synergyStore } from '../../state/synergy.ts';
 import type { Card } from '../../types.ts';
-import { CardImage } from '../cards/CardImage.tsx';
-import { statsOf } from '../cards/image-source.ts';
+import { CardImage } from '../shared/CardImage.tsx';
+import { statsOf } from '../shared/image-source.ts';
 import { DialogTitle } from './DialogTitle.tsx';
 
 interface Props {

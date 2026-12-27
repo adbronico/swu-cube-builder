@@ -1,4 +1,4 @@
-import { KEYWORDS, MAIN, RARITIES, SIDE, inYearRows, sets } from '../../logic/cards.ts';
+import { ASPECTS, KEYWORDS, RARITIES, inYearRows, sets } from '../../logic/cards.ts';
 import type { Filters, PickGroup } from '../../logic/filters.ts';
 import { cap } from '../../logic/text.ts';
 
@@ -48,7 +48,7 @@ export const PICK_GROUPS: Group[] = [
     title: 'Aspect',
     rows: [
       [
-        ...[...MAIN, ...SIDE].map((aspect) => ({
+        ...ASPECTS.map((aspect) => ({
           value: aspect,
           label: cap(aspect),
           aspect,

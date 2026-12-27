@@ -206,6 +206,9 @@ function explain(error: unknown): string {
   if (code.includes('resource-exhausted')) {
     return 'The free daily limit for accounts is used up. Your changes are kept in this browser. Save them tomorrow.';
   }
+  if (error instanceof DOMException && error.name === 'QuotaExceededError') {
+    return 'This browser has no room left to keep track of your account. Export your cubes, and clear some space.';
+  }
   return 'Could not reach your account. Your changes are kept in this browser. Try saving again later.';
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAIN, SIDE } from '../../logic/cards.ts';
+import { ASPECTS } from '../../logic/cards.ts';
 import { NO_FILTERS, aspectsMatch, togglePick } from '../../logic/filters.ts';
 import type { SynergyGroup } from '../../logic/synergy.ts';
 import { cap, plural } from '../../logic/text.ts';
@@ -29,7 +29,7 @@ export function BrowseCards({ item, list, text, canAddAll = false }: Props) {
     <div className="browse-cards">
       <ButtonGroup label="Aspect">
         {/* On or off. Asking for an aspect twice, as in the builder, is not worth it here. */}
-        {[...MAIN, ...SIDE].map((aspect) => (
+        {ASPECTS.map((aspect) => (
           <Toggle
             key={aspect}
             className="aspect"

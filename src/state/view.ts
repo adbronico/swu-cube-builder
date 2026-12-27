@@ -1,6 +1,5 @@
 // What the page shows instead of the builder: a cube from a share link, or the synergy groups for an editor.
-// A shared cube is kept apart from the visitor's own cubes in store.ts, so
-// that saving, syncing and undo cannot touch it.
+// A shared cube is kept apart from the visitor's own cubes in store.ts, so that saving, syncing and undo cannot touch it.
 import { fromLiveHash, fromShortHash, isLiveHash } from '../logic/live-links.ts';
 import { newId } from '../logic/merge.ts';
 import { cubeFromHash, isCubeHash } from '../logic/share.ts';

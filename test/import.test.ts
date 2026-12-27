@@ -2,10 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { byId, cards, code } from '../src/logic/cards.ts';
+import { deckOf } from '../src/logic/cube.ts';
 import { FORMATS } from '../src/logic/lists.ts';
-import { freshCube } from '../src/logic/merge.ts';
+import { MAX_COPIES, freshCube } from '../src/logic/merge.ts';
 import { nameFromFile, readList, readWorkbook, withPicked } from '../src/logic/read-list.ts';
 import { readXlsx } from '../src/logic/read-xlsx.ts';
+import { listOf } from '../src/logic/text.ts';
 import { zip } from '../src/logic/zip.ts';
 import type { Card } from '../src/types.ts';
 import { idsWhere } from './helpers.ts';
@@ -25,14 +27,14 @@ test('a spreadsheet is read, with its shared texts, gaps and special characters'
     'xl/worksheets/sheet1.xml':
       '<worksheet><sheetData><row r="1"><c r="B1" t="s"><v>0</v></c></row><row r="2"/>' +
       '<row r="3"><c r="A3" s="1"/><c r="B3" t="s"><v>1</v></c><c r="D3"><v>5.0</v></c>' +
-      '<c r="AA3" t="inlineStr"><is><t>far</t></is></c></row></sheetData></worksheet>',
+      '<c r="AA3" t="inlineStr"><is><t>far &constructor;</t></is></c></row></sheetData></worksheet>',
   });
   const [sheet] = await readXlsx(bytes);
   assert.equal(sheet.name, 'A & B');
   assert.deepEqual(sheet.rows[0], ['', 'Name']);
   assert.deepEqual(sheet.rows[1], []);
   assert.deepEqual(sheet.rows[2].slice(0, 4), ['', "Sabine's Café", '', '5.0']);
-  assert.equal(sheet.rows[2][26], 'far');
+  assert.equal(sheet.rows[2][26], 'far &constructor;'); // not a character, so it stays
   await assert.rejects(readXlsx(new Uint8Array([0x50, 0x4b, 1, 2])));
 });
 
@@ -154,15 +156,57 @@ test('every export can be imported again, with its cards and copies', async () =
 
 test('cards picked for unclear lines are added to those found', () => {
   const cube = withPicked(freshCube('Test', [LUKE]), [
-    { id: LUKE, count: 1 },
-    { id: 'vanquish', count: 1 },
+    { card: byId.get(LUKE)!, count: 1 },
+    { card: byId.get('vanquish')!, count: 1 },
   ]);
   assert.deepEqual(cube.cards, [LUKE, 'vanquish']);
   assert.deepEqual(cube.copies, { [LUKE]: 2 });
 
   const leaders = idsWhere((card) => card.kind === 'leader', 17);
   const full = freshCube('Full', leaders.slice(1));
-  assert.equal(withPicked(full, [{ id: leaders[0], count: 1 }]).goals.leader, 17);
+  assert.equal(withPicked(full, [{ card: byId.get(leaders[0])!, count: 1 }]).goals.leader, 17);
+});
+
+test('a card picked for an unclear line keeps the printing that the line named', () => {
+  const reprinted = cards.find((card) => card.kind === 'main' && card.printings.length > 1)!;
+  const [oldest] = reprinted.printings;
+  const { cube, unclear } = readList(`SOR_005\nLuke Skywalker, Faithful Friend ${code(oldest)}`);
+  const [{ suggestions, count }] = unclear;
+  const card = suggestions.find(({ id }) => id === reprinted.id)!;
+  assert.equal(withPicked(cube, [{ card, count }]).printings[card.id], code(oldest));
+});
+
+test('a list that asks for billions of a card gets as many as a cube can have', () => {
+  const { cube, unclear, players } = readList('Name,Count\nVanquish,1e999\nzzzzqqq,99999999999');
+  assert.ok(players < 100);
+  assert.equal(unclear[0].count, MAX_COPIES);
+  const twice = [unclear[0], unclear[0]].map(({ count }) => ({ card: byId.get(LUKE)!, count }));
+  assert.equal(deckOf(withPicked({ ...cube, singleton: false }, twice)).length, MAX_COPIES + 1);
+
+  const hostile = readList('{"cards":["zzzzqqq"],"copies":{"zzzzqqq":1e999}}');
+  assert.ok(Number.isFinite(hostile.players));
+  assert.equal(readList('{"id":"SOR_005","count":-7}').cube.cards.length, 1);
+});
+
+test('a file with thousands of levels, or odd words, does not break the import', () => {
+  const deep = '['.repeat(50_000) + ']'.repeat(50_000);
+  assert.deepEqual(readList(deep).cube.cards, []);
+  const { cube } = readList('Name,Aspect\nVanquish,constructor');
+  assert.deepEqual(cube.cards, ['vanquish']);
+});
+
+test('cards named in a message keep the commas in their names', () => {
+  const [luke, vanquish] = namesOf([LUKE, 'vanquish']);
+  assert.equal(listOf([luke]), luke);
+  assert.equal(listOf([vanquish, luke]), `${vanquish} and ${luke}`);
+  assert.equal(listOf([vanquish, vanquish, luke]), `${vanquish}, ${vanquish} and ${luke}`);
+});
+
+test('lines may end as on any computer', () => {
+  for (const end of ['\n', '\r\n', '\r']) {
+    assert.equal(readList(`Vanquish${end}Open Fire`).cube.cards.length, 2);
+    assert.deepEqual(readList(`Name,Count${end}Vanquish,2`).cube.copies, { vanquish: 2 });
+  }
 });
 
 test("a file's name gives the cube a name", () => {

@@ -2,7 +2,7 @@ import { withCards, withoutCard, type SynergyGroup } from '../../logic/synergy.t
 import { openDialog } from '../../state/dialog.ts';
 import { editGroup } from '../../state/synergy-draft.ts';
 import type { Card } from '../../types.ts';
-import { CardImage } from '../cards/CardImage.tsx';
+import { CardImage } from '../shared/CardImage.tsx';
 
 interface Props {
   item: SynergyGroup;

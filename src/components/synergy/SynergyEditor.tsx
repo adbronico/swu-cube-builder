@@ -10,6 +10,7 @@ import {
 import { toast } from '../../state/toast.ts';
 import { showBuilder } from '../../state/view.ts';
 import { ButtonGroup } from '../shared/ButtonGroup.tsx';
+import { Problem } from '../shared/Problem.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
 import { FindCards } from './FindCards.tsx';
 import { GroupCards } from './GroupCards.tsx';
@@ -57,9 +58,7 @@ export function SynergyEditor({ draft }: { draft: SynergyDraft }) {
         </div>
       </header>
       <h1>Synergy groups</h1>
-      <p className="over" role="alert">
-        {problem}
-      </p>
+      <Problem text={problem} />
       <ButtonGroup label="Group to change">
         {groups.map((item) => (
           <Toggle key={item.id} on={item === open} onClick={() => setOpenId(item.id)}>

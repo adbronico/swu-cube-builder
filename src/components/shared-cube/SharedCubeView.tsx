@@ -4,7 +4,7 @@ import { deckOf } from '../../logic/cube.ts';
 import { finder } from '../../logic/filters.ts';
 import { plural } from '../../logic/text.ts';
 import type { SharedCube } from '../../state/view.ts';
-import { REPOSITORY } from '../filters/SourceLink.tsx';
+import { REPOSITORY } from '../shared/repository.ts';
 import { ButtonGroup } from '../shared/ButtonGroup.tsx';
 import { SearchBox } from '../shared/SearchBox.tsx';
 import { Toggle } from '../shared/Toggle.tsx';

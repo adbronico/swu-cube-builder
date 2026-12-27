@@ -2,6 +2,7 @@
 import type { Card, Cube, Row } from '../types.ts';
 import { sorter } from './cards.ts';
 import { cardsIn, countOf } from './cube.ts';
+import { VIEWS } from './filters.ts';
 import { cap } from './text.ts';
 
 /** What the cards of a group are split by. */
@@ -22,15 +23,9 @@ export interface CardGroup {
 }
 
 /** Every card is in exactly one of these. */
-const GROUPS: { name: string; includes: (card: Card) => boolean }[] = [
-  { name: 'Leaders', includes: (card) => card.type === 'leader' },
-  { name: 'Common bases', includes: (card) => card.kind === 'base' },
-  { name: 'Rare bases', includes: (card) => card.kind === 'rareBase' },
-  { name: 'Ground units', includes: (card) => card.type === 'unit' && card.arena === 'ground' },
-  { name: 'Space units', includes: (card) => card.type === 'unit' && card.arena === 'space' },
-  { name: 'Events', includes: (card) => card.type === 'event' },
-  { name: 'Upgrades', includes: (card) => card.type === 'upgrade' },
-];
+const GROUPS = (['leader', 'base', 'rareBase', 'ground', 'space', 'event', 'upgrade'] as const).map(
+  (key) => VIEWS[key],
+);
 
 const ROW_TITLES: Partial<Record<Row, string>> = {
   multi: 'Two or more aspects',
@@ -51,13 +46,13 @@ export function groupsOf(
   const cards = cardsIn(cube).filter(isShown).sort(sorter(splitBy));
   const countAll = (list: Card[]) => list.reduce((sum, card) => sum + countOf(cube, card.id), 0);
 
-  return GROUPS.map(({ name, includes }) => {
-    const list = cards.filter(includes);
+  return GROUPS.map(({ label, test }) => {
+    const list = cards.filter(test);
     const parts = [...Map.groupBy(list, TITLES[splitBy])].map(([title, partCards]) => ({
       title,
       count: countAll(partCards),
       cards: partCards,
     }));
-    return { name, count: countAll(list), parts };
+    return { name: label, count: countAll(list), parts };
   }).filter(({ parts }) => parts.length);
 }

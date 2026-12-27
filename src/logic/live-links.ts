@@ -4,6 +4,7 @@ import type { Cube } from '../types.ts';
 import { byId } from './cards.ts';
 import type { CloudPoint } from './cloud.ts';
 import { clean, newId, same } from './merge.ts';
+import { parseJson } from './text.ts';
 
 const PREFIX = '#shared=';
 const SHORT_PREFIX = '#s=';
@@ -82,17 +83,9 @@ export const toSharedDoc = (cube: Cube, rev: number, withNotes: boolean): Shared
   data: JSON.stringify(forOthers(cube, withNotes)),
 });
 
-function parse(data: string): unknown {
-  try {
-    return JSON.parse(data);
-  } catch {
-    return null;
-  }
-}
-
 /** The cube in a shared copy and how many of its cards are unknown, or null if it is damaged. */
 export function fromSharedData(data: string): { cube: Cube; missed: number } | null {
-  const [cube] = clean({ cubes: [{ ...Object(parse(data)), id: newId() }] }).cubes;
+  const [cube] = clean({ cubes: [{ ...Object(parseJson(data)), id: newId() }] }).cubes;
   return cube ? { cube, missed: cube.cards.filter((id) => !byId.has(id)).length } : null;
 }
 
@@ -108,7 +101,7 @@ export function sharedChanges({ base, revs }: CloudPoint, docs: SharedDoc[]): Sh
     }
     if (!cube) {
       changes.remove.push(doc.id);
-    } else if (!same(parse(doc.data), forOthers(cube, doc.withNotes))) {
+    } else if (!same(parseJson(doc.data), forOthers(cube, doc.withNotes))) {
       changes.write.push(toSharedDoc(cube, rev, doc.withNotes));
     }
   }

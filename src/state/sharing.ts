@@ -22,7 +22,7 @@ export function downloadFile(
 ): void {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([content]));
-  link.download = `${name.replace(/[^\w -]/g, '').trim() || 'cube'}.${extension}`;
+  link.download = `${name.replace(/[^\p{L}\p{N}_ -]/gu, '').trim() || 'cube'}.${extension}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

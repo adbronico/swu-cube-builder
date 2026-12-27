@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { closeDialog } from '../../state/dialog.ts';
+import { CubeNameField } from './CubeNameField.tsx';
 import { DialogActions } from './DialogActions.tsx';
 import { DialogTitle } from './DialogTitle.tsx';
 
@@ -26,16 +27,7 @@ export function NameDialog({ title, value, onSave }: Props) {
   return (
     <form onSubmit={onSubmit}>
       <DialogTitle>{title}</DialogTitle>
-      <input
-        id="name"
-        aria-label="Cube name"
-        autoFocus
-        required
-        maxLength={80}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        onFocus={(event) => event.target.select()}
-      />
+      <CubeNameField name={name} onChange={setName} autoFocus />
       <DialogActions>
         <button type="button" onClick={closeDialog}>
           Cancel

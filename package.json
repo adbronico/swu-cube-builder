@@ -15,6 +15,7 @@
     "update-cards": "node scripts/update-cards.ts",
     "test-rules": "npx --yes firebase-tools@16 emulators:exec --config conf/firebase.json --only firestore --project demo-swu-cube-builder \"node --test test/rules/rules.test.ts\"",
     "format": "prettier --write src scripts test conf",
+    "format-check": "prettier --check src scripts test conf",
     "lint": "oxlint -c conf/oxlint.json src scripts test conf"
   },
   "devDependencies": {

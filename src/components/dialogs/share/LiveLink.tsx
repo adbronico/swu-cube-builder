@@ -7,8 +7,9 @@ import { shareLink } from '../../../state/sharing.ts';
 import { toast } from '../../../state/toast.ts';
 import type { Cube } from '../../../types.ts';
 import { Checkbox } from '../../shared/Checkbox.tsx';
+import { Problem } from '../../shared/Problem.tsx';
 import { DialogActions } from '../DialogActions.tsx';
-import { useTask } from '../account/useTask.ts';
+import { useTask } from '../../../hooks/useTask.ts';
 
 /** A link that shows the cube as it was last saved to the account, until its owner stops sharing it. */
 export function LiveLink({ cube }: { cube: Cube }) {
@@ -73,9 +74,7 @@ export function LiveLink({ cube }: { cube: Cube }) {
           Include my notes
         </Checkbox>
       )}
-      <div className="over" role="alert">
-        {problem}
-      </div>
+      <Problem text={problem} />
       <DialogActions>
         <button onClick={closeDialog}>Close</button>
         {hash ? (

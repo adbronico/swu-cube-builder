@@ -1,7 +1,7 @@
 // Checking saved cubes, and merging two copies of them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { clean, freshCube, merge, starterCube } from '../src/logic/merge.ts';
+import { MAX_COPIES, clean, freshCube, merge, starterCube } from '../src/logic/merge.ts';
 import type { Cube, CubeData } from '../src/types.ts';
 
 const cubeWith = (changes: Partial<Cube> = {}): Cube => ({
@@ -77,8 +77,8 @@ test('cubes saved before a setting existed get its standard value, and nonsense 
   const nonsenseDraft = { packs: 0, size: 'x' } as unknown as Cube['draft'];
   assert.deepEqual(dataOf(cubeWith({ draft: nonsenseDraft })).cubes[0].draft, draft);
 
-  const copies = { a: 1, b: 500, c: 2.5, unknown: 4 };
-  assert.deepEqual(dataOf(cubeWith({ copies })).cubes[0].copies, { b: 99 });
+  const copies = { a: 1, b: 5000, c: 2.5, unknown: 4 };
+  assert.deepEqual(dataOf(cubeWith({ copies })).cubes[0].copies, { b: MAX_COPIES });
 
   for (const nonsense of [null, undefined, 5, [], { cubes: 'x' }]) {
     assert.deepEqual(clean(nonsense), { cubes: [], removal: {} });

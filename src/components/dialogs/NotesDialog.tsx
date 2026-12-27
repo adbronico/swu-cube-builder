@@ -1,18 +1,16 @@
-import { Suspense, lazy, useState } from 'react';
+import { useState } from 'react';
 import { MAX_DESCRIPTION, MAX_NOTES } from '../../logic/merge.ts';
 import { closeDialog } from '../../state/dialog.ts';
 import { downloadFile } from '../../state/sharing.ts';
 import { editCubeById, openedCube } from '../../state/store.ts';
 import type { Cube } from '../../types.ts';
 import { ButtonGroup } from '../shared/ButtonGroup.tsx';
-import { ErrorBoundary } from '../shared/ErrorBoundary.tsx';
+import { Notes } from '../shared/Notes.tsx';
 import { Toggle } from '../shared/Toggle.tsx';
+import { Problem } from '../shared/Problem.tsx';
 import { DialogActions } from './DialogActions.tsx';
 import { DialogTitle } from './DialogTitle.tsx';
 import { useUnsavedText } from './unsaved-text.ts';
-
-// Loaded when it is first shown, because it is large and few visits need it.
-const Markdown = lazy(() => import('../shared/Markdown.tsx'));
 
 const NOTES_PLACEHOLDER = `# How to draft
 
@@ -80,11 +78,10 @@ export function NotesDialog() {
       </ButtonGroup>
       {isReading ? (
         <div className="notes" tabIndex={0}>
-          <ErrorBoundary fallback="These notes could not be shown. They are still there under Write notes. If you are offline, or the page was just updated, save them and reload the page.">
-            <Suspense fallback="Loading…">
-              <Markdown text={notes || '*No notes yet.*'} />
-            </Suspense>
-          </ErrorBoundary>
+          <Notes
+            text={notes || '*No notes yet.*'}
+            fallback="These notes could not be shown. They are still there under Write notes. If you are offline, or the page was just updated, save them and reload the page."
+          />
         </div>
       ) : (
         <textarea
@@ -106,9 +103,7 @@ export function NotesDialog() {
           onChange={(event) => openFile(event.target.files?.[0])}
         />
       </label>
-      <div className="over" role="alert">
-        {problem}
-      </div>
+      <Problem text={problem} />
       <DialogActions>
         <button onClick={closeDialog}>Cancel</button>
         <button disabled={!notes} onClick={() => downloadFile(notes, cube.name, 'md')}>
