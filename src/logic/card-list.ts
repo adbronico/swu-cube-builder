@@ -3,13 +3,13 @@ import type { Card, Cube } from '../types.ts';
 import { MAIN, SIDE, cards, sorter } from './cards.ts';
 import { isHidden, sidesOf } from './cube.ts';
 import {
-  VIEWS,
   VIEW_KEYS,
   asListed,
   choiceReader,
   closeSlot,
   dropOverrides,
   fitsCube,
+  isInView,
   limitsOf,
   matcher,
   type Filters,
@@ -41,7 +41,8 @@ export interface CardList {
 /** Makes the list from its start. */
 export function makeList(filters: Filters, source: Source): CardList {
   const limits = limitsOf(filters, source.cube);
-  const isInView = VIEWS[filters.view].test;
+  const { view, slot } = filters;
+  const isOfType = (card: Card) => isInView(card, view, slot);
   const { show } = filters.picks;
   const choiceOf = choiceReader(source.cube);
   const isShown = (card: Card) =>
@@ -51,7 +52,7 @@ export function makeList(filters: Filters, source: Source): CardList {
   const found = cards.filter(matcher(filters, source));
   const allowed = found.filter((card) => fitsCube(card, limits));
   const hits = allowed.filter(isShown);
-  const count = (list: Card[]) => list.filter(isInView).length;
+  const count = (list: Card[]) => list.filter(isOfType).length;
   const asksForDecided = show.has('in') || show.has('cut');
   const heldBack = asksForDecided ? [] : allowed.filter((card) => !isShown(card));
 
@@ -60,11 +61,11 @@ export function makeList(filters: Filters, source: Source): CardList {
     source,
     limits,
     shown: hits
-      .filter(isInView)
+      .filter(isOfType)
       .map((card) => asListed(card, filters, source.cube))
       .sort(sorter(filters.sort)),
     counts: Object.fromEntries(
-      VIEW_KEYS.map((key) => [key, hits.filter(VIEWS[key].test).length]),
+      VIEW_KEYS.map((key) => [key, hits.filter((card) => isInView(card, key, slot)).length]),
     ) as Record<ViewKey, number>,
     outside: count(found.filter(isShown)) - count(hits),
     putAway: count(heldBack.filter((card) => choiceOf(card) === 'cut')),

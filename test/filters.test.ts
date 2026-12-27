@@ -72,6 +72,24 @@ test('rare bases are in the base pool, or in the packs under their own aspect', 
   assert.ok(!cards.some((card) => card.kind === 'base' && isPackCard(drafted, card)));
 });
 
+test('bases are only listed under their own types, or in a count of the cube panel that has them', () => {
+  const isBase = (card: (typeof cards)[number]) => card.type === 'base';
+  for (const filters of [ALL, togglePick(ALL, 'cost', '0')]) {
+    const { shown, counts } = listOf(heroic, filters);
+    assert.ok(shown.length > 0 && !shown.some(isBase));
+    assert.equal(counts.all, shown.length);
+  }
+  for (const view of ['base', 'rareBase'] as const) {
+    const { shown } = listOf(heroic, { ...ALL, view });
+    assert.ok(shown.length > 0 && shown.every(isBase));
+  }
+
+  const rareBase = cards.find((card) => card.kind === 'rareBase' && card.row === 'command')!;
+  const drafted = addCards({ ...heroic, rareBases: true }, [rareBase.id]);
+  const open = toggleSlot(ALL, 'main:command:neutral');
+  assert.ok(listOf(drafted, open).shown.includes(rareBase));
+});
+
 test('picking a card moves nothing in the list, even when it no longer matches', () => {
   const list = listOf(heroic);
   const [{ id }] = list.shown;
@@ -103,7 +121,8 @@ test('saving takes the picked cards out of the undecided ones and keeps your pla
 test('a reprinted card is listed under each of its sets, until one printing is in the cube', () => {
   const everyone: Cube = { ...heroic, alignment: 'both' };
   const reprint = cards.find(
-    ({ printings: [first, second] }) => second !== undefined && second.set !== first.set,
+    ({ type, printings: [first, second] }) =>
+      type !== 'base' && second !== undefined && second.set !== first.set,
   )!;
   const [first, second] = reprint.printings.map((printing) => printing.set);
   const findIn = (cube: Cube, set: string, show = 'maybe') => {

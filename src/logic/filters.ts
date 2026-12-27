@@ -26,7 +26,8 @@ export const VIEWS: Record<ViewKey, { label: string; test: (card: Card) => boole
   leader: { label: 'Leaders', test: (card) => card.type === 'leader' },
   base: { label: 'Common bases', test: (card) => card.kind === 'base' },
   rareBase: { label: 'Rare bases', test: (card) => card.kind === 'rareBase' },
-  all: { label: 'All', test: () => true },
+  // Bases would be in the way here: there are many, and they all count as cost 0.
+  all: { label: 'All', test: (card) => card.type !== 'base' },
 };
 export const VIEW_KEYS = Object.keys(VIEWS) as ViewKey[];
 
@@ -204,6 +205,10 @@ export function withView(filters: Filters, view: ViewKey, source: Source): Filte
     slot && cards.some((card) => VIEWS[view].test(card) && inSlot(card, slot, source));
   return { ...(keepsSlot ? filters : closeSlot(filters)), view };
 }
+
+/** Whether a card is of this type. A slot's cards are all under "All", even the rare bases in a count of pack cards. */
+export const isInView = (card: Card, view: ViewKey, slot: string | null): boolean =>
+  VIEWS[view].test(card) || (view === 'all' && slot !== null);
 
 // ---------- the cube's own limits ----------
 export interface Limits {
