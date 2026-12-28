@@ -4,12 +4,13 @@ import { MAX_PACKAGED } from '../../../logic/merge.ts';
 import { cardsToPackage, packageOf } from '../../../logic/packages.ts';
 import { editCube } from '../../../state/store.ts';
 import type { Card, Cube } from '../../../types.ts';
+import { CardImage } from '../../shared/CardImage.tsx';
 import { SearchBox } from '../../shared/SearchBox.tsx';
 import { PackageLine } from './PackageLine.tsx';
 
 const MAX_FOUND = 6;
 
-/** The cards that come with a leader, and a search to add more. */
+/** The cards that come with a leader, and a search with pictures to add more. */
 export function LeaderPackage({ cube, leader }: { cube: Cube; leader: Card }) {
   const [text, setText] = useState('');
   const lines = packageOf(cube, leader.id);
@@ -45,20 +46,23 @@ export function LeaderPackage({ cube, leader }: { cube: Cube; leader: Card }) {
         <SearchBox text={text} onSearch={setText} label="Search a card to add" />
       )}
       {!isFull && text.trim() && (
-        <ul aria-label="Found">
+        <ul aria-label="Found" className="found">
           {found.slice(0, MAX_FOUND).map((card) => (
             <li key={card.id}>
-              <button type="button" className="full" onClick={() => add(card)}>
-                {card.name}
+              <button type="button" onClick={() => add(card)}>
+                <CardImage card={card} />
+                <span>{card.name}</span>
                 {cube.singleton && cube.cards.includes(card.id) && (
-                  <span className="dim"> (leaves the packs)</span>
+                  <span className="dim">(leaves the packs)</span>
                 )}
               </button>
             </li>
           ))}
-          {!found.length && <li className="dim">No cards found.</li>}
+          {!found.length && <li className="dim note">No cards found.</li>}
           {found.length > MAX_FOUND && (
-            <li className="dim">{found.length - MAX_FOUND} more. Type more to narrow it down.</li>
+            <li className="dim note">
+              {found.length - MAX_FOUND} more. Type more to narrow it down.
+            </li>
           )}
         </ul>
       )}

@@ -22,14 +22,15 @@ import {
   timesPicked,
   togglePick,
   toggleSlot,
-  withView,
+  toggleView,
   type Filters,
+  type ViewKey,
 } from '../src/logic/filters.ts';
 import { freshCube } from '../src/logic/merge.ts';
 import type { Cube } from '../src/types.ts';
 
 const ROOM = { rows: 1, columns: 15, hasWideLeaders: false };
-const ALL: Filters = { ...NO_FILTERS, view: 'all' };
+const ALL: Filters = { ...NO_FILTERS, views: new Set(['all']) };
 const heroic: Cube = { ...freshCube('Test'), alignment: 'heroism' };
 const sourceOf = (cube: Cube) => ({ cube, removal: {} });
 const listOf = (cube: Cube, filters = ALL) => makeList(filters, sourceOf(cube));
@@ -124,7 +125,7 @@ test('bases are only listed under their own types, or in a count of the cube pan
     assert.equal(counts.all, shown.length);
   }
   for (const view of ['base', 'rareBase'] as const) {
-    const { shown } = listOf(heroic, { ...ALL, view });
+    const { shown } = listOf(heroic, { ...ALL, views: new Set([view]) });
     assert.ok(shown.length > 0 && shown.every(isBase));
   }
 
@@ -132,6 +133,33 @@ test('bases are only listed under their own types, or in a count of the cube pan
   const drafted = addCards({ ...heroic, rareBases: true }, [rareBase.id]);
   const open = toggleSlot(ALL, 'main:command:neutral');
   assert.ok(listOf(drafted, open).shown.includes(rareBase));
+});
+
+test('several card types can be shown together, and "All" stands for none picked in particular', () => {
+  const click = (filters: Filters, ...views: ViewKey[]) =>
+    views.reduce((old, view) => toggleView(old, view, sourceOf(heroic)), filters);
+  const viewsOf = (filters: Filters) => [...filters.views].sort();
+
+  const ground = click(ALL, 'ground');
+  const both = click(ground, 'space');
+  assert.deepEqual(viewsOf(ground), ['ground']);
+  assert.deepEqual(viewsOf(both), ['ground', 'space']);
+  const { shown, counts } = listOf(heroic, both);
+  assert.ok(shown.every((card) => card.type === 'unit'));
+  assert.ok(counts.ground > 0 && counts.space > 0);
+  assert.equal(shown.length, counts.ground + counts.space);
+
+  assert.deepEqual(viewsOf(click(both, 'ground')), ['space']);
+  assert.deepEqual(viewsOf(click(both, 'ground', 'space')), ['all']);
+  assert.deepEqual(viewsOf(click(both, 'all')), ['all']);
+  assert.deepEqual(viewsOf(click(ALL, 'all')), ['all']);
+});
+
+test('adding a card type keeps a count of the cube panel open only if it has cards of that type', () => {
+  const open = toggleSlot(ALL, 'main:command:heroism');
+  const units = toggleView(open, 'ground', sourceOf(heroic));
+  assert.equal(toggleView(units, 'event', sourceOf(heroic)).slot, open.slot);
+  assert.equal(toggleView(units, 'leader', sourceOf(heroic)).slot, null);
 });
 
 test('picking a card moves nothing in the list, even when it no longer matches', () => {
@@ -239,7 +267,7 @@ test('a count in the cube panel shows its cards that are in the cube, and closin
   const closings = [
     toggleSlot(open, 'unit'),
     closeSlot(open),
-    withView(open, 'event', sourceOf(cube)),
+    toggleView(open, 'event', sourceOf(cube)),
     dropOverrides(open, []),
   ];
   for (const closed of closings) {
@@ -325,7 +353,7 @@ test('a double aspect is skipped once all its cards the cube can use are ruled o
 
 test('a double aspect is skipped when the only cards left are in the cube, of another type, or filtered away', () => {
   const both: Cube = { ...freshCube('Test'), alignment: 'both' };
-  const units: Filters = { ...NO_FILTERS, view: 'ground' };
+  const units: Filters = { ...NO_FILTERS, views: new Set(['ground']) };
   const timesNext = (filters: Filters, cube: Cube) => {
     const once = togglePick(filters, 'aspect', 'cunning');
     return timesPicked(cycleAspect(once, 'cunning', sourceOf(cube)), 'cunning');
@@ -343,7 +371,7 @@ test('a double aspect is skipped when the only cards left are in the cube, of an
   // The doubles of other types are still undecided, and show under their own type.
   const noUnits = ruleOutUndecided(both, idsOf(true));
   assert.equal(timesNext(units, noUnits), 0);
-  assert.equal(timesNext({ ...units, view: 'all' }, noUnits), 2);
+  assert.equal(timesNext({ ...units, views: ALL.views }, noUnits), 2);
 
   const inCube = addCards(both, idsOf(true));
   assert.equal(timesNext(units, inCube), 0);

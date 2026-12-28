@@ -1,7 +1,7 @@
 // Looking at someone else's cube, which must leave the visitor's own cubes alone.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupsOf } from '../src/logic/card-groups.ts';
+import { groupsOf, pictureGroups } from '../src/logic/card-groups.ts';
 import { cards } from '../src/logic/cards.ts';
 import { addCards, deckOf } from '../src/logic/cube.ts';
 import { finder } from '../src/logic/filters.ts';
@@ -175,6 +175,29 @@ test('every card is in one group, and the counts add up to the whole cube', () =
     assert.equal(total(groups), deckOf(cube).length);
     assert.equal(total(parts), deckOf(cube).length);
   }
+});
+
+test('a shared cube starts with its leaders by aspect and name, however the other cards are split', () => {
+  const cube = freshCube(
+    'All',
+    cards.map((card) => card.id),
+  );
+  const [byCost, byAspect] = (['cost', 'aspect'] as const).map((by) => pictureGroups(cube, by));
+  const [leaders] = byCost;
+  assert.equal(leaders.name, 'Leaders');
+  assert.deepEqual(leaders, byAspect[0]);
+  assert.equal(leaders.count, cards.filter((card) => card.type === 'leader').length);
+  assert.ok(leaders.parts.some((part) => part.title === 'Command'));
+  for (const { title, lines } of leaders.parts) {
+    const names = lines.map(({ card }) => card.name);
+    assert.ok(!title?.startsWith('Cost'));
+    assert.equal(new Set(lines.map(({ card }) => card.row)).size, 1);
+    assert.deepEqual(
+      names,
+      names.toSorted((a, b) => a.localeCompare(b)),
+    );
+  }
+  assert.ok(byCost.slice(1).some(({ parts }) => parts.some((part) => part.title === 'Cost 2')));
 });
 
 test('no heading names a cost that a card does not have', () => {

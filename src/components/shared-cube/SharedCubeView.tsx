@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { groupsOf, packageGroups, type SplitBy } from '../../logic/card-groups.ts';
+import { packageGroups, pictureGroups, type SplitBy } from '../../logic/card-groups.ts';
 import { deckOf } from '../../logic/cube.ts';
 import { finder } from '../../logic/filters.ts';
 import { plural } from '../../logic/text.ts';
@@ -23,7 +23,7 @@ export function SharedCubeView({ shared, onAdd }: Props) {
   const [splitBy, setSplitBy] = useState<SplitBy>('cost');
   const [text, setText] = useState('');
   const isShown = finder(text);
-  const groups = [...groupsOf(cube, splitBy, isShown), ...packageGroups(cube, isShown)];
+  const groups = pictureGroups(cube, splitBy, isShown);
   const [packaged] = packageGroups(cube);
 
   return (
