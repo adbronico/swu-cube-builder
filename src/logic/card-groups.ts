@@ -60,6 +60,29 @@ export function groupsOf(
   }).filter(({ parts }) => parts.length);
 }
 
+/**
+ * The groups on the page that shows a cube as pictures. Leaders are drafted apart from the rest and nobody pays their
+ * cost, so they are always split by aspect, and by name within one.
+ */
+export function pictureGroups(
+  cube: Cube,
+  splitBy: SplitBy,
+  isShown: (card: Card) => boolean = () => true,
+): CardGroup[] {
+  const isLeader = VIEWS.leader.test;
+  const leaders = groupsOf(cube, 'aspect', (card) => isLeader(card) && isShown(card));
+  const others = groupsOf(cube, splitBy, (card) => !isLeader(card) && isShown(card));
+  return [...leaders.map(sortedByName), ...others, ...packageGroups(cube, isShown)];
+}
+
+const sortedByName = (group: CardGroup): CardGroup => ({
+  ...group,
+  parts: group.parts.map((part) => ({
+    ...part,
+    lines: part.lines.toSorted((a, b) => a.card.name.localeCompare(b.card.name)),
+  })),
+});
+
 /** The cards that come with leaders, by leader, as a group of their own. A leader that is shown has all of them shown. */
 export function packageGroups(
   cube: Cube,

@@ -34,14 +34,14 @@ const shown = (filters: Filters, groups = [item]) =>
   idsOf(makeList(filters, { cube, removal: {}, synergyGroups: groups }).shown);
 
 test('a group shows its own cards until the filters are cleared', () => {
-  const open = togglePick({ ...NO_FILTERS, view: 'all' }, 'synergy', 'one');
+  const open = togglePick({ ...NO_FILTERS, views: new Set(['all']) }, 'synergy', 'one');
   assert.deepEqual(shown(open), item.cards.toSorted());
   assert.ok(shown(clearFilters(open)).length > 1000);
 });
 
 test('two groups show the cards of both, and a group that was deleted hides nothing', () => {
   const other = { ...item, id: 'two', cards: units.slice(3) };
-  const open = togglePick({ ...NO_FILTERS, view: 'all' }, 'synergy', 'one');
+  const open = togglePick({ ...NO_FILTERS, views: new Set(['all']) }, 'synergy', 'one');
   assert.deepEqual(shown(togglePick(open, 'synergy', 'two'), [item, other]), units.toSorted());
   assert.ok(shown(open, []).length > 1000);
 });

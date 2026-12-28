@@ -234,7 +234,6 @@ main {
   min-height: 0;
 }
 .tabs,
-#type,
 #quick,
 #quickCost {
   display: none;
@@ -470,8 +469,30 @@ main {
   padding: 0;
   list-style: none;
 }
-.package .full {
-  margin: 0;
+/* The cards that a search found, as small pictures with their names. */
+.package .found {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.found button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.found button > img {
+  width: 100%;
+  aspect-ratio: var(--upright);
+  border-radius: 5px;
+  background: var(--panel);
+}
+.found .note {
+  grid-column: 1 / -1;
 }
 .package input,
 .package select {
@@ -1358,7 +1379,6 @@ dialog .description {
     display: flex;
   }
   #preview,
-  #top #views,
   #count,
   #addAll,
   #ruleOutAll {
@@ -1386,6 +1406,46 @@ dialog .description {
     display: block;
     flex: 1 1 40%;
     min-width: 0;
+  }
+  #type {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-size: 16px;
+  }
+  #type .names {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #type :last-child {
+    margin-left: auto;
+  }
+  /* It opens at the bottom, so that the cards stay visible while types are picked. */
+  #typeMenu {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    padding: 12px 10px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: 0 -8px 30px #000a;
+  }
+  #typeMenu #views {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #typeMenu button {
+    min-height: 42px;
+  }
+  #typeMenu .outside {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    border: 0;
+    background: none;
   }
   #quick {
     display: flex;

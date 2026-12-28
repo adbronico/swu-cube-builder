@@ -8,7 +8,7 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 - **Import** reads spreadsheets (.xlsx), CSV files, card lists, pasted cells and backups. It finds cards by name and by set code, guesses the settings, and asks about whatever is unclear before it makes a cube.
 - A cube can have a description, and notes in Markdown for things like drafting instructions.
 - **Synergy groups** in the filters show cards that work well together, such as those that get better with Mandalorians, and how many of them your cube has. Editors of the site make the groups for everyone, on a page of their own.
-- **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment, packed into about 200 characters. **Preview** shows you the page that others see.
+- **Share link** gives a link to your cube. Whoever opens it can look through the cube as pictures, and add a copy if they like. If you are signed in, the link shows the version you last saved, until you stop sharing it. Without an account, the link holds the cube as it is at that moment, packed into about 200 characters. **Preview** shows you the page that others see. It starts with the leaders by aspect, then has the other cards by cost or aspect.
 - **Export** gives a card list, an Excel file (XLSX), a CSV, a CSV for importing into a cube on [KyberCube](https://kybercube.com), or a JSON backup.
 - Leaders have a target that can be switched off. They are drafted before the packs, and either come on top of the cube's total or count in it. Bases are a pool of any size for everyone to use. Rare bases can go in the draft packs instead, where they count with the main deck cards of their aspect.
 
@@ -17,6 +17,7 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 Click a card to add it to the cube, again to rule it out, and a third time to undo that. The **i** on a card, or a right click, shows its details. On the PC layout, **Add all** and **Rule out all** do that at once for every undecided card in the list.
 
 - **Search** looks for the whole phrase in names, text and traits. Capitals, accents and commas make no difference.
+- **Card types:** pick as many as you like, such as ground and space units together. **All** takes the place of the others.
 - **Aspects:** click one twice for cards that have it twice. The second click is skipped when it would not show any cards. **Multi-aspect** finds cards with two or more different aspects, not counting Heroism and Villainy.
 - **Keywords:** pick as many as you like. With **Has all** on, a card needs all of them. With it off, one is enough. **Any keyword** finds every card that has one.
 - **Bases** only show under their own card types, not under **All**.
@@ -31,7 +32,7 @@ Click a card to add it to the cube, again to rule it out, and a third time to un
 
 Extra rules for one cube, in the cube panel below the themes. They are off until you switch them on, and go along when you share the cube.
 
-**Packaged cards** come with a leader. They are not in the packs and do not count towards the total. To choose them, open the details of a leader that is in the cube, or package a card from its own details.
+**Packaged cards** come with a leader. They are not in the packs and do not count towards the total. To choose them, open the details of a leader that is in the cube, where a search shows pictures of the cards it finds, or package a card from its own details.
 
 - A card can come with several leaders.
 - In a singleton cube, a packaged card is only with its leaders, one with each. Without singleton, it can have copies, and be in the packs as well.
