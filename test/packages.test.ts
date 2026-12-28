@@ -91,8 +91,11 @@ test('switching packaged cards off keeps them for later, but frees the cards', (
 
 test('a packaged card is not among the undecided ones of a singleton cube', () => {
   const isListed = (cube: Cube, show: string) => {
-    const filters = show === 'maybe' ? NO_FILTERS : togglePick(NO_FILTERS, 'show', show);
-    const list = makeList({ ...filters, views: new Set(['all']) }, { cube, removal: {} });
+    const filters =
+      show === 'maybe'
+        ? NO_FILTERS
+        : togglePick({ ...NO_FILTERS, view: 'all' as const }, 'show', show);
+    const list = makeList({ ...filters, view: 'all' }, { cube, removal: {} });
     return list.shown.some((card) => card.id === third);
   };
   const options = { alignment: 'both' as const };

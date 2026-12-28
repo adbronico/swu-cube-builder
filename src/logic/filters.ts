@@ -14,8 +14,18 @@ export interface Source {
 }
 
 export type ViewKey =
-  'ground' | 'space' | 'upgrade' | 'event' | 'leader' | 'base' | 'rareBase' | 'all';
+  | 'unit'
+  | 'ground'
+  | 'space'
+  | 'upgrade'
+  | 'event'
+  | 'leader'
+  | 'anyBase'
+  | 'base'
+  | 'rareBase'
+  | 'all';
 export const VIEWS: Record<ViewKey, { label: string; test: (card: Card) => boolean }> = {
+  unit: { label: 'All units', test: (card) => card.type === 'unit' },
   ground: {
     label: 'Ground units',
     test: (card) => card.type === 'unit' && card.arena === 'ground',
@@ -24,6 +34,7 @@ export const VIEWS: Record<ViewKey, { label: string; test: (card: Card) => boole
   upgrade: { label: 'Upgrades', test: (card) => card.type === 'upgrade' },
   event: { label: 'Events', test: (card) => card.type === 'event' },
   leader: { label: 'Leaders', test: (card) => card.type === 'leader' },
+  anyBase: { label: 'All bases', test: (card) => card.type === 'base' },
   base: { label: 'Common bases', test: (card) => card.kind === 'base' },
   rareBase: { label: 'Rare bases', test: (card) => card.kind === 'rareBase' },
   // Bases would be in the way here: there are many, and they all count as cost 0.
@@ -48,8 +59,7 @@ type Picks = Record<PickGroup, ReadonlySet<string>>;
 const SINGLE: PickGroup[] = ['show', 'mode'];
 
 export interface Filters {
-  /** The card types that are shown. "All" is only ever in here by itself, and there is always at least one. */
-  views: ReadonlySet<ViewKey>;
+  view: ViewKey;
   sort: Order;
   picks: Picks;
   /** The picked aspects that a card must have twice. */
@@ -63,7 +73,6 @@ export interface Filters {
 }
 
 const none: ReadonlySet<string> = new Set();
-const allViews: ReadonlySet<ViewKey> = new Set(['all']);
 /** Only undecided cards are shown, and they must have every aspect and keyword picked, until the person turns that off. */
 const startPicks: Picks = {
   set: none,
@@ -78,7 +87,7 @@ const startPicks: Picks = {
   keywordMode: new Set(['all']),
 };
 export const NO_FILTERS: Filters = {
-  views: new Set(['ground']),
+  view: 'ground',
   sort: 'aspect',
   picks: startPicks,
   doubles: none,
@@ -87,8 +96,8 @@ export const NO_FILTERS: Filters = {
   text: '',
   trait: '',
 };
-/** Puts everything but the card types and the order back to how it starts. */
-export const clearFilters = ({ views, sort }: Filters): Filters => ({ ...NO_FILTERS, views, sort });
+/** Puts everything but the card type and the order back to how it starts. */
+export const clearFilters = ({ view, sort }: Filters): Filters => ({ ...NO_FILTERS, view, sort });
 
 export function togglePick(filters: Filters, group: PickGroup, value: string): Filters {
   const old = filters.picks[group];
@@ -102,7 +111,7 @@ export function togglePick(filters: Filters, group: PickGroup, value: string): F
 }
 
 /**
- * Whether asking for this aspect twice would show a card that has it twice, with the card types and the other filters
+ * Whether asking for this aspect twice would show a card that has it twice, with the card type and the other filters
  * as they are. Only the primary aspects come in doubles.
  */
 export function canDouble(filters: Filters, aspect: string, source: Source): boolean {
@@ -119,7 +128,7 @@ export function canDouble(filters: Filters, aspect: string, source: Source): boo
   return cards.some(
     (card) =>
       card.aspects.filter((own) => own === aspect).length > 1 &&
-      isInViews(card, twice.views, twice.slot) &&
+      isInView(card, twice.view, twice.slot) &&
       isWanted(choiceOf(card)) &&
       fitsCube(card, limits) &&
       matches(card),
@@ -207,47 +216,27 @@ export function toggleSlot(filters: Filters, slot: string): Filters {
   const { picks } = filters;
   const hidesCube = picks.show.has('maybe');
   const [kind] = slot.split(':');
-  const view = VIEW_KEYS.find((key) => key === kind);
+  const view = VIEW_KEYS.find((key) => key === kind) ?? 'all';
   return {
     ...filters,
     slot,
-    views: view ? new Set([view]) : allViews,
+    view,
     slotLiftedUndecided: hidesCube || filters.slotLiftedUndecided,
     picks: { ...picks, show: hidesCube ? none : picks.show },
   };
 }
 
-/** The card types after a click on one of them. "All" replaces the others, and comes back when none are left. */
-function viewsAfter(old: ReadonlySet<ViewKey>, clicked: ViewKey): ReadonlySet<ViewKey> {
-  if (clicked === 'all') {
-    return allViews;
-  }
-  const next = new Set(old);
-  next.delete('all');
-  if (!next.delete(clicked)) {
-    next.add(clicked);
-  }
-  return next.size ? next : allViews;
-}
-
-/** Shows a card type along with the others, or stops showing it. The slot stays if it has cards of every type shown. */
-export function toggleView(filters: Filters, clicked: ViewKey, source: Source): Filters {
+/** Switches to another card type. The slot stays if it has cards of that type. */
+export function withView(filters: Filters, view: ViewKey, source: Source): Filters {
   const { slot } = filters;
-  const views = viewsAfter(filters.views, clicked);
   const keepsSlot =
-    slot &&
-    [...views].every((view) =>
-      cards.some((card) => VIEWS[view].test(card) && inSlot(card, slot, source)),
-    );
-  return { ...(keepsSlot ? filters : closeSlot(filters)), views };
+    slot && cards.some((card) => VIEWS[view].test(card) && inSlot(card, slot, source));
+  return { ...(keepsSlot ? filters : closeSlot(filters)), view };
 }
 
-/**
- * Whether a card is of one of these types. A slot's cards are all under "All", even the rare bases in a count of pack
- * cards.
- */
-export const isInViews = (card: Card, views: ReadonlySet<ViewKey>, slot: string | null): boolean =>
-  [...views].some((view) => VIEWS[view].test(card)) || (views.has('all') && slot !== null);
+/** Whether a card is of this type. A slot's cards are all under "All", even the rare bases in a count of pack cards. */
+export const isInView = (card: Card, view: ViewKey, slot: string | null): boolean =>
+  VIEWS[view].test(card) || (view === 'all' && slot !== null);
 
 // ---------- the cube's own limits ----------
 export interface Limits {
@@ -370,7 +359,7 @@ export function asListed(card: Card, { picks }: Filters, cube: Cube): Card {
 }
 
 /**
- * A test for the filters a person set. The card types, the "Show" buttons and the cube's own limits are checked apart
+ * A test for the filters a person set. The card type, the "Show" buttons and the cube's own limits are checked apart
  * from this, to tell how many cards those hold back.
  */
 export function matcher(filters: Filters, source: Source): (card: Card) => boolean {

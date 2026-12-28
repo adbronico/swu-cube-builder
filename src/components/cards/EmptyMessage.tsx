@@ -5,10 +5,10 @@ import type { SetFilters } from '../filters/pick-groups.ts';
 
 /** What an empty list shows: why it is empty, and how to see the cards that were held back. */
 export function EmptyMessage({ list, setFilters }: { list: CardList; setFilters: SetFilters }) {
-  const { outside, putAway, inCube, limits, filters } = list;
+  const { outside, putAway, inCube, limits } = list;
   return (
     <div className="empty">
-      <p>No cards of {filters.views.size > 1 ? 'these types' : 'this type'} match these filters.</p>
+      <p>No cards of this type match these filters.</p>
       {outside > 0 && (
         <p>
           {outside} more {outside === 1 ? 'is' : 'are'} hidden because this cube only uses{' '}

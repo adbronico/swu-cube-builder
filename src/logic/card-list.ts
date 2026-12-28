@@ -9,7 +9,7 @@ import {
   closeSlot,
   dropOverrides,
   fitsCube,
-  isInViews,
+  isInView,
   limitsOf,
   matcher,
   type Filters,
@@ -41,8 +41,8 @@ export interface CardList {
 /** Makes the list from its start. */
 export function makeList(filters: Filters, source: Source): CardList {
   const limits = limitsOf(filters, source.cube);
-  const { views, slot } = filters;
-  const isOfType = (card: Card) => isInViews(card, views, slot);
+  const { view, slot } = filters;
+  const isOfType = (card: Card) => isInView(card, view, slot);
   const { show } = filters.picks;
   const choiceOf = choiceReader(source.cube);
   const isShown = (card: Card) =>
@@ -65,10 +65,7 @@ export function makeList(filters: Filters, source: Source): CardList {
       .map((card) => asListed(card, filters, source.cube))
       .sort(sorter(filters.sort)),
     counts: Object.fromEntries(
-      VIEW_KEYS.map((key) => [
-        key,
-        hits.filter((card) => isInViews(card, new Set([key]), slot)).length,
-      ]),
+      VIEW_KEYS.map((key) => [key, hits.filter((card) => isInView(card, key, slot)).length]),
     ) as Record<ViewKey, number>,
     outside: count(found.filter(isShown)) - count(hits),
     putAway: count(heldBack.filter((card) => choiceOf(card) === 'cut')),
