@@ -972,6 +972,26 @@ main.shared {
 .shared-jumps span {
   color: var(--dim);
 }
+/* How the cube is drafted, next to what is in it. They go below each other when there is no room. */
+.shared-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 48px;
+  margin-bottom: 16px;
+}
+.shared-overview > * {
+  flex: 0 1 440px;
+  min-width: 0;
+}
+.shared-overview p {
+  margin: 0 0 4px;
+}
+.shared-overview td {
+  font-variant-numeric: tabular-nums;
+}
+.shared-overview tbody tr:last-child > * {
+  border-top: 1px solid var(--line);
+}
 .shared-tools {
   display: flex;
   flex-wrap: wrap;
@@ -1007,11 +1027,11 @@ main.shared {
 }
 .shared-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
   gap: 10px;
 }
 .shared-grid.wide {
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
 /* The cards that come with a leader, below it and smaller. */
 .shared-package {
@@ -1551,7 +1571,7 @@ dialog .description {
     gap: 6px;
   }
   .shared-grid.wide {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   /* The official aspect icons instead of dots. */

@@ -33,6 +33,13 @@ export function withLeadersCounted(draft: Draft, leadersInTotal: boolean): Draft
 const cardsPerPlayer = ({ packs, size, leadersInTotal }: Draft) =>
   packs * size + (leadersInTotal ? LEADERS_DEALT : 0);
 
+/** How many packs these cards fill, and how many players can draft with them. */
+export function seatsFor({ packs, size }: Draft, leaders: number, packCards: number) {
+  const filledPacks = Math.floor(packCards / size);
+  const players = Math.floor(Math.min(leaders / LEADERS_DEALT, filledPacks / packs));
+  return { filledPacks, players };
+}
+
 /** The targets for exactly one draft. Leaders that come on top of the total have some to spare. */
 export const goalsFor = (players: number, draft: Draft): Goals => ({
   leader: players * (draft.leadersInTotal ? LEADERS_DEALT : LEADERS_PER_PLAYER),

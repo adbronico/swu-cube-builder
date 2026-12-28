@@ -1,5 +1,5 @@
 import { deckGoals } from '../../logic/cube.ts';
-import { LEADERS_DEALT } from '../../logic/targets.ts';
+import { LEADERS_DEALT, seatsFor } from '../../logic/targets.ts';
 import { plural } from '../../logic/text.ts';
 import type { Cube } from '../../types.ts';
 
@@ -13,8 +13,7 @@ interface Props {
 export function Seats({ cube, leaders, packCards }: Props) {
   const { packs, size } = cube.draft;
   const allPacks = Math.floor(deckGoals(cube).main / size);
-  const filledPacks = Math.floor(packCards / size);
-  const players = Math.floor(Math.min(leaders / LEADERS_DEALT, filledPacks / packs));
+  const { filledPacks, players } = seatsFor(cube.draft, leaders, packCards);
 
   return (
     <p className="dim">

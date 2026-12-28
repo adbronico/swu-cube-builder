@@ -11,6 +11,7 @@ import { Toggle } from '../shared/Toggle.tsx';
 import { SharedCardGroup } from './SharedCardGroup.tsx';
 import { SharedCubeBar } from './SharedCubeBar.tsx';
 import { SharedNotes } from './SharedNotes.tsx';
+import { SharedOverview } from './SharedOverview.tsx';
 
 interface Props {
   shared: SharedCube;
@@ -40,6 +41,7 @@ export function SharedCubeView({ shared, onAdd }: Props) {
         {packaged && `, and ${packaged.count} that come with leaders`}
         {missed > 0 && `. ${missed} more ${missed === 1 ? 'is' : 'are'} not in this card list`}
       </p>
+      {cube.cards.length > 0 && <SharedOverview cube={cube} />}
       {cube.notes && <SharedNotes notes={cube.notes} />}
       <div className="shared-tools">
         <SearchBox text={text} onSearch={setText} />
