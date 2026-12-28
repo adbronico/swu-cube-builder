@@ -67,7 +67,8 @@ export function groupsOf(
 /**
  * The groups on the page that shows a cube as pictures. Leaders are drafted apart from the rest and nobody pays their
  * cost, so they are always split by aspect, and by name within one. Each has the cards that come with it below it. A
- * search that finds only such a card shows it with its leader.
+ * search that finds only such a card shows it with its leader. Other cards that cost the same are in order of aspect, so
+ * that each color is together.
  */
 export function pictureGroups(
   cube: Cube,
@@ -96,7 +97,14 @@ export function pictureGroups(
         .sort((a, b) => a.card.name.localeCompare(b.card.name)),
     })),
   });
-  return [...leaders.map(withPackages), ...others];
+  const inAspectOrder = (group: CardGroup): CardGroup => ({
+    ...group,
+    parts: group.parts.map((part) => ({
+      ...part,
+      lines: part.lines.toSorted((a, b) => sorter('aspect')(a.card, b.card)),
+    })),
+  });
+  return [...leaders.map(withPackages), ...others.map(inAspectOrder)];
 }
 
 /** The cards that come with leaders, by leader, as a group of their own, for the list in the cube panel. */

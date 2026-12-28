@@ -200,6 +200,22 @@ test('a shared cube starts with its leaders by aspect and name, however the othe
   assert.ok(byCost.slice(1).some(({ parts }) => parts.some((part) => part.title === 'Cost 2')));
 });
 
+test('cards of the same cost in a shared cube are together by aspect, in the usual order', () => {
+  const cube = freshCube(
+    'All',
+    cards.map((card) => card.id),
+  );
+  const order = ['vigilance', 'command', 'aggression', 'cunning', 'multi', 'none'];
+  const units = pictureGroups(cube, 'cost').find(({ name }) => name === 'Ground units')!;
+  const costTwo = units.parts.find(({ title }) => title === 'Cost 2')!;
+  const rows = costTwo.lines.map(({ card }) => order.indexOf(card.row));
+  assert.ok(new Set(rows).size > 3);
+  assert.deepEqual(
+    rows,
+    rows.toSorted((a, b) => a - b),
+  );
+});
+
 test('no heading names a cost that a card does not have', () => {
   const everything = freshCube(
     'All',

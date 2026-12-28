@@ -1007,11 +1007,11 @@ main.shared {
 }
 .shared-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 10px;
 }
 .shared-grid.wide {
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
 }
 /* The cards that come with a leader, below it and smaller. */
 .shared-package {
@@ -1547,11 +1547,11 @@ dialog .description {
     scroll-margin-top: 100px;
   }
   .shared-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
   .shared-grid.wide {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   /* The official aspect icons instead of dots. */
