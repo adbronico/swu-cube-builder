@@ -17,7 +17,7 @@ Design a cube for Star Wars: Unlimited in your browser. Filter the full card lis
 Click a card to add it to the cube, again to rule it out, and a third time to undo that. The **i** on a card, or a right click, shows its details. On the PC layout, **Add all** and **Rule out all** do that at once for every undecided card in the list.
 
 - **Search** looks for the whole phrase in names, text and traits. Capitals, accents and commas make no difference.
-- **Show:** **In cube** shows the cards in the packs, the leaders and the bases. **With leader** shows the cards that are packaged with a leader.
+- **Show:** **In cube** shows the cards in the packs, the leaders and the bases. **With leader** shows the cards that are packaged with a leader. **Ruled out** shows the cards you ruled out, in full color so that you can look through them again.
 - **Card types:** **All units** shows ground and space units together, and **All bases** common and rare ones.
 - **Aspects:** click one twice for cards that have it twice. The second click is skipped when it would not show any cards. **Multi-aspect** finds cards with two or more different aspects, not counting Heroism and Villainy.
 - **Keywords:** pick as many as you like. With **Has all** on, a card needs all of them. With it off, one is enough. **Any keyword** finds every card that has one.

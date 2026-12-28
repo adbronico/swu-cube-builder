@@ -2,6 +2,7 @@ import { AccountButton } from './AccountButton.tsx';
 import { AspectChoice } from './AspectChoice.tsx';
 import { Bases } from './Bases.tsx';
 import { CardMix } from './CardMix.tsx';
+import { CardTypes } from './CardTypes.tsx';
 import { CostCurve } from './CostCurve.tsx';
 import { CubeActions } from './CubeActions.tsx';
 import { CubeCards } from './CubeCards.tsx';
@@ -23,6 +24,7 @@ export function CubePanel() {
       <Leaders />
       <Bases />
       <CardMix />
+      <CardTypes />
       <Themes />
       <CubeModifications />
       <CostCurve />

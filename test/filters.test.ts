@@ -117,6 +117,17 @@ test('rare bases are in the base pool, or in the packs under their own aspect', 
   assert.ok(!cards.some((card) => card.kind === 'base' && isPackCard(drafted, card)));
 });
 
+test('a count of one card type in one aspect opens exactly those cards', () => {
+  for (const type of ['ground', 'space', 'event', 'upgrade'] as const) {
+    const open = toggleSlot(ALL, `${type}:command`);
+    const { shown } = listOf(heroic, open);
+    const ofType = listOf(heroic, { ...open, slot: null }).shown;
+    assert.equal(open.view, type);
+    assert.ok(shown.length > 0 && shown.every((card) => card.row === 'command'));
+    assert.ok(ofType.some((card) => card.row !== 'command'));
+  }
+});
+
 test('bases are only listed under their own types, or in a count of the cube panel that has them', () => {
   const isBase = (card: (typeof cards)[number]) => card.type === 'base';
   for (const filters of [ALL, togglePick(ALL, 'cost', '0')]) {

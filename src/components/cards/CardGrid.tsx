@@ -16,10 +16,12 @@ interface Props {
 export function CardGrid({ ref, controls }: Props) {
   const { list, pageCards, setFilters } = controls;
   const { cube } = list.source;
+  const isReviewing = list.filters.picks.show.has('cut');
+  const gridClass = [layoutOf(list.shown), isReviewing && 'reviewing'].filter(Boolean).join(' ');
   const packaged = packagedIds(cube);
 
   return (
-    <div id="grid" ref={ref} className={layoutOf(list.shown)}>
+    <div id="grid" ref={ref} className={gridClass}>
       {pageCards.map((card) => (
         <Tile
           key={card.id}

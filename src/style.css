@@ -434,7 +434,8 @@ main {
 .tile.in .land > :first-child {
   box-shadow: 0 0 0 3px var(--on);
 }
-.tile.cut .pick > * {
+/* Not while only ruled-out cards are shown: someone looking through those wants to see them well. */
+#grid:not(.reviewing) .tile.cut .pick > * {
   opacity: 0.3;
   filter: grayscale(1);
 }

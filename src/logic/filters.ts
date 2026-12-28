@@ -186,8 +186,12 @@ export function inSlot(card: Card, slot: string, { cube, removal }: Source): boo
       return card.kind === kind && card.row === first;
     case 'unit':
       return card.type === 'unit';
+    case 'ground':
     case 'space':
-      return VIEWS.space.test(card);
+    case 'event':
+    case 'upgrade':
+      // Without an aspect, it counts every card of the type.
+      return VIEWS[kind].test(card) && (!first || card.row === first);
     case 'removal':
       return isRemoval(removal, card);
     case 'theme':
