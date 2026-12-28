@@ -132,17 +132,23 @@ function cleanPackage(value: unknown): Record<string, number> {
   );
 }
 
-/** The packaged cards, for leaders that are in the cube. A leader that is not known stays, as with printings. */
+/**
+ * The packaged cards, also of leaders that were taken out of the cube. A leader that is not known stays if it is in the
+ * cube: this card list may be an old one.
+ */
 function cleanModifications(value: unknown, cards: string[]): Modifications {
   const listed = isObject(value) ? value : {};
   const packages = isObject(listed.packages) ? listed.packages : {};
   const inCube = new Set(cards);
-  const isLeader = (id: string) => (byId.get(id)?.type ?? 'leader') === 'leader';
+  const isLeader = (id: string) => {
+    const card = byId.get(id);
+    return card ? card.type === 'leader' : inCube.has(id);
+  };
   return {
     packagedCards: listed.packagedCards === true,
     packages: Object.fromEntries(
       Object.entries(packages)
-        .filter(([id]) => inCube.has(id) && isLeader(id))
+        .filter(([id]) => isLeader(id))
         .map(([id, own]) => [id, cleanPackage(own)] as const)
         .filter(([, own]) => Object.keys(own).length),
     ),

@@ -38,6 +38,11 @@ export const PICK_GROUPS: Group[] = [
     rows: [
       [
         { value: 'in', label: 'In cube' },
+        {
+          value: 'packaged',
+          label: 'With leader',
+          tip: 'Packaged cards, which come with a leader',
+        },
         { value: 'maybe', label: 'Undecided' },
         { value: 'cut', label: 'Ruled out' },
       ],

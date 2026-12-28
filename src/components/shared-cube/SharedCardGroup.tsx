@@ -7,7 +7,7 @@ export const groupId = (name: string) => `group-${name.toLowerCase().replaceAll(
 /** Leaders and bases, whose pictures are landscape. */
 const WIDE = ['Leaders', 'Common bases', 'Rare bases'];
 
-/** All cards of one type, split by cost or aspect, or the packaged ones, split by leader. */
+/** All cards of one type, split by cost or aspect. The cards that come with a leader are right below it. */
 export function SharedCardGroup({ group: { name, count, parts } }: { group: CardGroup }) {
   return (
     <section id={groupId(name)} className="shared-group">
@@ -24,8 +24,17 @@ export function SharedCardGroup({ group: { name, count, parts } }: { group: Card
             </h3>
           )}
           <div className={WIDE.includes(name) ? 'shared-grid wide' : 'shared-grid'}>
-            {part.lines.map(({ card, count: copies }) => (
-              <SharedTile key={card.id} card={card} count={copies} />
+            {part.lines.map(({ card, count: copies, packaged = [] }) => (
+              <div key={card.id}>
+                <SharedTile card={card} count={copies} />
+                {packaged.length > 0 && (
+                  <div className="shared-package" role="group" aria-label={`With ${card.name}`}>
+                    {packaged.map((own) => (
+                      <SharedTile key={own.card.id} card={own.card} count={own.count} />
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </div>

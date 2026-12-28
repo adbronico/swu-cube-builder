@@ -1,7 +1,8 @@
 // Which cards the list shows.
 import type { Card, Cube, MainAspect, Side } from '../types.ts';
 import { MAIN, SIDE, cards, withPrinting, type Order } from './cards.ts';
-import { asInCube, isOut, isPackCard, isRemoval, sidesOf, takenIds } from './cube.ts';
+import { asInCube, isOut, isPackCard, isRemoval, sidesOf } from './cube.ts';
+import { onlyPackagedIds, packagedIds } from './packages.ts';
 import { synergyMatcher, type SynergyGroup } from './synergy.ts';
 import { cap, mentions, phraseOf } from './text.ts';
 
@@ -118,18 +119,16 @@ export function canDouble(filters: Filters, aspect: string, source: Source): boo
   const { cube } = source;
   const once = filters.picks.aspect.has(aspect) ? filters : togglePick(filters, 'aspect', aspect);
   const twice = { ...once, doubles: new Set([...once.doubles, aspect]) };
-  const { show } = twice.picks;
   const limits = limitsOf(twice, cube);
   const matches = matcher(twice, source);
-  const choiceOf = choiceReader(cube);
   // Without a "Show" button on, a card that was just ruled out is still in the list, but no longer worth asking for.
-  const isWanted = (choice: Choice) => (show.size ? show.has(choice) : choice !== 'cut');
+  const isWanted = showTest(twice, cube) ?? ((card: Card) => !isOut(cube, card.id));
 
   return cards.some(
     (card) =>
       card.aspects.filter((own) => own === aspect).length > 1 &&
       isInView(card, twice.view, twice.slot) &&
-      isWanted(choiceOf(card)) &&
+      isWanted(card) &&
       fitsCube(card, limits) &&
       matches(card),
   );
@@ -248,8 +247,7 @@ export interface Limits {
 
 /** What the list is limited to by the cube's alignment and aspects. Asking for something outside them lifts that limit. */
 export function limitsOf({ picks, slot }: Filters, cube: Cube): Limits {
-  const showsAll = picks.outside.size > 0 || picks.show.has('in') || picks.show.has('cut');
-  if (showsAll) {
+  if (picks.outside.size > 0 || showsDecided(picks)) {
     return { side: null, mains: MAIN };
   }
 
@@ -325,19 +323,39 @@ function keywordsMatch(card: Card, { picks }: Filters): boolean {
   return picks.keywordMode.has('all') ? picked.every(has) : !picked.length || picked.some(has);
 }
 
-/** What was decided about a card: it is in the cube, ruled out ("cut"), or neither. */
-export type Choice = 'in' | 'cut' | 'maybe';
+/** What was decided about a card: it is in the packs, only with a leader, ruled out ("cut"), or none of these. */
+export type Choice = 'in' | 'packaged' | 'cut' | 'maybe';
 
 /** Gives what was decided about each card. */
 export function choiceReader(cube: Cube): (card: Card) => Choice {
-  const chosen = takenIds(cube);
+  const inPacks = new Set(cube.cards);
+  const packaged = onlyPackagedIds(cube);
   return ({ id }) => {
-    if (chosen.has(id)) {
+    if (inPacks.has(id)) {
       return 'in';
+    }
+    if (packaged.has(id)) {
+      return 'packaged';
     }
     return isOut(cube, id) ? 'cut' : 'maybe';
   };
 }
+
+/**
+ * A test for the "Show" button that is on, or null if none is. Without singleton, a card that comes with a leader can be
+ * in the packs or undecided as well, so "With leader" looks at the packages themselves.
+ */
+export function showTest({ picks }: Filters, cube: Cube): ((card: Card) => boolean) | null {
+  const { show } = picks;
+  if (!show.size) {
+    return null;
+  }
+  const choiceOf = choiceReader(cube);
+  const packaged = packagedIds(cube);
+  return (card) => show.has(choiceOf(card)) || (show.has('packaged') && packaged.has(card.id));
+}
+/** Whether the "Show" button that is on asks for cards that something was decided about. */
+export const showsDecided = ({ show }: Filters['picks']) => show.size > 0 && !show.has('maybe');
 
 /** A test for cards that have this text, as one phrase, in their name, text or traits. */
 export function finder(text: string): (card: Card) => boolean {

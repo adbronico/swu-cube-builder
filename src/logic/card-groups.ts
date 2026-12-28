@@ -15,7 +15,11 @@ export interface CardPart {
   title: string | null;
   /** How many cards there are, counting every copy. */
   count: number;
-  lines: CountedCard[];
+  lines: CardLine[];
+}
+/** A card, and the ones that come with it if they are shown right below it. */
+export interface CardLine extends CountedCard {
+  packaged?: CountedCard[];
 }
 export interface CardGroup {
   name: string;
@@ -62,7 +66,8 @@ export function groupsOf(
 
 /**
  * The groups on the page that shows a cube as pictures. Leaders are drafted apart from the rest and nobody pays their
- * cost, so they are always split by aspect, and by name within one.
+ * cost, so they are always split by aspect, and by name within one. Each has the cards that come with it below it. A
+ * search that finds only such a card shows it with its leader.
  */
 export function pictureGroups(
   cube: Cube,
@@ -70,31 +75,37 @@ export function pictureGroups(
   isShown: (card: Card) => boolean = () => true,
 ): CardGroup[] {
   const isLeader = VIEWS.leader.test;
-  const leaders = groupsOf(cube, 'aspect', (card) => isLeader(card) && isShown(card));
+  const packages = new Map(
+    packagesIn(cube).map(({ leader, lines }) => [
+      leader.id,
+      isShown(leader) ? lines : lines.filter(({ card }) => isShown(card)),
+    ]),
+  );
+  const leaders = groupsOf(
+    cube,
+    'aspect',
+    (card) => isLeader(card) && (isShown(card) || !!packages.get(card.id)?.length),
+  );
   const others = groupsOf(cube, splitBy, (card) => !isLeader(card) && isShown(card));
-  return [...leaders.map(sortedByName), ...others, ...packageGroups(cube, isShown)];
+  const withPackages = (group: CardGroup): CardGroup => ({
+    ...group,
+    parts: group.parts.map((part) => ({
+      ...part,
+      lines: part.lines
+        .map((line) => ({ ...line, packaged: packages.get(line.card.id) ?? [] }))
+        .sort((a, b) => a.card.name.localeCompare(b.card.name)),
+    })),
+  });
+  return [...leaders.map(withPackages), ...others];
 }
 
-const sortedByName = (group: CardGroup): CardGroup => ({
-  ...group,
-  parts: group.parts.map((part) => ({
-    ...part,
-    lines: part.lines.toSorted((a, b) => a.card.name.localeCompare(b.card.name)),
-  })),
-});
-
-/** The cards that come with leaders, by leader, as a group of their own. A leader that is shown has all of them shown. */
-export function packageGroups(
-  cube: Cube,
-  isShown: (card: Card) => boolean = () => true,
-): CardGroup[] {
-  const parts = packagesIn(cube)
-    .map(({ leader, lines }) => ({
-      title: `With ${leader.name}`,
-      lines: isShown(leader) ? lines : lines.filter(({ card }) => isShown(card)),
-    }))
-    .filter(({ lines }) => lines.length)
-    .map((part) => ({ ...part, count: totalOf(part.lines) }));
+/** The cards that come with leaders, by leader, as a group of their own, for the list in the cube panel. */
+export function packageGroups(cube: Cube): CardGroup[] {
+  const parts = packagesIn(cube).map(({ leader, lines }) => ({
+    title: `With ${leader.name}`,
+    count: totalOf(lines),
+    lines,
+  }));
   const count = parts.reduce((sum, part) => sum + part.count, 0);
   return parts.length ? [{ name: 'Packaged cards', count, parts }] : [];
 }

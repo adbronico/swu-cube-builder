@@ -4,6 +4,7 @@ import type { Cube } from '../types.ts';
 import { byId } from './cards.ts';
 import type { CloudPoint } from './cloud.ts';
 import { NO_MODIFICATIONS, clean, newId, same } from './merge.ts';
+import { packagesInUse } from './packages.ts';
 import { parseJson } from './text.ts';
 
 const PREFIX = '#shared=';
@@ -71,12 +72,17 @@ export function fromLiveHash(hash: string): LiveTarget | null {
   }
 }
 
-/** Leaves out what is the author's own business: what is ruled out or switched off, and the notes unless shared too. */
+/**
+ * Leaves out what is the author's own business: what is ruled out or switched off, the packages of leaders that are not
+ * in the cube, and the notes unless shared too.
+ */
 function forOthers({ id: _id, out: _out, notes, ...cube }: Cube, withNotes: boolean) {
   const { modifications } = cube;
   return {
     ...cube,
-    modifications: modifications.packagedCards ? modifications : NO_MODIFICATIONS,
+    modifications: modifications.packagedCards
+      ? { ...modifications, packages: packagesInUse(cube) }
+      : NO_MODIFICATIONS,
     notes: withNotes ? notes : '',
   };
 }

@@ -1012,8 +1012,24 @@ main.shared {
 .shared-grid.wide {
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
 }
+/* The cards that come with a leader, below it and smaller. */
+.shared-package {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.shared-package .shared-tile {
+  width: calc(50% - 3px);
+}
+.shared-package .shared-tile:only-child {
+  width: 66%;
+}
 .shared-tile {
   position: relative;
+  display: block;
+  width: 100%;
   padding: 0;
   border: 0;
   border-radius: 9px;
@@ -1032,6 +1048,9 @@ main.shared {
 }
 .wide .text-card {
   aspect-ratio: var(--landscape);
+}
+.shared-package .text-card {
+  aspect-ratio: var(--upright);
 }
 .shared-count {
   position: absolute;

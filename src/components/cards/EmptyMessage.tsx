@@ -5,7 +5,7 @@ import type { SetFilters } from '../filters/pick-groups.ts';
 
 /** What an empty list shows: why it is empty, and how to see the cards that were held back. */
 export function EmptyMessage({ list, setFilters }: { list: CardList; setFilters: SetFilters }) {
-  const { outside, putAway, inCube, limits } = list;
+  const { outside, putAway, inCube, withLeaders, limits } = list;
   return (
     <div className="empty">
       <p>No cards of this type match these filters.</p>
@@ -24,6 +24,15 @@ export function EmptyMessage({ list, setFilters }: { list: CardList; setFilters:
           <br />
           <button onClick={() => setFilters((old) => togglePick(old, 'show', 'in'))}>
             Show cards in the cube
+          </button>
+        </p>
+      )}
+      {withLeaders > 0 && (
+        <p>
+          {withLeaders} {withLeaders === 1 ? 'comes' : 'come'} with a leader.
+          <br />
+          <button onClick={() => setFilters((old) => togglePick(old, 'show', 'packaged'))}>
+            Show cards with leaders
           </button>
         </p>
       )}

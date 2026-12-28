@@ -2,7 +2,13 @@
 import type { Card, Cube, Draft, Goals, MainAspect, Side } from '../types.ts';
 import { MAIN, SIDE, cardsOf, code, withPrinting } from './cards.ts';
 import { MAX_COPIES, MAX_PACKAGED } from './merge.ts';
-import { keepApart, onlyPackagedIds, packagedIds, storedPackageIds } from './packages.ts';
+import {
+  keepApart,
+  onlyPackagedIds,
+  packagesInUse,
+  storedPackageIds,
+  withPackagesBack,
+} from './packages.ts';
 import { goalsFor, isLarge, standardPlayers, withLeadersCounted } from './targets.ts';
 import { without } from './text.ts';
 
@@ -73,32 +79,36 @@ export const printingsOf = (cards: Card[]): Record<string, string> =>
 
 /**
  * Adds one of each. Cards that were ruled out no longer are, and cards that were in the cube keep their printing. In a
- * singleton cube, a card that comes with a leader stays there instead.
+ * singleton cube, a card that comes with a leader stays there instead. A leader that was in the cube before has its
+ * packaged cards again.
  */
 export function addCards(cube: Cube, ids: string[], printings: Record<string, string> = {}): Cube {
   const had = new Set(cube.cards);
   const packaged = onlyPackagedIds(cube);
   const wanted = ids.filter((id) => !packaged.has(id));
-  const added = wanted.filter((id) => !had.has(id) && Object.hasOwn(printings, id));
-  return {
+  const added = wanted.filter((id) => !had.has(id));
+  const known = added.filter((id) => Object.hasOwn(printings, id));
+  const next: Cube = {
     ...cube,
     cards: [...new Set([...cube.cards, ...wanted])],
     printings: {
       ...cube.printings,
-      ...Object.fromEntries(added.map((id) => [id, printings[id]])),
+      ...Object.fromEntries(known.map((id) => [id, printings[id]])),
     },
     out: without(cube.out, wanted),
   };
+  return withPackagesBack(next, added);
 }
-/** Takes cards out of the packs. A leader takes the cards that come with it along. */
+/**
+ * Takes cards out of the packs. A leader takes the cards that come with it along, but the cube remembers them for when
+ * it comes back.
+ */
 export function removeCards(cube: Cube, ids: string[]): Cube {
   const drop = new Set(ids);
-  const { modifications } = cube;
   const next: Cube = {
     ...cube,
     cards: cube.cards.filter((id) => !drop.has(id)),
     copies: without(cube.copies, ids),
-    modifications: { ...modifications, packages: without(modifications.packages, ids) },
   };
   return withoutStrayPrintings(next, cube);
 }
@@ -140,12 +150,13 @@ function addMainDeck(cube: Cube, from: Cube): Cube {
 }
 /** What this cube has already goes first: its packages keep their counts, and its packs keep their cards. */
 function addPackages(cube: Cube, from: Cube): Cube {
-  if (!packagedIds(from).size) {
+  const added = Object.entries(packagesInUse(from));
+  if (!added.length) {
     return cube;
   }
   const inPacks = cube.singleton ? cube.cards : [];
   const packages = { ...cube.modifications.packages };
-  for (const [leader, cards] of Object.entries(from.modifications.packages)) {
+  for (const [leader, cards] of added) {
     const all = { ...without(cards, inPacks), ...packages[leader] };
     packages[leader] = Object.fromEntries(Object.entries(all).slice(0, MAX_PACKAGED));
   }

@@ -93,7 +93,7 @@ export interface CountedCard {
 export interface Modifications {
   /** Whether leaders come with cards of their own. */
   packagedCards: boolean;
-  /** How many of which cards come with each leader, by their ids. Kept, but not used, while that is off. */
+  /** How many of which cards come with each leader, by their ids. Kept, but not used, while that is off or the leader is out. */
   packages: Record<string, Record<string, number>>;
 }
 

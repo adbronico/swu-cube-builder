@@ -12,6 +12,8 @@ import {
   isInView,
   limitsOf,
   matcher,
+  showTest,
+  showsDecided,
   type Filters,
   type Limits,
   type Source,
@@ -34,6 +36,8 @@ export interface CardList {
   putAway: number;
   /** How many cards match, but are not shown because they are in the cube already. */
   inCube: number;
+  /** How many cards match, but are not shown because they come with a leader. */
+  withLeaders: number;
   /** The position of a card on the current page. Unlike a page number, it stays right when the page size changes. */
   at: number;
 }
@@ -43,18 +47,16 @@ export function makeList(filters: Filters, source: Source): CardList {
   const limits = limitsOf(filters, source.cube);
   const { view, slot } = filters;
   const isOfType = (card: Card) => isInView(card, view, slot);
-  const { show } = filters.picks;
   const choiceOf = choiceReader(source.cube);
-  const isShown = (card: Card) =>
-    show.size ? show.has(choiceOf(card)) : !isHidden(source.cube, card.id);
+  const isShown =
+    showTest(filters, source.cube) ?? ((card: Card) => !isHidden(source.cube, card.id));
 
   // What the "Show" buttons and the cube's limits hold back is counted, to tell the person when the list is empty.
   const found = cards.filter(matcher(filters, source));
   const allowed = found.filter((card) => fitsCube(card, limits));
   const hits = allowed.filter(isShown);
   const count = (list: Card[]) => list.filter(isOfType).length;
-  const asksForDecided = show.has('in') || show.has('cut');
-  const heldBack = asksForDecided ? [] : allowed.filter((card) => !isShown(card));
+  const heldBack = showsDecided(filters.picks) ? [] : allowed.filter((card) => !isShown(card));
 
   return {
     filters,
@@ -70,6 +72,7 @@ export function makeList(filters: Filters, source: Source): CardList {
     outside: count(found.filter(isShown)) - count(hits),
     putAway: count(heldBack.filter((card) => choiceOf(card) === 'cut')),
     inCube: count(heldBack.filter((card) => choiceOf(card) === 'in')),
+    withLeaders: count(heldBack.filter((card) => choiceOf(card) === 'packaged')),
     at: 0,
   };
 }

@@ -1,7 +1,7 @@
 // Packaged cards: the ones that come with a leader, instead of being in the packs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupsOf, packageGroups } from '../src/logic/card-groups.ts';
+import { groupsOf, packageGroups, pictureGroups } from '../src/logic/card-groups.ts';
 import { makeList } from '../src/logic/card-list.ts';
 import { byId, code } from '../src/logic/cards.ts';
 import {
@@ -23,7 +23,7 @@ import { cardsToPackage, packageOf, packagesIn } from '../src/logic/packages.ts'
 import { readList, readWorkbook } from '../src/logic/read-list.ts';
 import { readXlsx } from '../src/logic/read-xlsx.ts';
 import { cubeFromHash, cubeToHash } from '../src/logic/share.ts';
-import type { Cube } from '../src/types.ts';
+import type { Card, Cube } from '../src/types.ts';
 import { idsWhere } from './helpers.ts';
 
 const [leader, otherLeader] = idsWhere((card) => card.type === 'leader', 2);
@@ -75,7 +75,35 @@ test('a card can come with several leaders, and leaves the cube with the last of
     packagesIn(without).map((item) => item.leader.id),
     [otherLeader],
   );
-  assert.deepEqual(comesWith(addCards(without, [leader])), {});
+  assert.equal(packagesIn(addCards(without, [leader])).length, 2);
+});
+
+test('clicking a leader out of the cube and back in keeps its packaged cards', () => {
+  const cube = withPackaged(start, leader, cardOf(third), 1);
+  const click = (current: Cube) => clean({ cubes: [cycleCard(current, cardOf(leader))] }).cubes[0];
+  const out = click(cube);
+  assert.deepEqual(packagesIn(out), []);
+  assert.ok(addCards(out, [third]).cards.includes(third)); // it is free meanwhile
+  const back = click(click(out));
+  assert.deepEqual(comesWith(back), { [third]: 1 });
+  assert.equal(packagesIn(back).length, 1);
+
+  // Others do not get to see what a leader outside the cube had.
+  assert.ok(!toSharedDoc(out, 1, false).data.includes(`"${third}":1`));
+  assert.deepEqual(cubeFromHash(cubeToHash(out))!.cube.modifications.packages, {});
+});
+
+test('a leader that comes back takes nothing out of the packs', () => {
+  const cube = withPackaged(
+    withPackaged(start, leader, cardOf(first), 1),
+    leader,
+    cardOf(third),
+    1,
+  );
+  const meanwhile = addCards(removeCards(cube, [leader]), [first]);
+  const back = addCards(meanwhile, [leader]);
+  assert.ok(back.cards.includes(first));
+  assert.deepEqual(comesWith(back), { [third]: 1 });
 });
 
 test('switching packaged cards off keeps them for later, but frees the cards', () => {
@@ -89,7 +117,7 @@ test('switching packaged cards off keeps them for later, but frees the cards', (
   assert.ok(!on.cards.includes(first));
 });
 
-test('a packaged card is not among the undecided ones of a singleton cube', () => {
+test('a packaged card is apart from the undecided cards and the ones in the packs', () => {
   const isListed = (cube: Cube, show: string) => {
     const filters =
       show === 'maybe'
@@ -102,8 +130,17 @@ test('a packaged card is not among the undecided ones of a singleton cube', () =
   const cube = { ...withPackaged(start, leader, cardOf(third), 1), ...options };
   assert.equal(isListed({ ...start, ...options }, 'maybe'), true);
   assert.equal(isListed(cube, 'maybe'), false);
-  assert.equal(isListed(cube, 'in'), true);
   assert.equal(isListed({ ...cube, singleton: false }, 'maybe'), true);
+
+  // It is not under "In cube", but under a button of its own.
+  assert.equal(isListed(cube, 'in'), false);
+  assert.equal(isListed(cube, 'packaged'), true);
+  assert.equal(isListed(withPackagedCards(cube, false), 'packaged'), false);
+
+  // Without singleton it can be in the packs too, and is then under both.
+  const both = addCards({ ...cube, singleton: false }, [third]);
+  assert.equal(isListed(both, 'in'), true);
+  assert.equal(isListed(both, 'packaged'), true);
 });
 
 test('packaged cards survive share links, live links and backups, with their printing', () => {
@@ -139,6 +176,39 @@ test('an Excel file names the packaged cards, and importing it does not put them
   const { cube: read, unclear } = readWorkbook(sheets);
   assert.deepEqual(read.cards.toSorted(), cube.cards.toSorted());
   assert.deepEqual(unclear, []);
+});
+
+test('a preview shows packaged cards right under their leader, and finds them by name', () => {
+  let cube = withPackaged(start, leader, cardOf(third), 1);
+  cube = withPackaged(cube, otherLeader, cardOf(third), 1);
+  cube = withPackaged(cube, otherLeader, cardOf(first), 1);
+  const shown = (isShown?: (card: Card) => boolean) =>
+    Object.fromEntries(
+      pictureGroups(cube, 'cost', isShown)
+        .flatMap(({ parts }) => parts.flatMap(({ lines }) => lines))
+        .map(({ card, packaged = [] }) => [card.id, packaged.map((own) => own.card.id)]),
+    );
+  assert.deepEqual(shown(), { [leader]: [third], [otherLeader]: [third, first], [second]: [] });
+  assert.deepEqual(
+    shown((card) => card.id === first),
+    { [otherLeader]: [first] },
+  );
+  assert.deepEqual(
+    shown((card) => card.id === otherLeader),
+    { [otherLeader]: [third, first] },
+  );
+});
+
+test('every leader with a card of its own is counted', () => {
+  const leaders = idsWhere((card) => card.type === 'leader', 16);
+  const own = idsWhere((card) => card.kind === 'main', 16);
+  const empty = withPackagedCards(freshCube('Test', leaders), true);
+  const cube = leaders.reduce(
+    (current, id, index) => withPackaged(current, id, cardOf(own[index]), 1),
+    empty,
+  );
+  assert.equal(packagesIn(cube).length, 16);
+  assert.equal(packagesIn(clean({ cubes: [cube] }).cubes[0]).length, 16);
 });
 
 test('packages changed on two devices are both kept, and undo takes back only its own', () => {
@@ -185,7 +255,7 @@ test('an old cube has no modifications, and damaged ones are cleaned', () => {
   const packages = {
     [leader]: { [second]: -1, [third]: 1e9, [otherLeader]: 1, x: 'many', y: 1.5 },
     [first]: { [second]: 1 }, // not a leader
-    [otherLeader]: { [second]: 1 }, // not in the cube
+    'no-such-leader': { [second]: 1 }, // neither known nor in the cube
     ['__proto__']: { [second]: 1 },
   };
   assert.deepEqual(read({ packagedCards: 'yes', packages }).modifications, {
@@ -206,10 +276,6 @@ test('packaged cards are listed by leader, apart from the rest, and are found by
   );
   const total = groupsOf(cube).reduce((sum, item) => sum + item.count, 0);
   assert.equal(total, deckOf(cube).length);
-  assert.deepEqual(
-    packageGroups(cube, () => false),
-    [],
-  );
 
   const { title } = cardOf(first);
   const found = cardsToPackage(cube, leader, title);
