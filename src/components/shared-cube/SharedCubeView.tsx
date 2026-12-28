@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { packageGroups, pictureGroups, type SplitBy } from '../../logic/card-groups.ts';
 import { deckOf } from '../../logic/cube.ts';
-import { finder } from '../../logic/filters.ts';
+import { NO_SHARED_FILTERS, isFiltered, sharedMatcher } from '../../logic/shared-filters.ts';
 import { plural } from '../../logic/text.ts';
 import type { SharedCube } from '../../state/view.ts';
 import { REPOSITORY } from '../shared/repository.ts';
-import { ButtonGroup } from '../shared/ButtonGroup.tsx';
-import { SearchBox } from '../shared/SearchBox.tsx';
-import { Toggle } from '../shared/Toggle.tsx';
 import { SharedCardGroup } from './SharedCardGroup.tsx';
 import { SharedCubeBar } from './SharedCubeBar.tsx';
+import { SharedFilterBar } from './SharedFilterBar.tsx';
 import { SharedNotes } from './SharedNotes.tsx';
 import { SharedOverview } from './SharedOverview.tsx';
 
@@ -22,10 +20,14 @@ interface Props {
 export function SharedCubeView({ shared, onAdd }: Props) {
   const { cube, missed, source } = shared;
   const [splitBy, setSplitBy] = useState<SplitBy>('cost');
-  const [text, setText] = useState('');
-  const isShown = finder(text);
-  const groups = pictureGroups(cube, splitBy, isShown);
+  const [filters, setFilters] = useState(NO_SHARED_FILTERS);
+  // Kept here, so that a group stays folded in when a filter hides it for a while.
+  const [closed, setClosed] = useState<string[]>([]);
+  const groups = pictureGroups(cube, splitBy, sharedMatcher(filters));
   const [packaged] = packageGroups(cube);
+
+  const setOpen = (name: string, isOpen: boolean) =>
+    setClosed((old) => [...old.filter((other) => other !== name), ...(isOpen ? [] : [name])]);
 
   return (
     <main className="shared">
@@ -43,23 +45,26 @@ export function SharedCubeView({ shared, onAdd }: Props) {
       </p>
       {cube.cards.length > 0 && <SharedOverview cube={cube} />}
       {cube.notes && <SharedNotes notes={cube.notes} />}
-      <div className="shared-tools">
-        <SearchBox text={text} onSearch={setText} />
-        <ButtonGroup label="Sort by">
-          <Toggle on={splitBy === 'cost'} onClick={() => setSplitBy('cost')}>
-            By cost
-          </Toggle>
-          <Toggle on={splitBy === 'aspect'} onClick={() => setSplitBy('aspect')}>
-            By aspect
-          </Toggle>
-        </ButtonGroup>
-      </div>
+      <SharedFilterBar
+        cube={cube}
+        filters={filters}
+        onFilter={setFilters}
+        splitBy={splitBy}
+        onSplit={setSplitBy}
+      />
       {groups.map((group) => (
-        <SharedCardGroup key={group.name} group={group} />
+        <SharedCardGroup
+          key={group.name}
+          group={group}
+          isOpen={!closed.includes(group.name)}
+          onToggle={(isOpen) => setOpen(group.name, isOpen)}
+        />
       ))}
       {!groups.length && (
         <p className="empty">
-          {text ? 'No cards in this cube match your search.' : 'This cube has no cards yet.'}
+          {isFiltered(filters)
+            ? 'No cards in this cube match these filters.'
+            : 'This cube has no cards yet.'}
         </p>
       )}
       {source === 'live' && (

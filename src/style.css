@@ -1001,18 +1001,52 @@ main.shared {
 .shared-tools input {
   width: 320px;
 }
+.shared-tools > button {
+  padding-block: 3px; /* as high as the buttons beside it */
+  font-size: 13px;
+}
+/* Its own line for the aspects, and one for the costs. */
+.shared-picks {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 8px;
+  align-items: center;
+}
+.shared-picks > .dim {
+  flex: none;
+  width: 44px;
+}
 .shared .notes {
   width: auto;
   max-width: 800px;
   height: auto;
 }
 .shared-group {
+  margin-top: 24px;
   scroll-margin-top: 90px; /* the bar covers that much */
 }
-.shared-group h2 {
-  margin: 24px 0 8px;
-  padding-bottom: 4px;
+.shared-group summary {
+  display: flex; /* instead of the browser's own arrow, which would push the heading to the next line */
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 8px;
   border-bottom: 1px solid var(--line);
+}
+.shared-group summary::-webkit-details-marker {
+  display: none;
+}
+.shared-group summary::before {
+  content: '▸';
+  width: 12px;
+  font-size: 15px;
+}
+.shared-group[open] summary::before {
+  content: '▾';
+}
+.shared-group h2 {
+  flex: 1;
+  margin: 0;
+  padding-bottom: 4px;
   color: var(--text);
   font-size: 17px;
 }
@@ -1562,6 +1596,23 @@ dialog .description {
   }
   .shared-tools input {
     width: 100%;
+  }
+  .shared-picks .aspect-name {
+    display: none;
+  }
+  .shared-picks .aspect .dot {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    vertical-align: middle;
+  }
+  .shared-picks .chips {
+    flex: 1;
+  }
+  .shared-picks button {
+    flex: 1;
+    min-height: 34px;
+    padding-inline: 2px;
   }
   .shared-group {
     scroll-margin-top: 100px;

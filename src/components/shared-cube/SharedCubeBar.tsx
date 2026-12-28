@@ -15,7 +15,13 @@ export function SharedCubeBar({ shared, groups, onAdd }: Props) {
   // A visitor passes on the link as it was opened, so that cards this page does not know go along.
   const share = () => (isPreview ? openShare() : shareLink(shared.cube.name, shared.hash));
   // Not links: those would replace the cube in the address.
-  const jumpTo = (name: string) => document.getElementById(groupId(name))?.scrollIntoView();
+  const jumpTo = (name: string) => {
+    const group = document.getElementById(groupId(name));
+    if (group instanceof HTMLDetailsElement) {
+      group.open = true; // the page hears of this as if the person had unfolded it
+    }
+    group?.scrollIntoView();
+  };
 
   return (
     <header className="shared-bar">
